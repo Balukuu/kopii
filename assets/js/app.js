@@ -1199,6 +1199,61 @@
     });
   };
 
+  // Sign-up drafts (E2): what is typed in a [data-draft] form is kept on this phone, so a dropped
+  // connection or a closed tab loses nothing. Passwords and files are never stored. The "done" page
+  // ([data-draft-clear]) removes the drafts.
+  const initDrafts = () => {
+    const clearPrefix = document.querySelector('[data-draft-clear]')?.getAttribute('data-draft-clear');
+    if (clearPrefix) {
+      try {
+        Object.keys(localStorage).filter((k) => k.startsWith(`kopii_draft_${clearPrefix}`)).forEach((k) => localStorage.removeItem(k));
+      } catch {}
+    }
+    document.querySelectorAll('form[data-draft]').forEach((form) => {
+      const key = `kopii_draft_${form.getAttribute('data-draft')}`;
+      const fields = () => [...form.elements].filter((el) => el.name && !['password', 'file', 'hidden', 'submit'].includes(el.type) && el.name !== 'csrf_token' && !el.name.endsWith('_hp'));
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
+      fields().forEach((el) => {
+        if (!(el.name in saved)) return;
+        if (el.type === 'radio' || el.type === 'checkbox') {
+          if (!form.querySelector(`[name="${CSS.escape(el.name)}"]:checked`)) el.checked = saved[el.name] === el.value;
+        } else if (!el.value) {
+          el.value = saved[el.name];
+        }
+      });
+      form.addEventListener('input', () => {
+        const data = {};
+        fields().forEach((el) => {
+          if ((el.type === 'radio' || el.type === 'checkbox') && !el.checked) return;
+          data[el.name] = el.value;
+        });
+        try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+      });
+    });
+  };
+
+  // A list of choices filtered by typing (the category picker): each [data-choice-text] holds the
+  // words it matches (name and search keywords). Without JavaScript every choice simply shows.
+  const initChoiceFilter = () => {
+    document.querySelectorAll('[data-filter-choices]').forEach((input) => {
+      const list = document.querySelector(input.getAttribute('data-filter-choices') || '');
+      const empty = input.closest('fieldset')?.querySelector('[data-filter-empty]');
+      if (!list) return;
+      input.addEventListener('input', () => {
+        const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        let shown = 0;
+        list.querySelectorAll('[data-choice-text]').forEach((item) => {
+          const text = item.getAttribute('data-choice-text') || '';
+          const match = words.every((w) => text.includes(w)) || item.querySelector('input:checked');
+          item.hidden = !match;
+          if (match) shown++;
+        });
+        if (empty) empty.hidden = shown > 0;
+      });
+    });
+  };
+
   // Footer columns fold on phones so the page ends quickly; they stay open on wider screens.
   const initFooter = () => {
     if (!window.matchMedia('(max-width: 47.99rem)').matches) return;
@@ -1208,6 +1263,8 @@
   initAnalyticsConsent();
   initNavbar();
   initFooter();
+  initDrafts();
+  initChoiceFilter();
   initTabs();
   initHeroSearch();
   initVerticalTabs();

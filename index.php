@@ -91,6 +91,7 @@ require_once KOPII_ROOT . '/app/core/View.php';
 require_once KOPII_ROOT . '/app/core/ImageProcessor.php';
 require_once KOPII_ROOT . '/app/core/Mailer.php';
 require_once KOPII_ROOT . '/app/core/Notifier.php';
+require_once KOPII_ROOT . '/app/core/Sms.php';
 require_once KOPII_ROOT . '/app/core/SiteHealth.php';
 require_once KOPII_ROOT . '/app/core/Backup.php';
 
@@ -109,6 +110,7 @@ require_once KOPII_ROOT . '/app/models/EmailVerificationModel.php';
 require_once KOPII_ROOT . '/app/models/AdminLogModel.php';
 require_once KOPII_ROOT . '/app/models/AdminModel.php';
 require_once KOPII_ROOT . '/app/models/SavedModel.php';
+require_once KOPII_ROOT . '/app/models/SmsCodeModel.php';
 
 require_once KOPII_ROOT . '/app/controllers/MarketplaceController.php';
 require_once KOPII_ROOT . '/app/controllers/AuthController.php';
@@ -121,6 +123,8 @@ require_once KOPII_ROOT . '/app/controllers/AccountController.php';
 require_once KOPII_ROOT . '/app/controllers/AdminController.php';
 require_once KOPII_ROOT . '/app/controllers/SettingsController.php';
 require_once KOPII_ROOT . '/app/controllers/SavedController.php';
+require_once KOPII_ROOT . '/app/controllers/SignupController.php';
+require_once KOPII_ROOT . '/app/controllers/PhoneLoginController.php';
 
 // Anything uncaught ends here: log the details, show visitors a plain apology. Only a developer's
 // local copy shows what actually went wrong.
@@ -150,6 +154,15 @@ Database::init($config);
 // Signed-in visitors are checked against the database each request, so suspending an account
 // takes effect at once instead of when its session happens to end.
 refresh_session_user();
+
+// A password that must be changed (the demo admin password on a live site) blocks every page except
+// the account page, until it is changed. Logging out still works.
+if (!empty($_SESSION['must_change_password']) && is_logged_in()) {
+    $p = request_path();
+    if (!in_array($p, ['/account', '/account/password', '/logout'], true)) {
+        redirect_to('/account', ['force' => 'password']);
+    }
+}
 
 $router = new Router();
 
@@ -197,14 +210,30 @@ $router->post('/opportunities/{id}/respond', [OpportunityController::class, 'res
 
 // Self-Registration & Authentication Routes
 $router->get('/register', [AuthController::class, 'showRegister']);
-$router->get('/register/business', [AuthController::class, 'showRegisterBusiness']);
-$router->get('/register/customer', [AuthController::class, 'showRegisterCustomer']);
-$router->post('/register', [AuthController::class, 'register']);
+// Sign-up with a phone number: customers in one step, businesses in three (SignupController)
+$router->get('/register/business', [SignupController::class, 'showBusiness']);
+$router->post('/register/business', [SignupController::class, 'business']);
+$router->get('/register/business/done', [SignupController::class, 'done']);
+$router->get('/register/customer', [SignupController::class, 'showCustomer']);
+$router->post('/register/customer', [SignupController::class, 'customer']);
+$router->get('/register/verify', [SignupController::class, 'showVerify']);
+$router->post('/register/verify', [SignupController::class, 'verify']);
+$router->post('/register/verify/resend', [SignupController::class, 'resend']);
+$router->post('/register', [SignupController::class, 'legacy']);
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->post('/login', [AuthController::class, 'login']);
 $router->post('/logout', [AuthController::class, 'logout']);
 $router->get('/forgot-password', [AuthController::class, 'showForgot']);
 $router->post('/forgot-password', [AuthController::class, 'sendReset']);
+$router->post('/forgot-password/phone', [PhoneLoginController::class, 'sendResetCode']);
+$router->get('/reset-password/phone', [PhoneLoginController::class, 'showResetVerify']);
+$router->post('/reset-password/phone', [PhoneLoginController::class, 'reset']);
+$router->post('/reset-password/phone/resend', [PhoneLoginController::class, 'resendReset']);
+$router->get('/login/code', [PhoneLoginController::class, 'showCodeLogin']);
+$router->post('/login/code', [PhoneLoginController::class, 'sendLoginCode']);
+$router->get('/login/code/verify', [PhoneLoginController::class, 'showLoginVerify']);
+$router->post('/login/code/verify', [PhoneLoginController::class, 'verifyLogin']);
+$router->post('/login/code/resend', [PhoneLoginController::class, 'resendLogin']);
 $router->get('/reset-password', [AuthController::class, 'showReset']);
 $router->post('/reset-password', [AuthController::class, 'resetPassword']);
 $router->get('/verify-email', [AuthController::class, 'verifyEmail']);

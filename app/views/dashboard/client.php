@@ -33,7 +33,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
             </div>
         </div>
 
-        <?php if (empty($emailVerified)): ?>
+        <?php if (empty($emailVerified) && is_real_email($user['email'] ?? '')): ?>
             <div class="alert alert-warning" role="status" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-block-end:1.5rem;">
                 <span>
                     <strong>Confirm your email address.</strong>

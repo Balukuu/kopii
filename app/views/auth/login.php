@@ -1,37 +1,37 @@
 <?php
 defined('KOPII_APP') or exit('Direct access denied.');
+$smsAvailable = Sms::available();
 ?>
-<section class="section-pad auth-body">
+<section class="section-pad-sm auth-body">
     <div class="container">
         <div class="auth-card auth-card-narrow">
             <div class="auth-head">
                 <h1 class="auth-title">Log in</h1>
-                <p class="auth-lede">
-                    Log in to manage your listing or see your saved businesses and requests.
-                </p>
+                <p class="auth-lede">Log in to manage your listing or see your saved businesses and requests.</p>
             </div>
 
             <form method="POST" action="<?= e(route_url('/login')) ?>" class="stack-form">
                 <?= csrf_field() ?>
 
                 <div class="field">
-                    <label for="login-email">Email *</label>
+                    <label for="login-email">Mobile number or email *</label>
                     <input
-                        type="email"
+                        type="text"
                         id="login-email"
-                        name="email"
-                        value="<?= e(old('email')) ?>"
-                        placeholder="you@studio.ug"
+                        name="login"
+                        value="<?= e(old('login', old('email'))) ?>"
                         autocomplete="username"
                         autocorrect="off"
                         autocapitalize="none"
                         spellcheck="false"
                         enterkeyhint="next"
+                        aria-describedby="login-email-hint"
                         data-error="login-email-err"
                         required
                         autofocus
                     >
-                    <div id="login-email-err" class="error-msg">Please enter your registered email address.</div>
+                    <span class="hint" id="login-email-hint">e.g. 0772 123 456, or the email you signed up with</span>
+                    <div id="login-email-err" class="error-msg">Enter your mobile number or email.</div>
                 </div>
 
                 <div class="field">
@@ -41,7 +41,6 @@ defined('KOPII_APP') or exit('Direct access denied.');
                             type="password"
                             id="login-password"
                             name="current_password"
-                            placeholder="Enter your password"
                             autocomplete="current-password"
                             enterkeyhint="done"
                             data-error="login-pass-err"
@@ -58,51 +57,29 @@ defined('KOPII_APP') or exit('Direct access denied.');
                             <?= svg_icon('eye-off', 20, 'icon-eye-off') ?>
                         </button>
                     </div>
-                    <div id="login-pass-err" class="error-msg">Please enter your password.</div>
-                    <div style="margin-block-start:0.4rem; text-align:end; font-size:0.85rem;">
-                        <a href="<?= e(route_url('/forgot-password')) ?>">Forgot your password?</a>
-                    </div>
+                    <div id="login-pass-err" class="error-msg">Enter your password.</div>
+                    <p class="login-forgot"><a href="<?= e(route_url('/forgot-password')) ?>">Forgot password?</a></p>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-lg btn-block">Log in</button>
-
-                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.5rem; padding-block-start:0.35rem; font-size:0.85rem; color:var(--graphite-700);">
-                    <span>New to Kopii? <a href="<?= e(route_url('/register')) ?>"><strong>Create an account</strong></a></span>
-                    <a href="<?= e(route_url('/hire')) ?>">Get matched <?= svg_icon('arrow-right', 16) ?></a>
-                </div>
             </form>
 
+            <?php if ($smsAvailable): ?>
+                <div class="auth-or" role="separator"><span>or</span></div>
+                <a class="btn btn-outline btn-lg btn-block" href="<?= e(route_url('/login/code')) ?>"><?= svg_icon('phone', 20) ?> Log in with an SMS code</a>
+            <?php endif; ?>
+
+            <p class="auth-switch">New to Kopii? <a href="<?= e(route_url('/register/customer')) ?>"><strong>Create a free account</strong></a></p>
+            <p class="auth-switch">Run a business? <a href="<?= e(route_url('/register/business')) ?>"><strong>List it free</strong></a></p>
+
             <?php if (app_is_local()): ?>
-            <!-- Local development only: these accounts exist only in the throw-away SQLite demo database. -->
-            <div style="margin-block-start:1.65rem; padding-block-start:1.15rem; border-block-start:1px solid var(--gray-300);">
-                <p style="margin:0 0 0.65rem; font-size:0.72rem; font-weight:600; letter-spacing:0.06em; color:var(--gray-600); text-transform:uppercase;">
-                    One-Click Demo Access
-                </p>
-                <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
-                    <button
-                        type="button"
-                        class="btn btn-outline btn-sm"
-                        data-demo-email="pearl@kopii.online"
-                        data-demo-pass="KopiiDemo2026!"
-                    >
-                        Business (photographer)
-                    </button>
-                    <button
-                        type="button"
-                        class="btn btn-outline btn-sm"
-                        data-demo-email="client@kopii.online"
-                        data-demo-pass="KopiiDemo2026!"
-                    >
-                        Customer
-                    </button>
-                    <button
-                        type="button"
-                        class="btn btn-outline btn-sm"
-                        data-demo-email="admin@kopii.online"
-                        data-demo-pass="KopiiAdmin2026!"
-                    >
-                        Platform Admin
-                    </button>
+            <!-- Local development only (app_env = local): these accounts exist only in the throw-away SQLite demo database. -->
+            <div class="demo-logins">
+                <p class="demo-logins-title">Demo accounts (this computer only)</p>
+                <div class="demo-logins-buttons">
+                    <button type="button" class="btn btn-outline btn-sm" data-demo-email="pearl@kopii.online" data-demo-pass="KopiiDemo2026!">Business (photographer)</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-demo-email="client@kopii.online" data-demo-pass="KopiiDemo2026!">Customer</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-demo-email="admin@kopii.online" data-demo-pass="KopiiAdmin2026!">Kopii admin</button>
                 </div>
             </div>
             <?php endif; ?>

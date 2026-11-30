@@ -24,7 +24,8 @@ final class Mailer
     public static function send(string $to, string $subject, string $text, ?string $replyTo = null): bool
     {
         $to = self::singleLine($to);
-        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+        // Phone-only accounts have a placeholder address on a reserved .invalid domain: never mail it.
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL) || !is_real_email($to)) {
             return false;
         }
 

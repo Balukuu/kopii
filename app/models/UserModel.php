@@ -114,21 +114,55 @@ class UserModel
         return array_values(array_unique($files));
     }
 
+    /**
+     * @param array $data full_name, email (a placeholder for phone-only accounts), phone, password, role,
+     *                    phone_verified (bool): the number was confirmed with an SMS code
+     */
     public static function create(array $data): int
     {
         $pdo = Database::connection();
         $stmt = $pdo->prepare(
-            'INSERT INTO users (full_name, email, phone, password_hash, role, created_at)
-             VALUES (:name, :email, :phone, :hash, :role, :created)'
+            'INSERT INTO users (full_name, email, phone, password_hash, role, phone_verified_at, created_at)
+             VALUES (:name, :email, :phone, :hash, :role, :pverified, :created)'
         );
+        $now = date('Y-m-d H:i:s');
         $stmt->execute([
-            ':name'    => trim((string) $data['full_name']),
-            ':email'   => strtolower(trim((string) $data['email'])),
-            ':phone'   => trim((string) ($data['phone'] ?? '')),
-            ':hash'    => password_hash((string) $data['password'], PASSWORD_DEFAULT),
-            ':role'    => $data['role'] ?? 'provider',
-            ':created' => date('Y-m-d H:i:s'),
+            ':name'      => trim((string) $data['full_name']),
+            ':email'     => strtolower(trim((string) $data['email'])),
+            ':phone'     => trim((string) ($data['phone'] ?? '')),
+            // The sign-up wizard keeps only a hash between steps, never the password itself.
+            ':hash'      => (string) ($data['password_hash'] ?? password_hash((string) $data['password'], PASSWORD_DEFAULT)),
+            ':role'      => $data['role'] ?? 'provider',
+            ':pverified' => !empty($data['phone_verified']) ? $now : null,
+            ':created'   => $now,
         ]);
         return (int) $pdo->lastInsertId();
+    }
+
+    /**
+     * The account with this mobile number (+2567XXXXXXXX). When several accounts share a number (older
+     * accounts were not checked), the one that confirmed it wins, then the oldest.
+     */
+    public static function findByPhone(string $e164): ?array
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT * FROM users WHERE phone = :p ORDER BY CASE WHEN phone_verified_at IS NULL THEN 1 ELSE 0 END, id ASC LIMIT 1'
+        );
+        $stmt->execute([':p' => $e164]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /** Someone else already confirmed this number: it cannot be used for a new account. */
+    public static function phoneTakenByVerified(string $e164, int $exceptUserId = 0): bool
+    {
+        $stmt = Database::connection()->prepare('SELECT COUNT(*) FROM users WHERE phone = :p AND phone_verified_at IS NOT NULL AND id <> :id');
+        $stmt->execute([':p' => $e164, ':id' => $exceptUserId]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    public static function markPhoneVerified(int $userId, string $e164): void
+    {
+        Database::connection()->prepare('UPDATE users SET phone = :p, phone_verified_at = :t WHERE id = :id')
+            ->execute([':p' => $e164, ':t' => date('Y-m-d H:i:s'), ':id' => $userId]);
     }
 }

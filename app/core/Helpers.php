@@ -542,6 +542,47 @@ function stock_badge(string $status): array
 }
 
 /**
+ * A Ugandan mobile number in one standard form, +2567XXXXXXXX, from any way people type it:
+ * "0772 123 456", "772123456", "+256 772 123 456", "256-772-123-456", "(0772) 123456".
+ * Null when it is not a Ugandan mobile number (nine digits after 256, starting with 7).
+ */
+function normalize_ug_mobile(string $raw): ?string
+{
+    $digits = (string) preg_replace('/\D+/', '', $raw);
+    if (str_starts_with($digits, '00256')) {
+        $digits = substr($digits, 2);
+    }
+    if (strlen($digits) === 10 && str_starts_with($digits, '07')) {
+        $digits = '256' . substr($digits, 1);
+    } elseif (strlen($digits) === 9 && str_starts_with($digits, '7')) {
+        $digits = '256' . $digits;
+    }
+    return preg_match('/^2567\d{8}$/', $digits) ? '+' . $digits : null;
+}
+
+/** Accounts made without an email address get this placeholder (the column is required and unique). */
+const PHONE_ONLY_EMAIL_DOMAIN = 'phone.kopii.invalid';
+
+function placeholder_email_for(string $e164): string
+{
+    return 'ph' . preg_replace('/\D+/', '', $e164) . '@' . PHONE_ONLY_EMAIL_DOMAIN;
+}
+
+/** False for the placeholder of a phone-only account: never shown, never emailed. */
+function is_real_email(?string $email): bool
+{
+    $email = strtolower(trim((string) $email));
+    return $email !== '' && !str_ends_with($email, '@' . PHONE_ONLY_EMAIL_DOMAIN) && !str_ends_with($email, '.invalid');
+}
+
+/** "+256 772 123 456": how a stored +2567XXXXXXXX number is shown. */
+function format_ug_mobile(?string $e164): string
+{
+    $e164 = (string) $e164;
+    return preg_match('/^\+256(\d{3})(\d{3})(\d{3})$/', $e164, $m) ? '+256 ' . $m[1] . ' ' . $m[2] . ' ' . $m[3] : $e164;
+}
+
+/**
  * Normalize Ugandan phone numbers (+256) for WhatsApp & tel links.
  */
 function normalize_ug_phone(string $raw): string

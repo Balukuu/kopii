@@ -14,7 +14,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
         </div>
         <h1 style="margin:0; font-size:clamp(1.45rem, 2.6vw, 2rem); color:#fff;">Account settings</h1>
         <p style="margin:0.25rem 0 0; color:#cbd5e1; font-size:0.92rem;">
-            <?= e($account['full_name']) ?> &middot; <?= e($account['email']) ?>
+            <?= e($account['full_name']) ?> &middot; <?= e(is_real_email($account['email']) ? $account['email'] : format_ug_mobile((string) $account['phone'])) ?>
         </p>
     </div>
 </section>
@@ -44,12 +44,16 @@ defined('KOPII_APP') or exit('Direct access denied.');
         </div>
 
         <div class="content-panel" id="email">
-            <h2>Sign-in email</h2>
+            <h2>Email</h2>
             <p style="margin-block-start:0;">
+                <?php if (!is_real_email($account['email'])): ?>
+                <span>No email yet. You log in with your phone. Add one below to get copies of messages by email.</span>
+                <?php else: ?>
                 <strong><?= e($account['email']) ?></strong>
                 <span class="badge <?= $emailVerified ? 'badge-verified' : 'badge-type' ?>"><?= $emailVerified ? 'Confirmed' : 'Not confirmed' ?></span>
+                <?php endif; ?>
             </p>
-            <?php if (!$emailVerified): ?>
+            <?php if (!$emailVerified && is_real_email($account['email'])): ?>
                 <form method="POST" action="<?= e(route_url('/verify-email/resend')) ?>" style="margin-block-end:1.25rem;">
                     <?= csrf_field() ?>
                     <p class="text-muted" style="margin-block-start:0;">Confirm it so quote requests sent before you signed up show in your account.</p>

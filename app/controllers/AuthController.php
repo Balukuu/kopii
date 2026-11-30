@@ -247,28 +247,34 @@ class AuthController
     public function login(): void
     {
         verify_csrf();
-        $email    = strtolower(trim((string) ($_POST['email'] ?? '')));
-        $password = (string) ($_POST['current_password'] ?? '');
+        // One box takes a phone number or an email address ("email" is the older forms' field name).
+        $identifier = trim((string) ($_POST['login'] ?? $_POST['email'] ?? ''));
+        $password   = (string) ($_POST['current_password'] ?? '');
+        $isEmail    = str_contains($identifier, '@');
+        $phone      = $isEmail ? null : normalize_ug_mobile($identifier);
+        $key        = $isEmail ? strtolower($identifier) : (string) ($phone ?? $identifier);
 
         // Throttle guessing: a few misses per account from one connection, and a larger cap per
         // connection overall. Only failed attempts count, and a successful sign-in clears them.
         $ip      = client_ip();
-        $subject = $ip . '|' . $email;
+        $subject = $ip . '|' . $key;
         if (RateLimiter::tooMany('login', $subject, 8, 900) || RateLimiter::tooMany('login_ip', $ip, 60, 900)) {
-            set_old_input(['email' => $email]);
-            flash('error', 'Too many sign-in attempts. Please wait about 15 minutes and try again, or reset your password.');
+            set_old_input(['login' => $identifier]);
+            flash('error', 'Too many tries. Please wait about 15 minutes, or use "Forgot password?".');
             redirect_to('/login');
         }
 
-        $user = UserModel::findByEmail($email);
+        $user = $isEmail ? UserModel::findByEmail(strtolower($identifier)) : ($phone !== null ? UserModel::findByPhone($phone) : null);
         $hash = $user !== null ? (string) $user['password_hash'] : self::DUMMY_HASH;
         $ok   = password_verify($password, $hash) && $user !== null;
 
         if (!$ok) {
             RateLimiter::hit('login', $subject);
             RateLimiter::hit('login_ip', $ip);
-            set_old_input(['email' => $email]);
-            flash('error', 'Invalid email address or password. Please check your credentials and try again.');
+            set_old_input(['login' => $identifier]);
+            flash('error', $isEmail || $phone !== null
+                ? 'That phone number or email and password do not match. Check them, or use "Forgot password?".'
+                : 'Enter your mobile number (like 0772 123 456) or your email address.');
             redirect_to('/login');
         }
 
@@ -283,6 +289,23 @@ class AuthController
         start_user_session($user);
 
         flash('success', 'Welcome back, ' . $user['full_name'] . '!');
+        self::afterLogin($user);
+    }
+
+    /**
+     * Where someone goes once logged in (password, SMS code or a new password): a forced password change
+     * first when one is due, then the page they were on their way to, then their own start page.
+     */
+    public static function afterLogin(array $user): never
+    {
+        // Launch item: an administrator still using the documented demo password on a live site, or an
+        // account the installer marked, must choose a new password before anything else.
+        if (!empty($user['must_change_password'])
+            || (!app_is_local() && is_staff_role((string) ($user['role'] ?? '')) && password_verify('KopiiAdmin2026!', (string) ($user['password_hash'] ?? '')))) {
+            $_SESSION['must_change_password'] = true;
+            flash('warning', 'Please choose a new password before you continue. The one you used is not safe on a live site.');
+            redirect_to('/account', ['force' => 'password']);
+        }
         $intended = pull_intended_url();
         if ($intended !== null) {
             header('Location: ' . base_path() . $intended, true, 302);
@@ -291,7 +314,7 @@ class AuthController
         if (is_staff_role((string) $user['role'])) {
             redirect_to('/admin');
         }
-        redirect_to('/dashboard');
+        redirect_to(($user['role'] ?? '') === 'client' ? '/explore' : '/dashboard');
     }
 
     public function logout(): void

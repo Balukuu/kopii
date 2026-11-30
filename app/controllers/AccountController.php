@@ -126,10 +126,16 @@ class AccountController
             flash('error', 'The two new passwords do not match. Please type them again.');
             redirect_to('/account');
         }
+        if (in_array($new, ['KopiiAdmin2026!', 'KopiiDemo2026!'], true)) {
+            flash('error', 'That is a published demo password. Please choose your own.');
+            redirect_to('/account', !empty($_SESSION['must_change_password']) ? ['force' => 'password'] : []);
+        }
 
         try {
             UserModel::updatePassword((int) $account['id'], $new);
             PasswordResetModel::invalidateForUser((int) $account['id']);
+            Database::connection()->prepare('UPDATE users SET must_change_password = 0 WHERE id = :id')->execute([':id' => (int) $account['id']]);
+            unset($_SESSION['must_change_password']);
         } catch (Throwable $e) {
             flash('error', report_exception($e, 'We could not change your password. Please try again.'));
             redirect_to('/account');

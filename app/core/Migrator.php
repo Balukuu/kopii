@@ -13,7 +13,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
  */
 final class Migrator
 {
-    private const VERSION = 10;
+    private const VERSION = 11;
 
     public static function run(PDO $pdo): void
     {
@@ -252,6 +252,14 @@ final class Migrator
         }
         if (!$sqlite && !self::hasIndex($pdo, 'users', 'idx_users_phone')) {
             $pdo->exec('ALTER TABLE `users` ADD KEY `idx_users_phone` (`phone`)');
+        }
+        // Phone numbers in one form (+2567XXXXXXXX) so people can log in with them however they type them.
+        // Numbers that are not Ugandan mobiles are left as they were.
+        foreach ($pdo->query("SELECT id, phone FROM users WHERE phone IS NOT NULL AND phone <> '' AND phone NOT LIKE '+2567%'")->fetchAll() as $u) {
+            $e164 = normalize_ug_mobile((string) $u['phone']);
+            if ($e164 !== null) {
+                $pdo->prepare('UPDATE users SET phone = :p WHERE id = :id')->execute([':p' => $e164, ':id' => (int) $u['id']]);
+            }
         }
         // Requests a business already answered count as seen and replied, so old ones do not look ignored.
         $pdo->exec("UPDATE inquiries SET seen_at = created_at WHERE seen_at IS NULL AND status <> 'new'");

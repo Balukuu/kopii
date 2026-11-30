@@ -82,7 +82,7 @@ $roleLabels    = ['provider' => 'Business (provider)', 'client' => 'Customer'] +
                             <tr>
                                 <td>
                                     <strong><?= e($u['full_name']) ?></strong>
-                                    <span class="cell-sub"><?= e($u['email']) ?></span>
+                                    <span class="cell-sub"><?= e(is_real_email($u['email']) ? $u['email'] : 'No email (phone only)') ?><?= !empty($u['phone']) ? ' &middot; ' . e(format_ug_mobile((string) $u['phone'])) : '' ?></span>
                                     <?php if ($isSuspended): ?><span class="badge badge-type">Suspended</span><?php endif; ?>
                                 </td>
                                 <td><?= e($roleLabels[(string) $u['role']] ?? ucfirst((string) $u['role'])) ?></td>
