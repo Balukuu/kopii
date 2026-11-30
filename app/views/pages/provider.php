@@ -274,7 +274,7 @@ if (!empty($hours) || $address !== '') {
                                             <span class="badge badge-type" style="margin-inline-start:0.4rem;"><?= e($rev['service_hired']) ?></span>
                                         <?php endif; ?>
                                     </div>
-                                    <span class="rating-pill" aria-label="<?= (int) $rev['rating'] ?> out of 5 stars">
+                                    <span class="rating-pill" role="img" aria-label="<?= (int) $rev['rating'] ?> out of 5 stars">
                                         <?php for ($s = 1; $s <= 5; $s++): ?>
                                             <?= svg_icon($s <= (int) $rev['rating'] ? 'star' : 'star-outline', 16) ?>
                                         <?php endfor; ?>

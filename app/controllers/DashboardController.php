@@ -62,19 +62,54 @@ class DashboardController
             $editingItem = ProviderModel::findPortfolioItem((int) $_GET['edit'], (int) $provider['id']);
         }
 
-        // Compute profile completeness score
+        // Listing strength: a short to-do list, each step with a one-tap link and why it helps. The reasons
+        // are advice, not statistics: Kopii does not have the numbers yet to promise a result.
+        $overdue = InquiryModel::overdueCount((int) $provider['id']);
         $checks = [
-            'Bio & Headline'    => strlen((string) $provider['bio']) >= 40,
-            'Portfolio Work'    => count($portfolio) >= 1,
-            '3+ Portfolio Shots'=> count($portfolio) >= 3,
-            'Service Packages'  => count($packages) >= 1,
-            'Cover Banner'      => !empty($provider['cover_path']),
+            [
+                'label' => 'Add a logo',
+                'done'  => !empty($provider['avatar_path']),
+                'why'   => 'A logo or clear photo of you makes your listing easy to recognise and trust.',
+                'href'  => route_url('/dashboard', ['tab' => 'profile']) . '#ed-avatar',
+            ],
+            [
+                'label' => 'Add 3 or more photos of your work',
+                'done'  => count($portfolio) >= 3,
+                'why'   => 'Customers choose with their eyes. Real photos of your work are the first thing they look at.',
+                'href'  => route_url('/dashboard', ['tab' => 'portfolio']),
+                'note'  => count($portfolio) . ' of 3',
+            ],
+            [
+                'label' => 'Add your prices',
+                'done'  => count($packages) >= 1 || (int) $provider['starting_price_ugx'] > 0,
+                'why'   => 'Clear prices save you calls from people who cannot afford you, and help you earn the Verified badge.',
+                'href'  => route_url('/dashboard', ['tab' => 'packages']),
+            ],
+            [
+                'label' => 'Add opening hours',
+                'done'  => trim((string) ($provider['opening_hours'] ?? '')) !== '',
+                'why'   => 'Your listing then shows "Open now", so people call when you can answer.',
+                'href'  => route_url('/dashboard', ['tab' => 'profile']) . '#hours',
+            ],
+            [
+                'label' => 'Add your location',
+                'done'  => trim((string) ($provider['address'] ?? '')) !== '' || trim((string) ($provider['neighborhood'] ?? '')) !== '',
+                'why'   => 'People search by area. A street or landmark also gives them "Get directions".',
+                'href'  => route_url('/dashboard', ['tab' => 'profile']) . '#ed-area',
+            ],
+            [
+                'label' => 'Reply to requests within a day',
+                'done'  => $overdue === 0,
+                'why'   => 'Customers often ask several businesses. The first to reply usually gets the job.',
+                'href'  => route_url('/dashboard', ['tab' => 'inquiries', 'status' => 'new']),
+                'note'  => $overdue > 0 ? count_noun($overdue, 'request', 'requests') . ' waiting over a day' : '',
+            ],
         ];
-        $completedCount = count(array_filter($checks));
+        $completedCount = count(array_filter(array_column($checks, 'done')));
         $completeness   = (int) round(($completedCount / count($checks)) * 100);
 
         View::render('dashboard/index', [
-            'pageTitle'     => 'Studio Dashboard — ' . $provider['business_name'] . ' | Kopii',
+            'pageTitle'     => 'Dashboard — ' . $provider['business_name'] . ' | Kopii',
             'currentRoute'  => '/dashboard',
             'tab'           => $tab,
             'statusFilter'  => $statusFilter,
@@ -514,14 +549,15 @@ class DashboardController
             'project_tag'     => trim((string) ($post['project_tag'] ?? '')),
             'description'     => trim((string) ($post['description'] ?? '')),
             'client_location' => trim((string) ($post['client_location'] ?? '')),
+            'alt_text'        => trim((string) preg_replace('/\s+/u', ' ', (string) ($post['alt_text'] ?? ''))),
             'is_featured'     => !empty($post['is_featured']) ? 1 : 0,
         ];
 
         if ($c['title'] === '') {
             return [$c, 'Please enter a title for your portfolio work item.'];
         }
-        if (text_length($c['title']) > 120 || text_length($c['project_tag']) > 60 || text_length($c['description']) > 1000 || text_length($c['client_location']) > 120) {
-            return [$c, 'One of those fields is too long. Title 120, tag 60, description 1,000 and location 120 characters at most.'];
+        if (text_length($c['title']) > 120 || text_length($c['project_tag']) > 60 || text_length($c['description']) > 1000 || text_length($c['client_location']) > 120 || text_length($c['alt_text']) > 200) {
+            return [$c, 'One of those fields is too long. Title 120, tag 60, description 1,000, location 120 and photo description 200 characters at most.'];
         }
         return [$c, null];
     }

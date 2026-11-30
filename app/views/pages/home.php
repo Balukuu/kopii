@@ -17,9 +17,9 @@ $showHeroStats = (int) ($stats['providers'] ?? 0) >= 50;
 // "I'm looking for ..." choices and what the search box asks for with each. app.js swaps the wording;
 // without JavaScript /search still sends the form to the right page.
 $heroModes = [
-    'all'      => ['label' => 'Services', 'q' => 'What do you need?', 'where' => 'Town or area', 'where_list' => 'hero-places'],
-    'products' => ['label' => 'Products', 'q' => 'What are you looking for?', 'where' => 'Town', 'where_list' => 'hero-towns'],
-    'talent'   => ['label' => 'Freelancers', 'q' => 'What do you need done?', 'where' => 'Town or area', 'where_list' => 'hero-places'],
+    'all'      => ['label' => 'Services', 'q' => 'e.g. plumber, cake, wedding photos', 'where' => 'e.g. Ntinda, Gulu', 'where_list' => 'hero-places'],
+    'products' => ['label' => 'Products', 'q' => 'e.g. kitenge, honey, phone', 'where' => 'e.g. Kampala', 'where_list' => 'hero-towns'],
+    'talent'   => ['label' => 'Freelancers', 'q' => 'e.g. logo, tailor, photographer', 'where' => 'e.g. Ntinda, Gulu', 'where_list' => 'hero-places'],
 ];
 $heroDefaultMode = 'all';
 
@@ -65,13 +65,13 @@ $sectionHead = static function (string $id, string $title, ?string $lead, string
 
                 <div class="hero-search">
                     <div class="hero-search-field is-what">
-                        <label for="hero-q" class="visually-hidden">What you are looking for</label>
+                        <label for="hero-q" class="hero-field-label">What do you need?</label>
                         <?= svg_icon('search', 20, 'hero-search-icon') ?>
                         <input type="search" id="hero-q" name="q" maxlength="80" autocomplete="off" enterkeyhint="search"
                                placeholder="<?= e($heroModes[$heroDefaultMode]['q']) ?>" data-hero-q>
                     </div>
                     <div class="hero-search-field is-where">
-                        <label for="hero-where" class="visually-hidden">Where</label>
+                        <label for="hero-where" class="hero-field-label">Where?</label>
                         <?= svg_icon('map-pin', 20, 'hero-search-icon') ?>
                         <input type="search" id="hero-where" name="where" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search"
                                list="hero-places" placeholder="<?= e($heroModes[$heroDefaultMode]['where']) ?>" data-hero-where>

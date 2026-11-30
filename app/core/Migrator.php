@@ -13,7 +13,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
  */
 final class Migrator
 {
-    private const VERSION = 9;
+    private const VERSION = 10;
 
     public static function run(PDO $pdo): void
     {
@@ -281,6 +281,8 @@ final class Migrator
         Seeder::seedExtraServiceCategories($pdo);
         Seeder::seedCategoryKeywords($pdo);
         Seeder::seedPlansAndFees($pdo);
+        // v10: demo listings get their own photos, opening hours and no kopii.online website.
+        Seeder::refreshDemoListings($pdo);
 
         // A developer's own demo database gets sample products and opportunities so the new pages are
         // not empty. Never on a live site: it needs app_env = local, SQLite, and the seeded demo providers.

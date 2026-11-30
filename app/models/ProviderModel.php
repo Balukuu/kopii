@@ -494,8 +494,8 @@ class ProviderModel
     {
         $pdo = Database::connection();
         $stmt = $pdo->prepare(
-            'INSERT INTO portfolio_items (provider_id, title, project_tag, description, image_path, client_location, is_featured, sort_order, created_at)
-             VALUES (:pid, :title, :tag, :desc, :img, :loc, :feat, 0, :created)'
+            'INSERT INTO portfolio_items (provider_id, title, project_tag, description, image_path, alt_text, client_location, is_featured, sort_order, created_at)
+             VALUES (:pid, :title, :tag, :desc, :img, :alt, :loc, :feat, 0, :created)'
         );
         $stmt->execute([
             ':pid'     => $providerId,
@@ -503,6 +503,7 @@ class ProviderModel
             ':tag'     => trim((string) ($data['project_tag'] ?? '')),
             ':desc'    => trim((string) ($data['description'] ?? '')),
             ':img'     => (string) $data['image_path'],
+            ':alt'     => trim((string) ($data['alt_text'] ?? '')) ?: null,
             ':loc'     => trim((string) ($data['client_location'] ?? '')),
             ':feat'    => !empty($data['is_featured']) ? 1 : 0,
             ':created' => date('Y-m-d H:i:s'),
@@ -619,7 +620,7 @@ class ProviderModel
     public static function updatePortfolioItem(int $itemId, int $providerId, array $data): bool
     {
         $sql = 'UPDATE portfolio_items SET
-                    title = :title, project_tag = :tag, description = :desc, client_location = :loc, is_featured = :feat'
+                    title = :title, project_tag = :tag, description = :desc, alt_text = :alt, client_location = :loc, is_featured = :feat'
             . (isset($data['image_path']) ? ', image_path = :img' : '')
             . ' WHERE id = :id AND provider_id = :pid';
 
@@ -628,6 +629,7 @@ class ProviderModel
             ':tag'   => trim((string) ($data['project_tag'] ?? '')),
             ':desc'  => trim((string) ($data['description'] ?? '')),
             ':loc'   => trim((string) ($data['client_location'] ?? '')),
+            ':alt'   => trim((string) ($data['alt_text'] ?? '')) ?: null,
             ':feat'  => !empty($data['is_featured']) ? 1 : 0,
             ':id'    => $itemId,
             ':pid'   => $providerId,

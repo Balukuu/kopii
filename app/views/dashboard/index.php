@@ -174,21 +174,29 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                     </div>
                 </div>
 
-                <aside class="content-panel">
-                    <h2 id="dash-strength-label">Showcase Strength: <?= (int) $completeness ?>%</h2>
-                    <progress value="<?= (int) $completeness ?>" max="100" aria-labelledby="dash-strength-label" style="inline-size:100%; block-size:0.65rem; margin-block-end:1rem;"></progress>
-                    <ul class="deliverables-list">
-                        <?php foreach ($checks as $label => $done): ?>
-                            <li>
-                                <?= svg_icon($done ? 'check' : 'plus', 16) ?>
-                                <span style="<?= $done ? '' : 'color:var(--slate-500);' ?>"><?= e($label) ?></span>
+                <aside class="content-panel strength-panel" aria-labelledby="dash-strength-label">
+                    <h2 id="dash-strength-label">Your listing: <?= (int) $completeness ?>% ready</h2>
+                    <progress value="<?= (int) $completeness ?>" max="100" aria-labelledby="dash-strength-label" class="strength-bar"></progress>
+                    <?php $todo = count(array_filter($checks, static fn(array $c): bool => !$c['done'])); ?>
+                    <p class="text-muted strength-lead">
+                        <?= $todo === 0 ? 'Everything is done. Well done!' : ($todo === 1 ? 'Do this 1 thing' : 'Do these ' . $todo . ' things') . ' to help customers choose you:' ?>
+                    </p>
+                    <ol class="strength-list">
+                        <?php foreach ($checks as $c): ?>
+                            <li class="<?= $c['done'] ? 'is-done' : '' ?>">
+                                <span class="strength-mark" aria-hidden="true"><?= svg_icon($c['done'] ? 'check' : 'plus', 16) ?></span>
+                                <div>
+                                    <?php if ($c['done']): ?>
+                                        <strong><?= e($c['label']) ?></strong> <span class="visually-hidden">(done)</span>
+                                    <?php else: ?>
+                                        <a href="<?= e($c['href']) ?>"><strong><?= e($c['label']) ?></strong></a>
+                                        <?php if (!empty($c['note'])): ?><span class="strength-note tnum"><?= e($c['note']) ?></span><?php endif; ?>
+                                        <span class="hint"><?= e($c['why']) ?></span>
+                                    <?php endif; ?>
+                                </div>
                             </li>
                         <?php endforeach; ?>
-                    </ul>
-                    <div style="display:grid; gap:0.6rem; margin-block-start:1.25rem;">
-                        <a href="<?= e(route_url('/dashboard', ['tab' => 'portfolio'])) ?>" class="btn btn-primary btn-sm">+ Upload Portfolio Photo</a>
-                        <a href="<?= e(route_url('/dashboard', ['tab' => 'packages'])) ?>" class="btn btn-outline btn-sm">+ Add UGX Service Package</a>
-                    </div>
+                    </ol>
                 </aside>
             </div>
 
@@ -337,27 +345,37 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                             <input type="file" id="p-img" name="portfolio_image" accept="image/jpeg,image/png,image/webp"<?= $ei === null ? ' required' : '' ?>>
                         </div>
                         <div class="field">
-                            <label for="p-title">Project / Shoot Title *</label>
-                            <input type="text" id="p-title" name="title" value="<?= e($ei['title'] ?? '') ?>" maxlength="120" placeholder="e.g. Lakeside Sunset Wedding" required>
+                            <label for="p-title">Title *</label>
+                            <input type="text" id="p-title" name="title" value="<?= e($ei['title'] ?? '') ?>" maxlength="120" aria-describedby="p-title-hint" data-error="p-title-err" required>
+                            <span class="hint" id="p-title-hint">e.g. &ldquo;Wedding at Speke Resort&rdquo; or &ldquo;Kitchen tiles in Ntinda&rdquo;</span>
+                            <div class="error-msg" id="p-title-err">Give this photo a short title.</div>
                         </div>
                         <div class="field">
-                            <label for="p-tag">Category Tag (Optional)</label>
-                            <input type="text" id="p-tag" name="project_tag" value="<?= e($ei['project_tag'] ?? '') ?>" maxlength="60" placeholder="e.g. Wedding, Portrait, Product">
+                            <label for="p-alt">Describe this photo (optional)</label>
+                            <input type="text" id="p-alt" name="alt_text" value="<?= e($ei['alt_text'] ?? '') ?>" maxlength="200" aria-describedby="p-alt-hint">
+                            <span class="hint" id="p-alt-hint">What can be seen, for people who cannot see the photo. e.g. &ldquo;Bride and groom by Lake Victoria at sunset&rdquo;. Leave empty to use the title.</span>
                         </div>
                         <div class="field">
-                            <label for="p-loc">Location in Uganda (Optional)</label>
-                            <input type="text" id="p-loc" name="client_location" value="<?= e($ei['client_location'] ?? '') ?>" maxlength="120" placeholder="e.g. Entebbe, Kololo">
+                            <label for="p-tag">Kind of work (optional)</label>
+                            <input type="text" id="p-tag" name="project_tag" value="<?= e($ei['project_tag'] ?? '') ?>" maxlength="60" aria-describedby="p-tag-hint">
+                            <span class="hint" id="p-tag-hint">e.g. Wedding, Portrait, Plumbing</span>
                         </div>
                         <div class="field">
-                            <label for="p-desc">Short Story / Details (Optional)</label>
-                            <textarea id="p-desc" name="description" maxlength="1000" placeholder="Lighting, brief, or what you did for this customer..."><?= e($ei['description'] ?? '') ?></textarea>
+                            <label for="p-loc">Where was it done? (optional)</label>
+                            <input type="text" id="p-loc" name="client_location" value="<?= e($ei['client_location'] ?? '') ?>" maxlength="120" aria-describedby="p-loc-hint">
+                            <span class="hint" id="p-loc-hint">e.g. Entebbe, Kololo</span>
+                        </div>
+                        <div class="field">
+                            <label for="p-desc">A few words about it (optional)</label>
+                            <textarea id="p-desc" name="description" maxlength="1000" aria-describedby="p-desc-hint"><?= e($ei['description'] ?? '') ?></textarea>
+                            <span class="hint" id="p-desc-hint">e.g. what the customer asked for and what you did</span>
                         </div>
                         <div class="checkbox-row">
                             <input type="checkbox" id="p-feat" name="is_featured" value="1"<?= $ei === null || !empty($ei['is_featured']) ? ' checked' : '' ?>>
-                            <label for="p-feat">Pin to top 3 card preview strip</label>
+                            <label for="p-feat">Show it first on my listing card</label>
                         </div>
                         <button type="submit" class="btn btn-primary btn-block">
-                            <?php if ($ei !== null): ?>Save changes<?php else: ?><?= svg_icon('plus', 16) ?> Publish to Portfolio<?php endif; ?>
+                            <?php if ($ei !== null): ?>Save changes<?php else: ?><?= svg_icon('plus', 16) ?> Add this photo<?php endif; ?>
                         </button>
                         <?php if ($ei !== null): ?>
                             <a class="btn btn-outline btn-block" href="<?= e(route_url('/dashboard', ['tab' => 'portfolio'])) ?>">Cancel</a>
@@ -681,7 +699,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                         <span class="hint">If customers can visit you, this shows on your page with a &ldquo;Get directions&rdquo; link to Google Maps. Leave it empty if you work from home or only travel to customers.</span>
                     </div>
 
-                    <fieldset class="form-fieldset hours-fieldset">
+                    <fieldset class="form-fieldset hours-fieldset" id="hours">
                         <legend>Opening hours (optional)</legend>
                         <p class="hint">Leave a day empty if you are closed. Customers see whether you are open now.</p>
                         <?php $savedHours = opening_hours($provider['opening_hours'] ?? null); ?>

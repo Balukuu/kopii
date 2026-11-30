@@ -71,6 +71,351 @@ class Seeder
         }
     }
 
+    /**
+     * The six demo listings (local development, and optional demo content from the installer). Each
+     * business has photos of its own: no picture appears under two businesses.
+     */
+    public static function demoProviders(): array
+    {
+        $demoProviders = [
+            [
+                'user' => ['Sarah Namukasa', 'pearl@kopii.online', '+256774210340'],
+                'category' => 'photography-video',
+                'business_name' => 'Pearl Lens Studios',
+                'slug' => 'pearl-lens-studios',
+                'provider_type' => 'business',
+                'headline' => 'Editorial Weddings, Kwanjula Stories & Commercial Photography in Kampala',
+                'bio' => "Pearl Lens Studios is a full-service photography and cinema team based in Kololo, Kampala. Over the past 7 years, we have documented over 180 Ugandan weddings, Kwanjula & Kuhingira ceremonies, executive portraits, and commercial campaigns.\n\nWe blend natural golden-hour storytelling with crisp studio lighting so every skin tone, fabric texture, and candid moment looks timeless.",
+                'city' => 'Kampala',
+                'neighborhood' => 'Kololo',
+                'phone' => '+256774210340',
+                'whatsapp' => '+256774210340',
+                'public_email' => 'bookings@pearllens.ug',
+                'website' => '',
+                'instagram' => '@pearllensug',
+                'starting_price_ugx' => 450000,
+                'years_experience' => 7,
+                'response_time' => 'Within 30 minutes',
+                'specialties' => 'Wedding Photography, Kwanjula & Kuhingira, Studio Portraits, Commercial Campaigns',
+                'cover_path' => 'uploads/seed/portfolio-wedding-uganda.jpg',
+                'is_verified' => 1,
+                'is_featured' => 1,
+                'views_count' => 418,
+                'portfolio' => [
+                    ['Lakeside Golden-Hour Wedding', 'Wedding', 'Full-day documentary wedding coverage overlooking Lake Victoria with warm natural light.', 'uploads/seed/portfolio-wedding-uganda.jpg', 'Entebbe', 1],
+                    ['Kwanjula Couple Portraits', 'Couple Portrait', 'Relaxed portraits of the couple between the ceremony and the reception.', 'uploads/seed/wedding-couple.jpg', 'Entebbe', 1],
+                    ['Sunset Over Lake Victoria', 'Fine Art Print', 'A quiet frame from the same evening. It is now one of our framed prints.', 'uploads/seed/wedding-lake.jpg', 'Entebbe', 0],
+                ],
+                'packages' => [
+                    ['Executive & Creative Portrait Session', 450000, 'per session', '3 business days', 'Ideal for entrepreneurs, corporate teams, graduations, and personal branding.', "90-minute studio or outdoor shoot\n15 high-end retouched high-res photos\n2 outfit changes\nOnline private client gallery", 0],
+                    ['Kwanjula / Engagement Full Coverage', 1800000, 'per event', '7 business days', 'Complete photography coverage for traditional introductions and engagement ceremonies.', "2 senior photographers (up to 10 hours)\n250+ color-graded high-resolution images\n20 same-day WhatsApp preview highlights\nCustom flash drive + online gallery", 1],
+                    ['Signature Wedding Photo + Highlight Film', 3500000, 'per event', '14 business days', 'Our flagship all-inclusive wedding storytelling package anywhere in Uganda.', "2 photographers + 1 cinema videographer\n400+ edited photos + 6-minute 4K highlight film\nComplimentary pre-wedding couple shoot\nLuxury hardcover photo book (30 pages)", 0],
+                ],
+                'reviews' => [
+                    ['Grace & Ronald Mukasa', 'Kampala', 'Signature Wedding Package', 5, 'Sarah and the Pearl Lens team made us feel completely relaxed from morning prep in Muyenga to our reception at Serena. Seeing 20 edited previews the very next morning blew our families away!'],
+                    ['David Ochieng', 'Entebbe', 'Commercial Brand Shoot', 5, 'Superb attention to lighting and detail. Our product catalog conversion jumped immediately after refreshing our photos with Pearl Lens Studios.'],
+                ],
+            ],
+            [
+                'user' => ['Daniel Kato', 'kato@kopii.online', '+256752884190'],
+                'category' => 'photography-video',
+                'business_name' => 'Kato Visuals',
+                'slug' => 'kato-visuals',
+                'provider_type' => 'freelancer',
+                'headline' => 'Freelance Portrait, Fashion & Product Photographer in Ntinda',
+                'bio' => "Hi, I'm Daniel Kato — an independent Kampala portrait, fashion lookbook, and commercial product photographer.\n\nWhether you need sharp LinkedIn headshots, lookbook imagery for your clothing brand, or mouth-watering menu photography for your restaurant, I bring portable studio lighting directly to your location or host you at my Ntinda studio.",
+                'city' => 'Kampala',
+                'neighborhood' => 'Ntinda',
+                'phone' => '+256752884190',
+                'whatsapp' => '+256752884190',
+                'public_email' => 'daniel@katovisuals.ug',
+                'website' => '',
+                'instagram' => '@katovisuals_ug',
+                'starting_price_ugx' => 250000,
+                'years_experience' => 4,
+                'response_time' => 'Within 1 hour',
+                'specialties' => 'Studio Portraits, Product Photography, Fashion Lookbooks, Corporate Headshots',
+                'cover_path' => 'uploads/seed/portfolio-portrait-studio.jpg',
+                'is_verified' => 1,
+                'is_featured' => 1,
+                'views_count' => 289,
+                'portfolio' => [
+                    ['Contemporary Kampala Blazer Editorial', 'Fashion & Portrait', 'Studio portrait lighting with cobalt rim accent for a menswear launch.', 'uploads/seed/portfolio-portrait-studio.jpg', 'Ntinda Studio', 1],
+                    ['Executive Headshot', 'Headshot', 'A clean studio headshot for a LinkedIn page and company profile.', 'uploads/seed/portrait-headshot.jpg', 'Ntinda Studio', 1],
+                    ['Kitenge Jacket Detail', 'Fashion Detail', 'Close-up of the fabric and tailoring for a menswear lookbook.', 'uploads/seed/portrait-kitenge.jpg', 'Ntinda Studio', 0],
+                ],
+                'packages' => [
+                    ['Express Headshot & Portrait Mini', 250000, 'per session', '48 hours', 'Fast, sharp studio or on-location portraits for professionals and creatives.', "45-minute guided session\n8 retouched high-resolution images\n1 backdrop or outdoor setting\n48-hour digital delivery", 1],
+                    ['Brand & E-Commerce Product Pack', 600000, 'per project', '4 business days', 'Clean white-background and styled lifestyle shots for up to 15 products.', "Up to 15 products (2 angles each)\nStyled props & studio lighting\nWeb + print ready exports", 0],
+                ],
+                'reviews' => [
+                    ['Brenda Auma', 'Kampala', 'Brand Product Pack', 5, 'Daniel shot 18 skincare and coffee items for our online shop in one afternoon. Crisp, vibrant colors and super fast 48-hour turnaround!'],
+                    ['Timothy Ssempijja', 'Wakiso', 'Express Headshot Mini', 4, 'Great direction during the shoot even though I usually hate being in front of cameras. Highly recommend Kato Visuals.'],
+                ],
+            ],
+            [
+                'user' => ['Ivan Mugisha', 'lakebreeze@kopii.online', '+256783512900'],
+                'category' => 'photography-video',
+                'business_name' => 'LakeBreeze Wedding Films & Photo',
+                'slug' => 'lakebreeze-wedding-films',
+                'provider_type' => 'freelancer',
+                'headline' => 'Destination Lakeside Weddings, Kuhingira & Aerial Drone Cinema',
+                'bio' => "Based right on the Entebbe peninsula, I specialize in outdoor garden weddings, lakeside elopements, western Ugandan Kuhingira celebrations, and licensed 4K drone cinematography.\n\nAvailable across Entebbe, Kampala, Jinja, Fort Portal, and Mbarara with zero travel surcharge within Wakiso & Kampala.",
+                'city' => 'Entebbe',
+                'neighborhood' => 'Kiwafu',
+                'phone' => '+256783512900',
+                'whatsapp' => '+256783512900',
+                'public_email' => 'ivan@lakebreezefilms.ug',
+                'website' => '',
+                'instagram' => '@lakebreezefilms',
+                'starting_price_ugx' => 800000,
+                'years_experience' => 6,
+                'response_time' => 'Within 2 hours',
+                'specialties' => 'Outdoor Weddings, 4K Cinema Films, Drone Aerials, Kuhingira Ceremonies',
+                'cover_path' => 'uploads/seed/hero-kampala-creatives.jpg',
+                'is_verified' => 1,
+                'is_featured' => 0,
+                'views_count' => 214,
+                'portfolio' => [
+                    ['Our Entebbe Edit Suite', 'Behind the Scenes', 'Where every film is cut and colour graded, usually within a week of the wedding.', 'uploads/seed/hero-kampala-creatives.jpg', 'Entebbe', 1],
+                    ['Highlight Film Review With the Couple', 'Film Edit', 'Going through a Kuhingira highlight film with the couple before delivery.', 'uploads/seed/edit-suite-screen.jpg', 'Entebbe', 0],
+                ],
+                'packages' => [
+                    ['Intimate Garden / Civil Wedding Coverage', 800000, 'per event', '5 business days', 'Tailored for civil weddings, kukyala, and intimate lakeside receptions.', "Up to 5 hours coverage\n150+ edited high-res photos\nAerial drone couple portraits included", 1],
+                    ['Full Documentary Wedding Cinema + Photo', 2400000, 'per event', '10 business days', 'Full-day photo + 4K cinematic film from bridal prep to evening dancefloor.', "Full day (12 hours) photo + video\n8-minute 4K wedding film + 60s social reel\n300+ high-res edited photographs", 0],
+                ],
+                'reviews' => [
+                    ['Anita & Brian Tumwine', 'Mbarara', 'Full Documentary Cinema', 5, 'Ivan travelled to Mbarara for our Kuhingira and Entebbe for our wedding. The drone shots and audio clarity during our vows still bring tears to our eyes.'],
+                ],
+            ],
+            [
+                'user' => ['Amina Nabirye', 'amina@kopii.online', '+256701645220'],
+                'category' => 'fashion-tailoring',
+                'business_name' => 'Nakasero Atelier & Bespoke',
+                'slug' => 'nakasero-atelier-bespoke',
+                'provider_type' => 'business',
+                'headline' => 'Custom Suits, Modern Bridal Couture & East African Tailoring',
+                'bio' => "Nakasero Atelier crafts made-to-measure menswear, bridal reception gowns, groomsmen ensembles, and contemporary Kitenge/linen resort pieces in the heart of Kampala.\n\nEvery garment includes a private fabric consultation, precision measurements, and two dedicated fitting sessions.",
+                'city' => 'Kampala',
+                'neighborhood' => 'Nakasero',
+                'phone' => '+256701645220',
+                'whatsapp' => '+256701645220',
+                'public_email' => 'studio@nakaseroatelier.ug',
+                'website' => '',
+                'instagram' => '@nakaseroatelier',
+                'starting_price_ugx' => 380000,
+                'years_experience' => 8,
+                'response_time' => 'Within 1 hour',
+                'specialties' => 'Bespoke Suits, Bridal Changing Gowns, Groomsmen Sets, Kitenge Couture',
+                'cover_path' => 'uploads/seed/portfolio-fashion-kampala.jpg',
+                'is_verified' => 1,
+                'is_featured' => 1,
+                'views_count' => 332,
+                'portfolio' => [
+                    ['Kampala Capsule Tailoring Collection', 'Bespoke Menswear & Womenswear', 'Hand-finished structured blazers and contemporary East African silhouettes.', 'uploads/seed/portfolio-fashion-kampala.jpg', 'Nakasero Atelier', 1],
+                    ['Kitenge Reception Dress', 'Bridal & Reception', 'A made-to-measure reception dress in bold kitenge, ready for its final fitting.', 'uploads/seed/fashion-shirt.jpg', 'Nakasero Atelier', 0],
+                ],
+                'packages' => [
+                    ['Bespoke 2-Piece Executive Suit', 650000, 'per project', '10 business days', 'Premium wool-blend fabric included, custom lining, and monogramming.', "Fabric consultation & body measurement\n2 tailored fittings\nHand-pressed garment bag delivery", 1],
+                    ['Custom Reception / Changing Dress', 550000, 'starting from', '14 business days', 'Designed around your silhouette for Kwanjula, kukyala, or wedding reception.', "Custom sketch & fabric sourcing\nBeadwork & corsetry detailing\n2 private studio fittings", 0],
+                ],
+                'reviews' => [
+                    ['Kenneth Byaruhanga', 'Kampala', 'Groomsmen 5-Suit Set', 5, 'Amina dressed me and all four groomsmen. Every single suit fit like a glove on the first fitting!'],
+                ],
+            ],
+            [
+                'user' => ['Chef Patrick Okello', 'nilesavour@kopii.online', '+256776990310'],
+                'category' => 'events-catering',
+                'business_name' => 'Nile Savour Catering & Events',
+                'slug' => 'nile-savour-catering',
+                'provider_type' => 'business',
+                'headline' => 'Luxury Wedding Buffets, Corporate Hospitality & Garden Event Styling',
+                'bio' => "From 50-guest executive luncheons in Bugolobi to 600-guest garden weddings in Kampala and Jinja, Nile Savour combines elevated Ugandan favorites (luwombo, smoked tilapia, spiced goat) with continental live-cooking stations and full table decor.",
+                'city' => 'Jinja',
+                'neighborhood' => 'Nile Crescent & Kampala Branch',
+                'phone' => '+256776990310',
+                'whatsapp' => '+256776990310',
+                'public_email' => 'events@nilesavour.ug',
+                'website' => '',
+                'instagram' => '@nilesavourug',
+                'starting_price_ugx' => 35000,
+                'years_experience' => 9,
+                'response_time' => 'Within 2 hours',
+                'specialties' => 'Wedding Catering, Corporate Cocktails, Live BBQ Stations, Marquee Decor',
+                'cover_path' => 'uploads/seed/portfolio-event-catering.jpg',
+                'is_verified' => 1,
+                'is_featured' => 1,
+                'views_count' => 275,
+                'portfolio' => [
+                    ['Garden Marquee Gourmet Buffet & Styling', 'Wedding Catering', 'Full buffet service, gold chafing stations, floral table styling, and uniformed service team.', 'uploads/seed/portfolio-event-catering.jpg', 'Kampala & Jinja', 1],
+                    ['Hot Buffet Station', 'Buffet Service', 'Copper chafing dishes kept hot through a 300-guest reception, with smoked tilapia and fresh salads.', 'uploads/seed/catering-chafing.jpg', 'Munyonyo, Kampala', 0],
+                    ['Evening Garden Reception', 'Event Styling', 'String lights, floral centrepieces and table settings for an evening reception.', 'uploads/seed/catering-tables.jpg', 'Jinja', 0],
+                ],
+                'packages' => [
+                    ['Corporate Executive Buffet (Min 40 Guests)', 35000, 'starting from', 'Booked 5+ days ahead', 'Per-plate rate including 3 meats, traditional & continental sides, fresh tropical fruit & soft drinks.', "Chafing dishes & linen setup\nUniformed servers\nComplimentary tasting for 100+ guests", 1],
+                    ['Signature Wedding Banquet & Cocktail Hour', 55000, 'starting from', 'Booked 14+ days ahead', 'Per-guest luxury dining experience with welcome mocktails, canapés, and gourmet buffet.', "Welcome tropical juice & samosa bar\nFull Ugandan + Continental buffet\n porcelain crockery, glassware & service staff", 0],
+                ],
+                'reviews' => [
+                    ['Martha Namono', 'Jinja', '250-Guest Lakeside Reception', 5, 'Food stayed piping hot, portions were generous, and guests are still talking about Chef Patrick’s chicken luwombo!'],
+                ],
+            ],
+            [
+                'user' => ['Trevor Mwebaze', 'cranecraft@kopii.online', '+256759402118'],
+                'category' => 'graphic-web-design',
+                'business_name' => 'CraneCraft Digital Studio',
+                'slug' => 'cranecraft-digital-studio',
+                'provider_type' => 'freelancer',
+                'headline' => 'Brand Identity, Packaging Design & High-Converting Websites',
+                'bio' => "Independent brand & web designer helping Ugandan SMEs, agribusinesses, hotels, and startups look world-class.\n\nI craft memorable logos, UNBS-compliant product packaging labels, pitch decks, and fast mobile-friendly websites.",
+                'city' => 'Mbarara',
+                'neighborhood' => 'Kamukuzi (Serves Nationwide)',
+                'phone' => '+256759402118',
+                'whatsapp' => '+256759402118',
+                'public_email' => 'hello@cranecraft.ug',
+                'website' => '',
+                'instagram' => '@cranecraftug',
+                'starting_price_ugx' => 300000,
+                'years_experience' => 5,
+                'response_time' => 'Within 1 hour',
+                'specialties' => 'Logo & Brand Identity, Product Packaging, Company Profiles, Web Design',
+                'cover_path' => 'uploads/seed/portfolio-product-coffee.jpg',
+                'is_verified' => 0,
+                'is_featured' => 0,
+                'views_count' => 164,
+                'portfolio' => [
+                    ['Export Coffee Packaging & Brand System', 'Packaging Design', 'Pouch label, typography, and roast-level color system for Ugandan Arabica coffee.', 'uploads/seed/portfolio-product-coffee.jpg', 'Mbarara & Kampala', 1],
+                    ['Coffee Label Close-up', 'Label Design', 'The front label: roast level, origin and a UNBS-ready layout that reads well on a supermarket shelf.', 'uploads/seed/coffee-label.jpg', 'Mbarara', 0],
+                ],
+                'packages' => [
+                    ['Complete Brand Identity Kit', 450000, 'per project', '5 business days', 'Everything a growing Ugandan business needs for print and social media.', "3 initial logo concepts\nVector source files (AI, PDF, PNG, SVG)\nLetterhead, business card & social media kit", 1],
+                    ['Modern Business Website (5 Pages)', 1200000, 'per project', '10 business days', 'Mobile-first website with WhatsApp integration, SEO setup, and easy content updates.', "Custom responsive UI design\nWhatsApp & inquiry lead forms\n1-hour handover training", 0],
+                ],
+                'reviews' => [
+                    ['Julius Kansiime', 'Mbarara', 'Packaging & Brand Kit', 5, 'Trevor redesigned our honey and coffee labels and supermarkets in Kampala accepted our products on the first pitch!'],
+                ],
+            ],
+        ];
+
+        // Fix Kato's starting price typo check: make sure it's 250000!
+        $demoProviders[0]['avatar_path'] = 'uploads/seed/talent-sarah.jpg';
+        $demoProviders[1]['starting_price_ugx'] = 250000;
+        $demoProviders[1]['avatar_path'] = 'uploads/seed/talent-daniel.jpg';
+        $demoProviders[2]['user'][0] = 'Ivan Mugisha';
+        $demoProviders[2]['neighborhood'] = 'Kiwafu / Botanical Rd';
+        $demoProviders[3]['avatar_path'] = 'uploads/seed/talent-amina.jpg';
+        $demoProviders[4]['avatar_path'] = 'uploads/seed/talent-patrick.jpg';
+        $demoProviders[5]['avatar_path'] = 'uploads/seed/talent-trevor.jpg';
+        $demoProviders[5]['is_featured'] = 1;
+
+        // Opening hours (so "Open now" and the hours table show) and, for two, a street for "Get directions".
+        $weekdays = static fn(string $open, string $close): array => array_fill_keys(['mon', 'tue', 'wed', 'thu', 'fri'], [$open, $close]);
+        $extras = [
+            'pearl-lens-studios'        => [$weekdays('08:30', '18:00') + ['sat' => ['09:00', '16:00']], 'Kololo Hill Drive'],
+            'kato-visuals'              => [$weekdays('09:00', '18:00') + ['sat' => ['09:00', '18:00']], ''],
+            'lakebreeze-wedding-films'  => [$weekdays('08:00', '17:00') + ['sat' => ['08:00', '17:00']], ''],
+            'nakasero-atelier-bespoke'  => [$weekdays('09:00', '19:00') + ['sat' => ['10:00', '17:00']], ''],
+            'nile-savour-catering'      => [$weekdays('08:00', '20:00') + ['sat' => ['08:00', '20:00'], 'sun' => ['10:00', '18:00']], 'Nile Crescent'],
+            'cranecraft-digital-studio' => [$weekdays('08:00', '17:00'), ''],
+        ];
+        foreach ($demoProviders as $i => $p) {
+            [$hours, $address] = $extras[$p['slug']] ?? [[], ''];
+            $demoProviders[$i]['opening_hours'] = !empty($hours) ? (string) json_encode($hours) : null;
+            $demoProviders[$i]['address'] = $address;
+        }
+
+        return $demoProviders;
+    }
+
+    /** Product photos of the demo shop: only photos of the seller's own work, else the illustrated placeholder. */
+    private const DEMO_PRODUCT_IMAGES = [
+        'kitenge-shirt-ready-to-wear'      => 'uploads/seed/fashion-mannequin.jpg',
+        'gomesi-fabric-set-6-yards'        => 'uploads/seed/fashion-fabric.jpg',
+        'framed-lakeside-print-16x20'      => 'uploads/seed/wedding-lake.jpg',
+        'mt-elgon-arabica-coffee-500g'     => null,
+        'jinja-wild-honey-1kg'             => null,
+        'hardcover-wedding-album-30-pages' => null,
+        'continuous-led-lighting-kit-used' => null,
+        'branded-notebook-set-10-pieces'   => null,
+    ];
+
+    /**
+     * Bring existing demo listings up to date: no kopii.online website, opening hours and an address,
+     * each business's own photos, and product photos that belong to the seller. Only the demo listings
+     * are touched (by their slugs), and only where they still show bundled seed images, so nothing a real
+     * business or an administrator changed is ever overwritten. Safe to run more than once.
+     */
+    public static function refreshDemoListings(PDO $pdo): void
+    {
+        $pdo->exec("UPDATE providers SET website = '' WHERE website = 'https://kopii.online'");
+
+        $find      = $pdo->prepare('SELECT id FROM providers WHERE slug = :slug LIMIT 1');
+        $setHours  = $pdo->prepare("UPDATE providers SET opening_hours = :h WHERE id = :id AND (opening_hours IS NULL OR opening_hours = '')");
+        $setAddr   = $pdo->prepare("UPDATE providers SET address = :a WHERE id = :id AND (address IS NULL OR address = '')");
+        $setCover  = $pdo->prepare("UPDATE providers SET cover_path = :c WHERE id = :id AND cover_path LIKE 'uploads/seed/%'");
+        $items     = $pdo->prepare('SELECT image_path FROM portfolio_items WHERE provider_id = :id');
+        $delItems  = $pdo->prepare('DELETE FROM portfolio_items WHERE provider_id = :id');
+        $addItem   = $pdo->prepare(
+            'INSERT INTO portfolio_items (provider_id, title, project_tag, description, image_path, client_location, is_featured, sort_order, created_at)
+             VALUES (:pid, :title, :tag, :desc, :img, :loc, :feat, :sort, :created)'
+        );
+
+        foreach (self::demoProviders() as $p) {
+            $find->execute([':slug' => $p['slug']]);
+            $id = $find->fetchColumn();
+            if ($id === false) {
+                continue;
+            }
+            $id = (int) $id;
+            if (!empty($p['opening_hours'])) {
+                $setHours->execute([':h' => $p['opening_hours'], ':id' => $id]);
+            }
+            if (($p['address'] ?? '') !== '') {
+                $setAddr->execute([':a' => $p['address'], ':id' => $id]);
+            }
+            $setCover->execute([':c' => $p['cover_path'], ':id' => $id]);
+
+            // Replace the photos only while every one of them is still a bundled seed image.
+            $items->execute([':id' => $id]);
+            $have = $items->fetchAll(PDO::FETCH_COLUMN);
+            $want = array_map(static fn(array $item): string => (string) $item[3], $p['portfolio']);
+            $allSeed = $have !== [] && count(array_filter($have, static fn(string $path): bool => str_starts_with($path, 'uploads/seed/'))) === count($have);
+            $sortedHave = $have;
+            $sortedWant = $want;
+            sort($sortedHave);
+            sort($sortedWant);
+            if ($allSeed && $sortedHave !== $sortedWant) {
+                $delItems->execute([':id' => $id]);
+                foreach ($p['portfolio'] as $n => [$title, $tag, $desc, $img, $loc, $feat]) {
+                    $addItem->execute([
+                        ':pid' => $id, ':title' => $title, ':tag' => $tag, ':desc' => $desc, ':img' => $img,
+                        ':loc' => $loc, ':feat' => $feat, ':sort' => $n, ':created' => date('Y-m-d H:i:s'),
+                    ]);
+                }
+            }
+        }
+
+        $product  = $pdo->prepare('SELECT id FROM products WHERE slug = :slug LIMIT 1');
+        $images   = $pdo->prepare('SELECT image_path FROM product_images WHERE product_id = :id');
+        $delImgs  = $pdo->prepare("DELETE FROM product_images WHERE product_id = :id AND image_path LIKE 'uploads/seed/%'");
+        $addImg   = $pdo->prepare('INSERT INTO product_images (product_id, image_path, sort_order) VALUES (:id, :img, 0)');
+        foreach (self::DEMO_PRODUCT_IMAGES as $slug => $wanted) {
+            $product->execute([':slug' => $slug]);
+            $pid = $product->fetchColumn();
+            if ($pid === false) {
+                continue;
+            }
+            $images->execute([':id' => (int) $pid]);
+            $have = $images->fetchAll(PDO::FETCH_COLUMN);
+            $onlySeed = count(array_filter($have, static fn(string $path): bool => str_starts_with($path, 'uploads/seed/'))) === count($have);
+            if (!$onlySeed || $have === ($wanted === null ? [] : [$wanted])) {
+                continue; // the seller changed the photos, or they are already right
+            }
+            $delImgs->execute([':id' => (int) $pid]);
+            if ($wanted !== null) {
+                $addImg->execute([':id' => (int) $pid, ':img' => $wanted]);
+            }
+        }
+    }
     public static function run(PDO $pdo, bool $includeDemoListings = true, array $adminOverride = [], ?string $demoPassword = null): void
     {
         $stmt = $pdo->query('SELECT COUNT(*) FROM categories');
@@ -143,231 +488,7 @@ class Seeder
         self::ensureSeedFallbacks();
 
         // 3. Seed Demo Providers (Freelancers & Businesses in Uganda)
-        $demoProviders = [
-            [
-                'user' => ['Sarah Namukasa', 'pearl@kopii.online', '+256774210340'],
-                'category' => 'photography-video',
-                'business_name' => 'Pearl Lens Studios',
-                'slug' => 'pearl-lens-studios',
-                'provider_type' => 'business',
-                'headline' => 'Editorial Weddings, Kwanjula Stories & Commercial Photography in Kampala',
-                'bio' => "Pearl Lens Studios is a full-service photography and cinema team based in Kololo, Kampala. Over the past 7 years, we have documented over 180 Ugandan weddings, Kwanjula & Kuhingira ceremonies, executive portraits, and commercial campaigns.\n\nWe blend natural golden-hour storytelling with crisp studio lighting so every skin tone, fabric texture, and candid moment looks timeless.",
-                'city' => 'Kampala',
-                'neighborhood' => 'Kololo',
-                'phone' => '+256774210340',
-                'whatsapp' => '+256774210340',
-                'public_email' => 'bookings@pearllens.ug',
-                'website' => 'https://kopii.online',
-                'instagram' => '@pearllensug',
-                'starting_price_ugx' => 450000,
-                'years_experience' => 7,
-                'response_time' => 'Within 30 minutes',
-                'specialties' => 'Wedding Photography, Kwanjula & Kuhingira, Studio Portraits, Commercial Campaigns',
-                'cover_path' => 'uploads/seed/hero-kampala-creatives.jpg',
-                'is_verified' => 1,
-                'is_featured' => 1,
-                'views_count' => 418,
-                'portfolio' => [
-                    ['Lakeside Golden-Hour Wedding', 'Wedding', 'Full-day documentary wedding coverage overlooking Lake Victoria with warm natural light.', 'uploads/seed/portfolio-wedding-uganda.jpg', 'Entebbe', 1],
-                    ['Founder Executive Portrait Series', 'Studio Portrait', 'Dramatic studio portrait session for a Kampala creative tech founder.', 'uploads/seed/portfolio-portrait-studio.jpg', 'Kololo, Kampala', 1],
-                    ['Rwenzori Artisanal Coffee Campaign', 'Commercial Product', 'Commercial product and lifestyle photography for an export specialty coffee roaster.', 'uploads/seed/portfolio-product-coffee.jpg', 'Bugolobi, Kampala', 0],
-                ],
-                'packages' => [
-                    ['Executive & Creative Portrait Session', 450000, 'per session', '3 business days', 'Ideal for entrepreneurs, corporate teams, graduations, and personal branding.', "90-minute studio or outdoor shoot\n15 high-end retouched high-res photos\n2 outfit changes\nOnline private client gallery", 0],
-                    ['Kwanjula / Engagement Full Coverage', 1800000, 'per event', '7 business days', 'Complete photography coverage for traditional introductions and engagement ceremonies.', "2 senior photographers (up to 10 hours)\n250+ color-graded high-resolution images\n20 same-day WhatsApp preview highlights\nCustom flash drive + online gallery", 1],
-                    ['Signature Wedding Photo + Highlight Film', 3500000, 'per event', '14 business days', 'Our flagship all-inclusive wedding storytelling package anywhere in Uganda.', "2 photographers + 1 cinema videographer\n400+ edited photos + 6-minute 4K highlight film\nComplimentary pre-wedding couple shoot\nLuxury hardcover photo book (30 pages)", 0],
-                ],
-                'reviews' => [
-                    ['Grace & Ronald Mukasa', 'Kampala', 'Signature Wedding Package', 5, 'Sarah and the Pearl Lens team made us feel completely relaxed from morning prep in Muyenga to our reception at Serena. Seeing 20 edited previews the very next morning blew our families away!'],
-                    ['David Ochieng', 'Entebbe', 'Commercial Brand Shoot', 5, 'Superb attention to lighting and detail. Our product catalog conversion jumped immediately after refreshing our photos with Pearl Lens Studios.'],
-                ],
-            ],
-            [
-                'user' => ['Daniel Kato', 'kato@kopii.online', '+256752884190'],
-                'category' => 'photography-video',
-                'business_name' => 'Kato Visuals',
-                'slug' => 'kato-visuals',
-                'provider_type' => 'freelancer',
-                'headline' => 'Freelance Portrait, Fashion & Product Photographer in Ntinda',
-                'bio' => "Hi, I'm Daniel Kato — an independent Kampala portrait, fashion lookbook, and commercial product photographer.\n\nWhether you need sharp LinkedIn headshots, lookbook imagery for your clothing brand, or mouth-watering menu photography for your restaurant, I bring portable studio lighting directly to your location or host you at my Ntinda studio.",
-                'city' => 'Kampala',
-                'neighborhood' => 'Ntinda',
-                'phone' => '+256752884190',
-                'whatsapp' => '+256752884190',
-                'public_email' => 'daniel@katovisuals.ug',
-                'website' => '',
-                'instagram' => '@katovisuals_ug',
-                'starting_price_ugx' => 250, // Wait -> 250000!
-                'years_experience' => 4,
-                'response_time' => 'Within 1 hour',
-                'specialties' => 'Studio Portraits, Product Photography, Fashion Lookbooks, Corporate Headshots',
-                'cover_path' => 'uploads/seed/portfolio-portrait-studio.jpg',
-                'is_verified' => 1,
-                'is_featured' => 1,
-                'views_count' => 289,
-                'portfolio' => [
-                    ['Contemporary Kampala Blazer Editorial', 'Fashion & Portrait', 'Studio portrait lighting with cobalt rim accent for a menswear launch.', 'uploads/seed/portfolio-portrait-studio.jpg', 'Ntinda Studio', 1],
-                    ['Single-Origin Ugandan Coffee Shoot', 'Product', 'Macro texture and pour-over lifestyle shots for e-commerce & Instagram.', 'uploads/seed/portfolio-product-coffee.jpg', 'Nakasero, Kampala', 1],
-                    ['Atelier Lookbook Showcase', 'Lookbook', 'Natural-light lookbook session inside a local fashion designer workshop.', 'uploads/seed/portfolio-fashion-kampala.jpg', 'Kamwokya, Kampala', 0],
-                ],
-                'packages' => [
-                    ['Express Headshot & Portrait Mini', 250000, 'per session', '48 hours', 'Fast, sharp studio or on-location portraits for professionals and creatives.', "45-minute guided session\n8 retouched high-resolution images\n1 backdrop or outdoor setting\n48-hour digital delivery", 1],
-                    ['Brand & E-Commerce Product Pack', 600000, 'per project', '4 business days', 'Clean white-background and styled lifestyle shots for up to 15 products.', "Up to 15 products (2 angles each)\nStyled props & studio lighting\nWeb + print ready exports", 0],
-                ],
-                'reviews' => [
-                    ['Brenda Auma', 'Kampala', 'Brand Product Pack', 5, 'Daniel shot 18 skincare and coffee items for our online shop in one afternoon. Crisp, vibrant colors and super fast 48-hour turnaround!'],
-                    [' Timothy Ssempijja', 'Wakiso', 'Express Headshot Mini', 4, 'Great direction during the shoot even though I usually hate being in front of cameras. Highly recommend Kato Visuals.'],
-                ],
-            ],
-            [
-                'user' => ['ivan Mugisha', 'lakebreeze@kopii.online', '+256783512900'],
-                'category' => 'photography-video',
-                'business_name' => 'LakeBreeze Wedding Films & Photo',
-                'slug' => 'lakebreeze-wedding-films',
-                'provider_type' => 'freelancer',
-                'headline' => 'Destination Lakeside Weddings, Kuhingira & Aerial Drone Cinema',
-                'bio' => "Based right on the Entebbe peninsula, I specialize in outdoor garden weddings, lakeside elopements, western Ugandan Kuhingira celebrations, and licensed 4K drone cinematography.\n\nAvailable across Entebbe, Kampala, Jinja, Fort Portal, and Mbarara with zero travel surcharge within Wakiso & Kampala.",
-                'city' => 'Entebbe',
-                'neighborhood' => 'akiwogo / Botanical Rd',
-                'phone' => '+256783512900',
-                'whatsapp' => '+256783512900',
-                'public_email' => 'ivan@lakebreezefilms.ug',
-                'website' => '',
-                'instagram' => '@lakebreezefilms',
-                'starting_price_ugx' => 800000,
-                'years_experience' => 6,
-                'response_time' => 'Within 2 hours',
-                'specialties' => 'Outdoor Weddings, 4K Cinema Films, Drone Aerials, Kuhingira Ceremonies',
-                'cover_path' => 'uploads/seed/portfolio-wedding-uganda.jpg',
-                'is_verified' => 1,
-                'is_featured' => 0,
-                'views_count' => 214,
-                'portfolio' => [
-                    ['Sunset Vows Over Lake Victoria', 'Outdoor Wedding', 'Golden-hour portraits and drone aerials along the Entebbe shoreline.', 'uploads/seed/portfolio-wedding-uganda.jpg', 'Entebbe', 1],
-                    ['Garden Reception Marquee Lights', 'Event Cinema', 'Evening garden reception ambiance and speeches under warm string lights.', 'uploads/seed/portfolio-event-catering.jpg', 'Munyonyo, Kampala', 0],
-                ],
-                'packages' => [
-                    ['Intimate Garden / Civil Wedding Coverage', 800000, 'per event', '5 business days', 'Tailored for civil weddings, kukyala, and intimate lakeside receptions.', "Up to 5 hours coverage\n150+ edited high-res photos\nAerial drone couple portraits included", 1],
-                    ['Full Documentary Wedding Cinema + Photo', 2400000, 'per event', '10 business days', 'Full-day photo + 4K cinematic film from bridal prep to evening dancefloor.', "Full day (12 hours) photo + video\n8-minute 4K wedding film + 60s social reel\n300+ high-res edited photographs", 0],
-                ],
-                'reviews' => [
-                    ['Anita & Brian Tumwine', 'Mbarara', 'Full Documentary Cinema', 5, 'Ivan travelled to Mbarara for our Kuhingira and Entebbe for our wedding. The drone shots and audio clarity during our vows still bring tears to our eyes.'],
-                ],
-            ],
-            [
-                'user' => ['Amina Nabirye', 'amina@kopii.online', '+256701645220'],
-                'category' => 'fashion-tailoring',
-                'business_name' => 'Nakasero Atelier & Bespoke',
-                'slug' => 'nakasero-atelier-bespoke',
-                'provider_type' => 'business',
-                'headline' => 'Custom Suits, Modern Bridal Couture & East African Tailoring',
-                'bio' => "Nakasero Atelier crafts made-to-measure menswear, bridal reception gowns, groomsmen ensembles, and contemporary Kitenge/linen resort pieces in the heart of Kampala.\n\nEvery garment includes a private fabric consultation, precision measurements, and two dedicated fitting sessions.",
-                'city' => 'Kampala',
-                'neighborhood' => 'Nakasero',
-                'phone' => '+256701645220',
-                'whatsapp' => '+256701645220',
-                'public_email' => 'studio@nakaseroatelier.ug',
-                'website' => '',
-                'instagram' => '@nakaseroatelier',
-                'starting_price_ugx' => 380000,
-                'years_experience' => 8,
-                'response_time' => 'Within 1 hour',
-                'specialties' => 'Bespoke Suits, Bridal Changing Gowns, Groomsmen Sets, Kitenge Couture',
-                'cover_path' => 'uploads/seed/portfolio-fashion-kampala.jpg',
-                'is_verified' => 1,
-                'is_featured' => 1,
-                'views_count' => 332,
-                'portfolio' => [
-                    ['Kampala Capsule Tailoring Collection', 'Bespoke Menswear & Womenswear', 'Hand-finished structured blazers and contemporary East African silhouettes.', 'uploads/seed/portfolio-fashion-kampala.jpg', 'Nakasero Atelier', 1],
-                ],
-                'packages' => [
-                    ['Bespoke 2-Piece Executive Suit', 650000, 'per project', '10 business days', 'Premium wool-blend fabric included, custom lining, and monogramming.', "Fabric consultation & body measurement\n2 tailored fittings\nHand-pressed garment bag delivery", 1],
-                    ['Custom Reception / Changing Dress', 550000, 'starting from', '14 business days', 'Designed around your silhouette for Kwanjula, kukyala, or wedding reception.', "Custom sketch & fabric sourcing\nBeadwork & corsetry detailing\n2 private studio fittings", 0],
-                ],
-                'reviews' => [
-                    ['Kenneth Byaruhanga', 'Kampala', 'Groomsmen 5-Suit Set', 5, 'Amina dressed me and all four groomsmen. Every single suit fit like a glove on the first fitting!'],
-                ],
-            ],
-            [
-                'user' => ['Chef Patrick Okello', 'nilesavour@kopii.online', '+256776990310'],
-                'category' => 'events-catering',
-                'business_name' => 'Nile Savour Catering & Events',
-                'slug' => 'nile-savour-catering',
-                'provider_type' => 'business',
-                'headline' => 'Luxury Wedding Buffets, Corporate Hospitality & Garden Event Styling',
-                'bio' => "From 50-guest executive luncheons in Bugolobi to 600-guest garden weddings in Kampala and Jinja, Nile Savour combines elevated Ugandan favorites (luwombo, smoked tilapia, spiced goat) with continental live-cooking stations and full table decor.",
-                'city' => 'Jinja',
-                'neighborhood' => 'Nile Crescent & Kampala Branch',
-                'phone' => '+256776990310',
-                'whatsapp' => '+256776990310',
-                'public_email' => 'events@nilesavour.ug',
-                'website' => '',
-                'instagram' => '@nilesavourug',
-                'starting_price_ugx' => 35000,
-                'years_experience' => 9,
-                'response_time' => 'Within 2 hours',
-                'specialties' => 'Wedding Catering, Corporate Cocktails, Live BBQ Stations, Marquee Decor',
-                'cover_path' => 'uploads/seed/portfolio-event-catering.jpg',
-                'is_verified' => 1,
-                'is_featured' => 1,
-                'views_count' => 275,
-                'portfolio' => [
-                    ['Garden Marquee Gourmet Buffet & Styling', 'Wedding Catering', 'Full buffet service, gold chafing stations, floral table styling, and uniformed service team.', 'uploads/seed/portfolio-event-catering.jpg', 'Kampala & Jinja', 1],
-                ],
-                'packages' => [
-                    ['Corporate Executive Buffet (Min 40 Guests)', 35000, 'starting from', 'Booked 5+ days ahead', 'Per-plate rate including 3 meats, traditional & continental sides, fresh tropical fruit & soft drinks.', "Chafing dishes & linen setup\nUniformed servers\nComplimentary tasting for 100+ guests", 1],
-                    ['Signature Wedding Banquet & Cocktail Hour', 55000, 'starting from', 'Booked 14+ days ahead', 'Per-guest luxury dining experience with welcome mocktails, canapés, and gourmet buffet.', "Welcome tropical juice & samosa bar\nFull Ugandan + Continental buffet\n porcelain crockery, glassware & service staff", 0],
-                ],
-                'reviews' => [
-                    ['Martha Namono', 'Jinja', '250-Guest Lakeside Reception', 5, 'Food stayed piping hot, portions were generous, and guests are still talking about Chef Patrick’s chicken luwombo!'],
-                ],
-            ],
-            [
-                'user' => ['Trevor Mwebaze', 'cranecraft@kopii.online', '+256759402118'],
-                'category' => 'graphic-web-design',
-                'business_name' => 'CraneCraft Digital Studio',
-                'slug' => 'cranecraft-digital-studio',
-                'provider_type' => 'freelancer',
-                'headline' => 'Brand Identity, Packaging Design & High-Converting Websites',
-                'bio' => "Independent brand & web designer helping Ugandan SMEs, agribusinesses, hotels, and startups look world-class.\n\nI craft memorable logos, UNBS-compliant product packaging labels, pitch decks, and fast mobile-friendly websites.",
-                'city' => 'Mbarara',
-                'neighborhood' => 'Kamukuzi (Serves Nationwide)',
-                'phone' => '+256759402118',
-                'whatsapp' => '+256759402118',
-                'public_email' => 'hello@cranecraft.ug',
-                'website' => '',
-                'instagram' => '@cranecraftug',
-                'starting_price_ugx' => 300000,
-                'years_experience' => 5,
-                'response_time' => 'Within 1 hour',
-                'specialties' => 'Logo & Brand Identity, Product Packaging, Company Profiles, Web Design',
-                'cover_path' => 'uploads/seed/hero-kampala-creatives.jpg',
-                'is_verified' => 0,
-                'is_featured' => 0,
-                'views_count' => 164,
-                'portfolio' => [
-                    ['Export Coffee Packaging & Brand System', 'Packaging Design', 'Pouch label, typography, and roast-level color system for Ugandan Arabica coffee.', 'uploads/seed/portfolio-product-coffee.jpg', 'Mbarara & Kampala', 1],
-                ],
-                'packages' => [
-                    ['Complete Brand Identity Kit', 450000, 'per project', '5 business days', 'Everything a growing Ugandan business needs for print and social media.', "3 initial logo concepts\nVector source files (AI, PDF, PNG, SVG)\nLetterhead, business card & social media kit", 1],
-                    ['Modern Business Website (5 Pages)', 1200000, 'per project', '10 business days', 'Mobile-first website with WhatsApp integration, SEO setup, and easy content updates.', "Custom responsive UI design\nWhatsApp & inquiry lead forms\n1-hour handover training", 0],
-                ],
-                'reviews' => [
-                    ['Julius Kansiime', 'Mbarara', 'Packaging & Brand Kit', 5, 'Trevor redesigned our honey and coffee labels and supermarkets in Kampala accepted our products on the first pitch!'],
-                ],
-            ],
-        ];
-
-        // Fix Kato's starting price typo check: make sure it's 250000!
-        $demoProviders[0]['avatar_path'] = 'uploads/seed/talent-sarah.jpg';
-        $demoProviders[1]['starting_price_ugx'] = 250000;
-        $demoProviders[1]['avatar_path'] = 'uploads/seed/talent-daniel.jpg';
-        $demoProviders[2]['user'][0] = 'Ivan Mugisha';
-        $demoProviders[2]['neighborhood'] = 'Kiwafu / Botanical Rd';
-        $demoProviders[3]['avatar_path'] = 'uploads/seed/talent-amina.jpg';
-        $demoProviders[4]['avatar_path'] = 'uploads/seed/talent-patrick.jpg';
-        $demoProviders[5]['avatar_path'] = 'uploads/seed/talent-trevor.jpg';
-        $demoProviders[5]['is_featured'] = 1;
+        $demoProviders = self::demoProviders();
 
         $provStmt = $pdo->prepare(
             'INSERT INTO providers (
@@ -522,6 +643,7 @@ class Seeder
 
         self::markUsersVerified($pdo);
         self::seedCommerceDemo($pdo, $demoPassword);
+        self::refreshDemoListings($pdo);
     }
 
     /**
@@ -604,15 +726,15 @@ class Seeder
         // [provider slug, product category, name, slug, description, UGX, unit, condition, stock, image]
         $products = [
             ['nakasero-atelier-bespoke', 'fashion-textiles', 'Kitenge Shirt, Ready to Wear', 'kitenge-shirt-ready-to-wear',
-                "A tailored short-sleeve shirt cut from bold East African kitenge. Sizes S to XXL in stock; send your measurements for a custom fit.\n\nMachine washable. Colours vary slightly by batch.", 95000, 'each', 'new', 'in_stock', 'uploads/seed/portfolio-fashion-kampala.jpg'],
+                "A tailored short-sleeve shirt cut from bold East African kitenge. Sizes S to XXL in stock; send your measurements for a custom fit.\n\nMachine washable. Colours vary slightly by batch.", 95000, 'each', 'new', 'in_stock', 'uploads/seed/fashion-mannequin.jpg'],
             ['nakasero-atelier-bespoke', 'fashion-textiles', 'Gomesi Fabric Set (6 yards)', 'gomesi-fabric-set-6-yards',
-                'Six yards of gomesi-grade fabric with matching sash material, cut from a single bolt so the colour matches.', 180000, 'per set', 'new', 'low_stock', null],
+                'Six yards of gomesi-grade fabric with matching sash material, cut from a single bolt so the colour matches.', 180000, 'per set', 'new', 'low_stock', 'uploads/seed/fashion-fabric.jpg'],
             ['nile-savour-catering', 'food-groceries', 'Mt. Elgon Arabica Coffee, 500 g', 'mt-elgon-arabica-coffee-500g',
-                'Medium-roast whole beans from smallholder farms on Mt. Elgon. Roasted to order in Jinja and packed the same week.', 28000, 'each', 'new', 'in_stock', 'uploads/seed/portfolio-product-coffee.jpg'],
+                'Medium-roast whole beans from smallholder farms on Mt. Elgon. Roasted to order in Jinja and packed the same week.', 28000, 'each', 'new', 'in_stock', null],
             ['nile-savour-catering', 'food-groceries', 'Jinja Wild Honey, 1 kg', 'jinja-wild-honey-1kg',
                 'Raw, unblended honey from hives along the Nile. Sold in a reusable glass jar.', 32000, 'each', 'new', 'in_stock', null],
             ['pearl-lens-studios', 'art-crafts-gifts', 'Framed Lakeside Print, 16 × 20 in', 'framed-lakeside-print-16x20',
-                'A limited-edition print from our Lakeside Golden-Hour series, printed on archival paper and framed in locally made hardwood.', 220000, 'each', 'new', 'made_to_order', 'uploads/seed/portfolio-wedding-uganda.jpg'],
+                'A limited-edition print from our Lakeside Golden-Hour series, printed on archival paper and framed in locally made hardwood.', 220000, 'each', 'new', 'made_to_order', 'uploads/seed/wedding-lake.jpg'],
             ['lakebreeze-wedding-films', 'art-crafts-gifts', 'Hardcover Wedding Album, 30 Pages', 'hardcover-wedding-album-30-pages',
                 'A lay-flat hardcover album designed from your gallery, with up to 90 photographs. Allow two weeks.', 350000, 'each', 'new', 'made_to_order', null],
             ['kato-visuals', 'electronics-phones', 'Continuous LED Lighting Kit (used)', 'continuous-led-lighting-kit-used',

@@ -37,6 +37,16 @@ class InquiryModel
         return (int) $pdo->lastInsertId();
     }
 
+    /** Requests a business has left as "new" for longer than $hours (the "reply within a day" check). */
+    public static function overdueCount(int $providerId, int $hours = 24): int
+    {
+        $stmt = Database::connection()->prepare(
+            "SELECT COUNT(*) FROM inquiries WHERE provider_id = :pid AND status = 'new' AND created_at < :before"
+        );
+        $stmt->execute([':pid' => $providerId, ':before' => date('Y-m-d H:i:s', time() - $hours * 3600)]);
+        return (int) $stmt->fetchColumn();
+    }
+
     public static function forProvider(int $providerId, ?string $statusFilter = null): array
     {
         $pdo = Database::connection();

@@ -1131,6 +1131,70 @@
     });
   };
 
+  // Our own form messages instead of the browser's pop-ups (C5). With JavaScript, forms get novalidate
+  // and are checked here: every problem field is marked (aria-invalid), linked to its message
+  // (aria-describedby), focus moves to the first one and a summary is read out. Without JavaScript the
+  // browser's own checks still stop a bad form. The server checks everything again either way.
+  const initFormValidation = () => {
+    const live = document.createElement('div');
+    live.className = 'visually-hidden';
+    live.setAttribute('aria-live', 'assertive');
+    document.body.append(live);
+    let autoId = 0;
+
+    const messageFor = (el) => {
+      let msgEl = el.dataset.error ? document.getElementById(el.dataset.error) : null;
+      if (!msgEl) {
+        // A field without a written message gets one from the browser's own wording.
+        msgEl = document.createElement('div');
+        msgEl.className = 'error-msg';
+        msgEl.id = `auto-err-${++autoId}`;
+        el.dataset.error = msgEl.id;
+        (el.closest('.field') || el.parentElement)?.append(msgEl);
+      }
+      if (!msgEl.textContent.trim()) msgEl.textContent = el.validationMessage;
+      return msgEl;
+    };
+    const mark = (el, bad) => {
+      el.classList.toggle('is-invalid', bad);
+      el.setAttribute('aria-invalid', bad ? 'true' : 'false');
+      const msgEl = bad ? messageFor(el) : (el.dataset.error ? document.getElementById(el.dataset.error) : null);
+      if (!msgEl) return;
+      msgEl.classList.toggle('is-shown', bad);
+      const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== msgEl.id);
+      if (bad) ids.push(msgEl.id);
+      if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+      else el.removeAttribute('aria-describedby');
+    };
+
+    document.querySelectorAll('form').forEach((form) => {
+      if (form.hasAttribute('data-live-filter') || form.method.toLowerCase() !== 'post') return;
+      const fields = () => [...form.elements].filter((el) => el.willValidate && el.matches('input, select, textarea'));
+      if (!fields().some((el) => el.required || el.pattern || el.minLength > 0 || el.type === 'email')) return;
+      form.noValidate = true;
+
+      form.addEventListener('submit', (event) => {
+        const bad = fields().filter((el) => !el.checkValidity());
+        fields().forEach((el) => mark(el, bad.includes(el)));
+        if (!bad.length) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        // A problem inside a folded "more details" section opens it first.
+        bad[0].closest('details:not([open])')?.setAttribute('open', '');
+        bad[0].focus();
+        const first = messageFor(bad[0]).textContent.replace(/\s+/g, ' ').trim();
+        live.textContent = '';
+        setTimeout(() => {
+          live.textContent = bad.length === 1 ? first : `${bad.length} things to fix. First: ${first}`;
+        }, 100);
+      });
+      form.addEventListener('input', (event) => {
+        const el = event.target;
+        if (el.classList?.contains('is-invalid') && el.checkValidity()) mark(el, false);
+      });
+    });
+  };
+
   // Footer columns fold on phones so the page ends quickly; they stay open on wider screens.
   const initFooter = () => {
     if (!window.matchMedia('(max-width: 47.99rem)').matches) return;
@@ -1157,6 +1221,7 @@
   initShowMap();
   initShare();
   initConfirmForms();
+  initFormValidation();
   initDeferredValidation();
   initPlanForm();
 })();
