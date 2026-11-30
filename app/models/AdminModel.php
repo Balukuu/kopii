@@ -11,8 +11,8 @@ defined('KOPII_APP') or exit('Direct access denied.');
  */
 final class AdminModel
 {
-    public const PROVIDER_STATUSES = ['active', 'paused', 'suspended'];
-    public const USER_ROLES        = ['admin', 'provider', 'client'];
+    public const PROVIDER_STATUSES = ['pending', 'active', 'rejected', 'paused', 'suspended'];
+    public const USER_ROLES        = ['admin', 'moderator', 'support', 'provider', 'client'];
 
     // ---------------------------------------------------------------------------------------
     // Overview
@@ -25,15 +25,104 @@ final class AdminModel
         return [
             'pending_reviews'      => (int) $pdo->query("SELECT COUNT(*) FROM reviews WHERE status = 'pending'")->fetchColumn(),
             'unverified_providers' => (int) $pdo->query("SELECT COUNT(*) FROM providers WHERE status = 'active' AND is_verified = 0")->fetchColumn(),
-            'unconfirmed_emails'   => (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role <> 'admin' AND email_verified_at IS NULL AND suspended_at IS NULL")->fetchColumn(),
+            'unconfirmed_emails'   => (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role NOT IN ('admin', 'moderator', 'support') AND email_verified_at IS NULL AND suspended_at IS NULL")->fetchColumn(),
             'open_messages'        => (int) $pdo->query("SELECT COUNT(*) FROM support_messages WHERE status = 'open'")->fetchColumn(),
+            'pending_listings'     => (int) $pdo->query("SELECT COUNT(*) FROM providers WHERE status = 'pending'")->fetchColumn(),
         ];
     }
 
-    /** Listings that are not publicly visible (paused by an admin, or suspended with their account). */
+    /** Listings taken down after they were live (paused by an admin, or suspended with their account). */
     public static function hiddenListings(): int
     {
-        return (int) Database::connection()->query("SELECT COUNT(*) FROM providers WHERE status <> 'active'")->fetchColumn();
+        return (int) Database::connection()->query("SELECT COUNT(*) FROM providers WHERE status IN ('paused', 'suspended')")->fetchColumn();
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Reports
+    //
+    // Counts for a date range (both days inclusive, 'Y-m-d'). Dates are compared as text on the first
+    // ten characters of the stored timestamp, which reads the same on MySQL (DATETIME) and SQLite (TEXT).
+    // ---------------------------------------------------------------------------------------
+
+    /** What is counted in a report: label and the SQL that selects the rows' timestamps. */
+    public const REPORT_METRICS = [
+        'customers'   => ['Customer sign-ups', "SELECT created_at AS ts FROM users WHERE role = 'client'"],
+        'businesses'  => ['Business sign-ups', 'SELECT created_at AS ts FROM providers'],
+        'approved'    => ['Listings approved', "SELECT created_at AS ts FROM admin_log WHERE action = 'provider.approve'"],
+        'enquiries'   => ['Quote requests', 'SELECT created_at AS ts FROM inquiries WHERE product_id IS NULL'],
+        'product_enq' => ['Product enquiries', 'SELECT created_at AS ts FROM inquiries WHERE product_id IS NOT NULL'],
+        'products'    => ['Products listed', 'SELECT created_at AS ts FROM products'],
+        'opportunities' => ['Opportunities posted', 'SELECT created_at AS ts FROM opportunities'],
+        'proposals'   => ['Proposals sent', 'SELECT created_at AS ts FROM opportunity_responses'],
+        'reviews'     => ['Reviews written', 'SELECT created_at AS ts FROM reviews'],
+        'messages'    => ['Contact messages & reports', 'SELECT created_at AS ts FROM support_messages'],
+    ];
+
+    /**
+     * One row per day in the range with a count for every metric, plus a 'total' row.
+     *
+     * @return array{days: array<string, array<string,int>>, total: array<string,int>}
+     */
+    public static function report(string $from, string $to): array
+    {
+        $pdo  = Database::connection();
+        $days = [];
+        for ($d = strtotime($from); $d <= strtotime($to); $d = strtotime('+1 day', $d)) {
+            $days[date('Y-m-d', $d)] = array_fill_keys(array_keys(self::REPORT_METRICS), 0);
+        }
+        $total = array_fill_keys(array_keys(self::REPORT_METRICS), 0);
+
+        foreach (self::REPORT_METRICS as $key => [, $sql]) {
+            $stmt = $pdo->prepare(
+                'SELECT SUBSTR(x.ts, 1, 10) AS day, COUNT(*) AS n FROM (' . $sql . ') x
+                 WHERE SUBSTR(x.ts, 1, 10) >= :from AND SUBSTR(x.ts, 1, 10) <= :to
+                 GROUP BY SUBSTR(x.ts, 1, 10)'
+            );
+            $stmt->execute([':from' => $from, ':to' => $to]);
+            foreach ($stmt->fetchAll() as $row) {
+                $day = (string) $row['day'];
+                if (isset($days[$day])) {
+                    $days[$day][$key] = (int) $row['n'];
+                    $total[$key]     += (int) $row['n'];
+                }
+            }
+        }
+
+        return ['days' => $days, 'total' => $total];
+    }
+
+    /** The marketplace as it stands right now (not limited to a date range). */
+    public static function snapshot(): array
+    {
+        $pdo = Database::connection();
+        $one = static fn(string $sql): int => (int) $pdo->query($sql)->fetchColumn();
+        return [
+            'live_listings'     => $one("SELECT COUNT(*) FROM providers WHERE status = 'active'"),
+            'pending_listings'  => $one("SELECT COUNT(*) FROM providers WHERE status = 'pending'"),
+            'verified_listings' => $one("SELECT COUNT(*) FROM providers WHERE status = 'active' AND is_verified = 1"),
+            'featured_listings' => $one("SELECT COUNT(*) FROM providers p WHERE p.status = 'active' AND " . ProviderModel::featuredSql()),
+            'live_products'     => $one("SELECT COUNT(*) FROM products pr INNER JOIN providers p ON p.id = pr.provider_id WHERE pr.status = 'active' AND p.status = 'active'"),
+            'customers'         => $one("SELECT COUNT(*) FROM users WHERE role = 'client'"),
+            'paid_plans'        => $one("SELECT COUNT(*) FROM providers WHERE plan_id IS NOT NULL AND plan_expires_on >= '" . date('Y-m-d') . "'"),
+        ];
+    }
+
+    /** Listings and quote requests per category (top-level categories include their subcategories). */
+    public static function reportByCategory(string $from, string $to): array
+    {
+        $stmt = Database::connection()->prepare(
+            "SELECT COALESCE(parent.name, c.name) AS category,
+                    COUNT(DISTINCT CASE WHEN p.status = 'active' THEN p.id END) AS live_listings,
+                    COUNT(DISTINCT CASE WHEN SUBSTR(i.created_at, 1, 10) >= :from AND SUBSTR(i.created_at, 1, 10) <= :to THEN i.id END) AS enquiries
+             FROM categories c
+             LEFT JOIN categories parent ON parent.id = c.parent_id
+             LEFT JOIN providers p ON p.category_id = c.id
+             LEFT JOIN inquiries i ON i.provider_id = p.id
+             GROUP BY COALESCE(parent.name, c.name)
+             ORDER BY enquiries DESC, live_listings DESC, category ASC"
+        );
+        $stmt->execute([':from' => $from, ':to' => $to]);
+        return $stmt->fetchAll();
     }
 
     /** What happened on the platform since the given 'Y-m-d H:i:s' time. */
@@ -47,7 +136,7 @@ final class AdminModel
         };
 
         return [
-            'accounts'  => $count("SELECT COUNT(*) FROM users WHERE role <> 'admin' AND created_at >= :since"),
+            'accounts'  => $count("SELECT COUNT(*) FROM users WHERE role NOT IN ('admin', 'moderator', 'support') AND created_at >= :since"),
             'listings'  => $count('SELECT COUNT(*) FROM providers WHERE created_at >= :since'),
             'products'      => $count('SELECT COUNT(*) FROM products WHERE created_at >= :since'),
             'opportunities' => $count('SELECT COUNT(*) FROM opportunities WHERE created_at >= :since'),
@@ -277,10 +366,10 @@ final class AdminModel
         }
     }
 
-    /** Email addresses of every administrator (used to say a review is waiting). */
+    /** Email addresses of the administrators and moderators (told when a review or a new listing is waiting). */
     public static function adminEmails(): array
     {
-        $rows = Database::connection()->query("SELECT email FROM users WHERE role = 'admin' AND suspended_at IS NULL")->fetchAll();
+        $rows = Database::connection()->query("SELECT email FROM users WHERE role IN ('admin', 'moderator') AND suspended_at IS NULL")->fetchAll();
         return array_values(array_filter(array_map(static fn(array $r): string => (string) $r['email'], $rows)));
     }
 

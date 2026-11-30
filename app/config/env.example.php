@@ -34,6 +34,20 @@ return [
     // always kept in Admin > Inbox either way).
     'support_email' => '',
 
+    // Visitor statistics. Create the analytics account under the Kopii owner's own email, not a developer's.
+    // Leave null for none. Two options:
+    //   ['provider' => 'plausible', 'domain' => 'kopii.online']
+    //       Cookieless, no consent banner needed (paid service; 'script' may point at a self-hosted copy).
+    //   ['provider' => 'ga4', 'id' => 'G-XXXXXXXXXX']
+    //       Google Analytics 4 (free). It sets cookies, so it only loads after a visitor accepts the
+    //       cookie banner the site then shows. The Privacy Policy and the security policy adjust by themselves.
+    // Analytics never runs on a local copy, in the admin console or on dashboards.
+    'analytics' => null,
+
+    // Google Search Console: the code from the "HTML tag" verification method (only the content="..."
+    // value). Add the property under the Kopii owner's Google account, then submit /sitemap.xml there.
+    'search_console' => '',
+
     // Outbound email (lead alerts to providers, password resets).
     // 'mail' uses PHP's mail() — the normal choice on cPanel. Use a From address on your own
     // domain and enable SPF + DKIM in cPanel → Email Deliverability so messages reach inboxes.

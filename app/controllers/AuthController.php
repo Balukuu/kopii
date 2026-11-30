@@ -10,19 +10,52 @@ class AuthController
      */
     private const DUMMY_HASH = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
 
+    /** /register: choose between the customer and the business journey. */
     public function showRegister(): void
     {
         if (is_logged_in()) {
             redirect_to('/dashboard');
         }
+        // Old links (and the form's own error redirects before the split) used ?role=client.
+        if (($_GET['role'] ?? '') === 'client') {
+            redirect_to('/register/customer');
+        }
+
+        View::render('auth/register_choose', [
+            'pageTitle'       => 'Join Kopii — Customer or Business Account',
+            'metaDescription' => 'Create a free Kopii account: as a customer to find and contact businesses across Uganda, or as a business to list your services and products.',
+            'currentRoute'    => '/register',
+        ]);
+    }
+
+    /** /register/business: list a business (creates the account and the listing, which waits for approval). */
+    public function showRegisterBusiness(): void
+    {
+        $this->renderRegisterForm('business');
+    }
+
+    /** /register/customer: a customer account (follow requests, post opportunities, write reviews). */
+    public function showRegisterCustomer(): void
+    {
+        $this->renderRegisterForm('customer');
+    }
+
+    private function renderRegisterForm(string $journey): void
+    {
+        if (is_logged_in()) {
+            redirect_to('/dashboard');
+        }
         $uganda = require KOPII_ROOT . '/app/config/uganda.php';
-        $categories = CategoryModel::allWithCounts();
 
         View::render('auth/register', [
-            'pageTitle'    => 'Join Kopii — List Your Business or Freelance Showcase Free',
-            'currentRoute' => '/register',
-            'cities'       => $uganda['cities'],
-            'categories'   => $categories,
+            'pageTitle'       => $journey === 'business' ? 'List Your Business on Kopii' : 'Create a Customer Account — Kopii',
+            'metaDescription' => $journey === 'business'
+                ? 'List your business on Kopii free at launch: show your services, products, photos and prices to customers across Uganda.'
+                : 'Create a free Kopii customer account to keep track of the businesses you contact, post what you need and leave reviews.',
+            'currentRoute'    => '/register',
+            'journey'         => $journey,
+            'cities'          => $uganda['cities'],
+            'categories'      => CategoryModel::allWithCounts(),
         ]);
     }
 
@@ -33,17 +66,18 @@ class AuthController
             redirect_to('/');
         }
 
+        $accountRole = ($_POST['account_role'] ?? 'provider') === 'client' ? 'client' : 'provider';
+        $back        = $accountRole === 'client' ? '/register/customer' : '/register/business';
+
         // Generous on purpose: many mobile customers share one carrier IP address.
         $ip = client_ip();
         if (RateLimiter::tooMany('register', $ip, 20, 3600)) {
             flash('error', 'Too many sign-ups from this connection. Please try again in an hour.');
-            redirect_to('/register');
+            redirect_to($back);
         }
         RateLimiter::hit('register', $ip);
 
         $uganda = require KOPII_ROOT . '/app/config/uganda.php';
-
-        $accountRole = ($_POST['account_role'] ?? 'provider') === 'client' ? 'client' : 'provider';
         $fullName    = trim((string) ($_POST['full_name'] ?? ''));
         $email       = strtolower(trim((string) ($_POST['email'] ?? '')));
         $phone       = trim((string) ($_POST['phone'] ?? ''));
@@ -134,7 +168,7 @@ class AuthController
         if (!empty($errors)) {
             set_old_input($_POST);
             flash('error', implode(' ', $errors));
-            redirect_to('/register');
+            redirect_to($back);
         }
 
         $pdo = Database::connection();
@@ -148,8 +182,9 @@ class AuthController
                 'role'      => $accountRole,
             ]);
 
+            $providerId = 0;
             if ($accountRole === 'provider') {
-                ProviderModel::create($provider + ['user_id' => $userId]);
+                $providerId = ProviderModel::create($provider + ['user_id' => $userId]);
             }
 
             $pdo->commit();
@@ -164,7 +199,7 @@ class AuthController
             flash('error', $duplicate
                 ? 'An account with this email already exists. Sign in, or use "Forgot your password?" on the sign-in page to get back in.'
                 : report_exception($e, 'We could not create your account right now. Please try again in a moment.'));
-            redirect_to('/register');
+            redirect_to($back);
         }
 
         // Ask the new user to confirm their address. Registration must succeed even if this fails.
@@ -183,11 +218,18 @@ class AuthController
         start_user_session($newUser);
 
         if ($accountRole === 'provider') {
-            flash('success', 'Welcome to Kopii! Your showcase profile is live — upload your best portfolio photos and service packages below.');
+            $category = CategoryModel::findById((int) $provider['category_id']);
+            Notifier::listingSubmitted([
+                'id'            => $providerId,
+                'business_name' => $provider['business_name'],
+                'city'          => $provider['city'],
+                'category_name' => $category['name'] ?? '',
+            ]);
+            flash('success', 'Welcome to Kopii! Your listing has been sent to the Kopii team for approval, usually within one working day. Add photos of your work and your prices now, so it is ready to go live.');
             redirect_to('/dashboard', ['tab' => 'portfolio']);
         }
 
-        flash('success', 'Welcome to Kopii! Explore creatives and businesses across Uganda.');
+        flash('success', 'Welcome to Kopii! Find businesses, products and services across Uganda.');
         redirect_to('/explore');
     }
 
@@ -241,7 +283,7 @@ class AuthController
         start_user_session($user);
 
         flash('success', 'Welcome back, ' . $user['full_name'] . '!');
-        if ($user['role'] === 'admin') {
+        if (is_staff_role((string) $user['role'])) {
             redirect_to('/admin');
         }
         redirect_to('/dashboard');

@@ -55,9 +55,7 @@ $anywhere = OpportunityController::ANYWHERE;
                             <label for="op-cat">Category</label>
                             <select id="op-cat" name="category_id">
                                 <option value="">Any</option>
-                                <?php foreach ($categories as $cat): ?>
-                                    <option value="<?= (int) $cat['id'] ?>"<?= (int) old('category_id', '0') === (int) $cat['id'] ? ' selected' : '' ?>><?= e($cat['name']) ?></option>
-                                <?php endforeach; ?>
+                                <?php View::partial('category_options', ['categories' => $categories, 'valueKey' => 'id', 'selected' => old('category_id', '')]); ?>
                             </select>
                         </div>
                     </div>

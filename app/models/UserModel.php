@@ -30,6 +30,14 @@ class UserModel
         $stmt->execute([':now' => date('Y-m-d H:i:s'), ':id' => $userId]);
     }
 
+    /** Change an account's role (an administrator giving or taking away staff access). */
+    public static function setRole(int $userId, string $role): void
+    {
+        Database::connection()
+            ->prepare('UPDATE users SET role = :role WHERE id = :id')
+            ->execute([':role' => $role, ':id' => $userId]);
+    }
+
     public static function updatePassword(int $userId, string $newPassword): void
     {
         $stmt = Database::connection()->prepare('UPDATE users SET password_hash = :hash WHERE id = :id');

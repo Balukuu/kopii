@@ -64,6 +64,9 @@ final class AdminLogModel
     {
         $label = (string) ($row['target_label'] ?? '');
         return match ((string) ($row['action'] ?? '')) {
+            'provider.approve'   => 'Approved and published ' . $label,
+            'provider.reject'    => 'Sent ' . $label . ' back for changes',
+            'user.role'          => 'Changed the role of ' . $label,
             'provider.verify'    => 'Verified ' . $label,
             'provider.unverify'  => 'Removed the Verified badge from ' . $label,
             'provider.feature'   => 'Featured ' . $label,

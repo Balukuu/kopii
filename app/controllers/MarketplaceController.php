@@ -6,7 +6,8 @@ class MarketplaceController
     public function home(): void
     {
         $uganda = require KOPII_ROOT . '/app/config/uganda.php';
-        $categories = CategoryModel::allWithCounts();
+        // The home page shows top-level categories; their counts include their subcategories.
+        $categories = CategoryModel::topLevel(CategoryModel::allWithCounts());
         $featuredProviders = ProviderModel::search(['sort' => 'featured'], 6);
         $showcaseWork = ProviderModel::portfolioShowcaseFeed([], 6);
         $stats = ProviderModel::marketplaceStats();
@@ -38,8 +39,28 @@ class MarketplaceController
         usort($heroCategories, static fn($a, $b) => (int) $b['provider_count'] <=> (int) $a['provider_count']);
 
         View::render('pages/home', [
-            'pageTitle'         => 'Kopii — Hire Photographers, Creatives & Businesses in Uganda',
-            'metaDescription'   => 'Find a real, verified provider in Uganda for the work you need: repairs, solar, cleaning, events, design, photography and more. See their past work and UGX prices, then talk on WhatsApp.',
+            'pageTitle'         => 'Kopii — Where Customers Meet Businesses in Uganda',
+            'metaDescription'   => 'Kopii is a marketplace for Uganda: discover trusted businesses, products and services near you, compare photos and UGX prices, and contact them directly. Businesses list free at launch.',
+            'structuredData'    => [
+                [
+                    '@type'       => 'Organization',
+                    'name'        => 'Kopii',
+                    'url'         => absolute_url('/'),
+                    'logo'        => site_origin() . asset_url('assets/images/logo-wordmark.png'),
+                    'slogan'      => 'Where Customers Meet Businesses',
+                    'areaServed'  => 'UG',
+                ],
+                [
+                    '@type'           => 'WebSite',
+                    'name'            => 'Kopii',
+                    'url'             => absolute_url('/'),
+                    'potentialAction' => [
+                        '@type'       => 'SearchAction',
+                        'target'      => absolute_url('/explore') . '?q={search_term_string}',
+                        'query-input' => 'required name=search_term_string',
+                    ],
+                ],
+            ],
             'currentRoute'      => '/',
             'cities'            => $uganda['cities'],
             'areaSuggestions'   => $uganda['kampala_areas'],
@@ -140,7 +161,7 @@ class MarketplaceController
             'pageTitle'    => 'Get matched with providers in Uganda | Kopii',
             'metaDescription' => 'Tell Kopii what you are building or planning in Uganda and get matched with photographers, creatives, and local businesses.',
             'currentRoute' => '/hire',
-            'categories'   => $categories,
+            'categories'   => CategoryModel::topLevel($categories),
             'cities'       => $uganda['cities'],
             'criteria'     => $criteria,
             'selectedCat'  => $selectedCat,
@@ -240,6 +261,7 @@ class MarketplaceController
 
         $fullDetails = ($timeline !== '' ? "[Timeline: {$timeline}] " : '') . $clean['details'];
         $sentCount = 0;
+        $sentTo    = [];
 
         foreach ($providerIds as $pid) {
             $lead = [
@@ -256,13 +278,17 @@ class MarketplaceController
             ];
             InquiryModel::create($lead);
             Notifier::newLead($pid, $lead);
+            $sentTo[] = (string) (ProviderModel::notificationTarget($pid)['business_name'] ?? '');
             $sentCount++;
         }
+
+        Notifier::leadConfirmation(['client_name' => $clean['name'], 'client_email' => $clean['email'], 'project_details' => $fullDetails], array_values(array_filter($sentTo)));
 
         clear_old_input();
         flash(
             'success',
-            'Your project brief has been dispatched directly to ' . $sentCount . ' matched Kopii ' . ($sentCount === 1 ? 'specialist' : 'specialists') . '! Expect a direct response via phone, WhatsApp, or email.'
+            'Your request was sent to ' . $sentCount . ' ' . ($sentCount === 1 ? 'business' : 'businesses') . '. Expect a reply by phone, WhatsApp or email'
+            . ($clean['email'] !== '' ? '. We have emailed you a copy.' : '.')
         );
         redirect_to('/explore', [
             'category' => trim((string) ($_POST['category'] ?? '')),
@@ -270,7 +296,24 @@ class MarketplaceController
         ]);
     }
 
+    /** /category/{slug}: a category's own page (its description, subcategories and listings). */
+    public function category(array $params): void
+    {
+        $category = CategoryModel::findBySlug((string) ($params['slug'] ?? ''));
+        if ($category === null) {
+            http_response_code(404);
+            View::render('pages/404', ['pageTitle' => 'Category not found — Kopii']);
+            return;
+        }
+        $this->renderExplore((string) $category['slug']);
+    }
+
     public function explore(): void
+    {
+        $this->renderExplore(null);
+    }
+
+    private function renderExplore(?string $forcedCategory): void
     {
         $uganda = require KOPII_ROOT . '/app/config/uganda.php';
         $categories = CategoryModel::allWithCounts();
@@ -284,7 +327,7 @@ class MarketplaceController
 
         $filters = [
             'q'         => trim((string) ($_GET['q'] ?? '')),
-            'category'  => trim((string) ($_GET['category'] ?? '')),
+            'category'  => $forcedCategory ?? trim((string) ($_GET['category'] ?? '')),
             'city'      => trim((string) ($_GET['city'] ?? '')),
             'area'      => function_exists('mb_substr') ? mb_substr(trim((string) ($_GET['area'] ?? '')), 0, 60, 'UTF-8') : substr(trim((string) ($_GET['area'] ?? '')), 0, 60),
             'type'      => trim((string) ($_GET['type'] ?? '')),
@@ -301,22 +344,52 @@ class MarketplaceController
         $totalProviders = count($shortlistIds) > 0 ? count($providers) : ProviderModel::countSearch($filters);
         $workItems = ProviderModel::portfolioShowcaseFeed($filters, 30);
 
-        $heading = 'Explore Talent & Businesses Across Uganda';
+        $heading = 'Explore businesses and services across Uganda';
         if (!empty($shortlistIds)) {
-            $heading = 'Comparing Your Shortlisted Providers (' . count($providers) . ')';
+            $heading = 'Comparing your shortlist (' . count($providers) . ')';
         } elseif ($activeCategory) {
             $heading = $activeCategory['name'] . ($filters['city'] !== '' ? ' in ' . $filters['city'] : ' in Uganda');
         } elseif ($filters['area'] !== '') {
-            $heading = 'Providers near ' . $filters['area'] . ($filters['city'] !== '' ? ', ' . $filters['city'] : '');
+            $heading = 'Businesses near ' . $filters['area'] . ($filters['city'] !== '' ? ', ' . $filters['city'] : '');
         } elseif ($filters['city'] !== '') {
-            $heading = 'Businesses & Freelancers in ' . $filters['city'];
+            $heading = 'Businesses and services in ' . $filters['city'];
+        }
+
+        // A category's subcategories (shown as links on its page) and, for a subcategory, its parent.
+        $subcategories  = [];
+        $parentCategory = null;
+        if ($activeCategory) {
+            $subcategories = CategoryModel::childrenOf($categories, (int) $activeCategory['id']);
+            if (!empty($activeCategory['parent_id'])) {
+                $parentCategory = CategoryModel::findById((int) $activeCategory['parent_id']);
+                $subcategories  = CategoryModel::childrenOf($categories, (int) $activeCategory['parent_id']);
+            }
+        }
+
+        // A category, with no other filter, has one address: /category/{slug}. Old links and the filter
+        // form use /explore?category=..., which search engines are told is the same page.
+        $canonical = null;
+        $breadcrumbs = [['Kopii', '/'], ['Explore', '/explore']];
+        if ($activeCategory) {
+            $canonical = absolute_url(category_path((string) $activeCategory['slug']));
+            if ($parentCategory) {
+                $breadcrumbs[] = [(string) $parentCategory['name'], category_path((string) $parentCategory['slug'])];
+            }
+            $breadcrumbs[] = [(string) $activeCategory['name'], category_path((string) $activeCategory['slug'])];
         }
 
         View::render('pages/explore', [
-            'pageTitle'      => $heading . ' — Kopii Marketplace',
+            'pageTitle'      => $heading . ' — Kopii',
+            'metaDescription' => $activeCategory && !empty($activeCategory['description'])
+                ? text_excerpt((string) $activeCategory['description'], 155)
+                : null,
+            'canonicalUrl'   => $canonical,
+            'structuredData' => $activeCategory ? [structured_breadcrumbs($breadcrumbs)] : [],
             'currentRoute'   => '/explore',
             'heading'        => $heading,
             'activeCategory' => $activeCategory,
+            'parentCategory' => $parentCategory,
+            'subcategories'  => $subcategories,
             'tab'            => $tab,
             'filters'        => $filters,
             'shortlistMode'  => !empty($shortlistIds),
@@ -333,7 +406,7 @@ class MarketplaceController
     {
         $slug = (string) ($params['slug'] ?? '');
         $provider = ProviderModel::findBySlug($slug);
-        if (!$provider || ($provider['status'] !== 'active' && (current_user()['id'] ?? 0) !== (int) $provider['user_id'] && (current_user()['role'] ?? '') !== 'admin')) {
+        if (!$provider || ($provider['status'] !== 'active' && (current_user()['id'] ?? 0) !== (int) $provider['user_id'] && !is_staff())) {
             http_response_code(404);
             View::render('pages/404', ['pageTitle' => 'Provider Not Found — Kopii']);
             return;
@@ -346,16 +419,75 @@ class MarketplaceController
             static fn($p) => (int) $p['id'] !== (int) $provider['id']
         ));
 
+        $shareImage = share_image_path($provider['cover_path'] ?: ($provider['avatar_path'] ?: ($provider['portfolio'][0]['image_path'] ?? null)));
+
         View::render('pages/provider', [
             'pageTitle'       => $provider['business_name'] . ' (' . $provider['city'] . ') — ' . $provider['category_name'] . ' | Kopii',
             'metaDescription' => $provider['headline'],
-            'ogImage'         => share_image_path($provider['cover_path'] ?: ($provider['avatar_path'] ?: ($provider['portfolio'][0]['image_path'] ?? null))),
+            'ogImage'         => $shareImage,
             'noindex'         => $provider['status'] !== 'active',
+            'structuredData'  => $provider['status'] === 'active' ? [
+                self::businessStructuredData($provider, $shareImage),
+                structured_breadcrumbs([
+                    ['Kopii', '/'],
+                    [(string) $provider['category_name'], category_path((string) $provider['category_slug'])],
+                    [(string) $provider['business_name'], '/provider/' . $provider['slug']],
+                ]),
+            ] : [],
             'currentRoute'    => '/provider',
             'provider'        => $provider,
             'related'         => array_slice($related, 0, 3),
             'products'        => $provider['status'] === 'active' ? ProductModel::forProvider((int) $provider['id'], true) : [],
         ]);
+    }
+
+    /** schema.org LocalBusiness for a listing's page: what search engines show as the business's details. */
+    private static function businessStructuredData(array $provider, ?string $image): array
+    {
+        $data = [
+            '@type'       => 'LocalBusiness',
+            'name'        => (string) $provider['business_name'],
+            'description' => text_excerpt((string) $provider['bio'], 300),
+            'url'         => absolute_url('/provider/' . $provider['slug']),
+            'telephone'   => '+' . normalize_ug_phone((string) $provider['phone']),
+            'address'     => array_filter([
+                '@type'           => 'PostalAddress',
+                'streetAddress'   => trim((string) ($provider['address'] ?? '')) ?: null,
+                'addressLocality' => trim((string) ($provider['neighborhood'] ?? '')) !== '' ? $provider['neighborhood'] . ', ' . $provider['city'] : (string) $provider['city'],
+                'addressCountry'  => 'UG',
+            ]),
+        ];
+        if ($image !== null) {
+            $data['image'] = site_origin() . asset_url($image);
+        }
+        if ((int) $provider['starting_price_ugx'] > 0) {
+            $data['priceRange'] = 'From ' . format_ugx($provider['starting_price_ugx']);
+        }
+        $hours = opening_hours($provider['opening_hours'] ?? null);
+        foreach ($hours as $day => [$open, $close]) {
+            $data['openingHoursSpecification'][] = [
+                '@type'     => 'OpeningHoursSpecification',
+                'dayOfWeek' => 'https://schema.org/' . WEEK_DAYS[$day][0],
+                'opens'     => $open,
+                'closes'    => $close,
+            ];
+        }
+        $sameAs = array_values(array_filter([
+            safe_url($provider['website'] ?? ''),
+            !empty($provider['instagram']) ? 'https://www.instagram.com/' . ltrim((string) $provider['instagram'], '@') : '',
+        ]));
+        if (!empty($sameAs)) {
+            $data['sameAs'] = $sameAs;
+        }
+        if ((int) $provider['review_count'] > 0) {
+            $data['aggregateRating'] = [
+                '@type'       => 'AggregateRating',
+                'ratingValue' => (float) $provider['avg_rating'],
+                'reviewCount' => (int) $provider['review_count'],
+                'bestRating'  => 5,
+            ];
+        }
+        return $data;
     }
 
     public function submitInquiry(array $params): void
@@ -415,8 +547,10 @@ class MarketplaceController
         ];
         InquiryModel::create($lead);
         Notifier::newLead($providerId, $lead);
+        Notifier::leadConfirmation($lead, [(string) $provider['business_name']]);
 
-        flash('success', 'Your quote inquiry has been delivered directly to ' . $provider['business_name'] . '! You can also tap "Chat on WhatsApp" for an instant conversation.');
+        flash('success', 'Your request was sent to ' . $provider['business_name'] . '. They will reply to you directly'
+            . ($clean['email'] !== '' ? ', and we have emailed you a copy' : '') . '. You can also tap "Chat on WhatsApp" for a quicker answer.');
         redirect_to('/provider/' . $slug, ['inquired' => '1']);
     }
 

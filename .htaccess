@@ -5,7 +5,7 @@ Options -Indexes
     RewriteEngine On
 
     # Block direct web access to private application directories
-    RewriteRule ^(app|database|storage)(/|$) - [F,L]
+    RewriteRule ^(app|bin|database|storage)(/|$) - [F,L]
 
     # Force HTTPS in production (skip on localhost / local dev).
     # Also treat the request as secure when a proxy or CDN already terminated TLS and forwarded

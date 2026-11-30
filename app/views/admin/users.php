@@ -11,6 +11,8 @@ defined('KOPII_APP') or exit('Direct access denied.');
 View::partial('admin_header', ['adminTab' => $adminTab]);
 $activeFilters = array_filter($filters, static fn($v) => $v !== '');
 $actionUrl     = route_url('/admin/users/action');
+$canManage     = staff_can('users.manage');
+$roleLabels    = ['provider' => 'Business (provider)', 'client' => 'Customer'] + array_map(static fn(array $r): string => 'Team: ' . $r['label'], STAFF_ROLES);
 ?>
 <section class="section-pad-sm">
     <div class="container">
@@ -23,9 +25,9 @@ $actionUrl     = route_url('/admin/users/action');
                 <label for="u-role">Role</label>
                 <select id="u-role" name="role">
                     <option value="">Any</option>
-                    <option value="provider"<?= $filters['role'] === 'provider' ? ' selected' : '' ?>>Provider</option>
-                    <option value="client"<?= $filters['role'] === 'client' ? ' selected' : '' ?>>Client</option>
-                    <option value="admin"<?= $filters['role'] === 'admin' ? ' selected' : '' ?>>Admin</option>
+                    <?php foreach ($roleLabels as $roleKey => $roleName): ?>
+                        <option value="<?= e($roleKey) ?>"<?= $filters['role'] === $roleKey ? ' selected' : '' ?>><?= e($roleName) ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
             <div class="field">
@@ -73,7 +75,9 @@ $actionUrl     = route_url('/admin/users/action');
                             $uid         = (int) $u['id'];
                             $isSuspended = !empty($u['suspended_at']);
                             $isConfirmed = !empty($u['email_verified_at']);
-                            $manageable  = $u['role'] !== 'admin' && $uid !== $myId;
+                            $isTeam      = is_staff_role((string) $u['role']);
+                            // Administrators can manage anyone but themselves; other roles can only resend links to customers and businesses.
+                            $manageable  = $uid !== $myId && ($canManage || (!$isTeam && !$isConfirmed));
                             ?>
                             <tr>
                                 <td>
@@ -81,14 +85,14 @@ $actionUrl     = route_url('/admin/users/action');
                                     <span class="cell-sub"><?= e($u['email']) ?></span>
                                     <?php if ($isSuspended): ?><span class="badge badge-type">Suspended</span><?php endif; ?>
                                 </td>
-                                <td><?= e(ucfirst((string) $u['role'])) ?></td>
+                                <td><?= e($roleLabels[(string) $u['role']] ?? ucfirst((string) $u['role'])) ?></td>
                                 <td>
                                     <span class="badge <?= $isConfirmed ? 'badge-verified' : 'badge-type' ?>"><?= $isConfirmed ? 'Confirmed' : 'Not confirmed' ?></span>
                                 </td>
                                 <td>
                                     <?php if (!empty($u['provider_id'])): ?>
                                         <a href="<?= e(route_url('/admin/providers/' . (int) $u['provider_id'])) ?>"><?= e($u['business_name']) ?></a>
-                                        <span class="cell-sub"><?= e($u['provider_status'] === 'active' ? 'Live' : ucfirst((string) $u['provider_status'])) ?></span>
+                                        <span class="cell-sub"><?= e(ProviderModel::STATUS_LABELS[(string) $u['provider_status']] ?? ucfirst((string) $u['provider_status'])) ?></span>
                                     <?php else: ?>
                                         <span class="cell-sub">None</span>
                                     <?php endif; ?>
@@ -96,7 +100,7 @@ $actionUrl     = route_url('/admin/users/action');
                                 <td><?= e(time_ago((string) $u['created_at'])) ?></td>
                                 <td>
                                     <?php if (!$manageable): ?>
-                                        <span class="cell-sub"><?= $uid === $myId ? 'This is you' : 'Administrator' ?></span>
+                                        <span class="cell-sub"><?= $uid === $myId ? 'This is you' : ($isTeam ? 'Kopii team' : 'Nothing to do') ?></span>
                                     <?php else: ?>
                                         <details class="row-menu">
                                             <summary class="btn btn-outline btn-sm">Manage</summary>
@@ -111,7 +115,28 @@ $actionUrl     = route_url('/admin/users/action');
                                                     </form>
                                                 <?php endif; ?>
 
-                                                <?php if ($isSuspended): ?>
+                                                <?php if ($canManage && !$isSuspended): ?>
+                                                    <form method="POST" action="<?= e($actionUrl) ?>" class="form-stack">
+                                                        <?= csrf_field() ?>
+                                                        <?= admin_return_field() ?>
+                                                        <input type="hidden" name="user_id" value="<?= $uid ?>">
+                                                        <input type="hidden" name="user_action" value="set_role">
+                                                        <div class="field">
+                                                            <label for="role-<?= $uid ?>">Role</label>
+                                                            <select id="role-<?= $uid ?>" name="role">
+                                                                <?php foreach ($roleLabels as $roleKey => $roleName): ?>
+                                                                    <option value="<?= e($roleKey) ?>"<?= (string) $u['role'] === $roleKey ? ' selected' : '' ?>><?= e($roleName) ?></option>
+                                                                <?php endforeach; ?>
+                                                            </select>
+                                                            <span class="hint">Team roles open the admin console: Moderator approves and moderates; Support answers the inbox and looks up accounts; Administrator can do everything.</span>
+                                                        </div>
+                                                        <button type="submit" class="btn btn-outline btn-sm">Change role</button>
+                                                    </form>
+                                                <?php endif; ?>
+
+                                                <?php if (!$canManage || $isTeam): ?>
+                                                    <?php /* Suspending is for administrators, and never for team accounts. */ ?>
+                                                <?php elseif ($isSuspended): ?>
                                                     <form method="POST" action="<?= e($actionUrl) ?>" class="form-stack">
                                                         <?= csrf_field() ?>
                                                         <?= admin_return_field() ?>

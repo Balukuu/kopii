@@ -35,14 +35,14 @@ $formBase    = static function (string $action) use ($id): string {
 
                 <section class="admin-card" aria-labelledby="listing-title">
                     <div class="status-line">
-                        <span class="badge <?= $status === 'active' ? 'badge-avail' : 'badge-type' ?>"><?= e($status === 'active' ? 'Live' : ucfirst($status)) ?></span>
+                        <span class="badge <?= $status === 'active' ? 'badge-avail' : ($status === 'pending' ? 'badge-warn' : 'badge-type') ?>"><?= e(ProviderModel::STATUS_LABELS[$status] ?? ucfirst($status)) ?></span>
                         <?php if ($isVerified): ?>
                             <span class="badge badge-verified"><?= svg_icon('verified', 16) ?> Verified</span>
                         <?php else: ?>
                             <span class="badge badge-type">Not verified</span>
                         <?php endif; ?>
                         <?php if ($isFeatured): ?>
-                            <span class="badge badge-featured">Featured<?= $featUntil !== '' ? ' until ' . e(date('j M Y', (int) strtotime($featUntil))) : '' ?></span>
+                            <span class="badge badge-promoted">Featured<?= $featUntil !== '' ? ' until ' . e(date('j M Y', (int) strtotime($featUntil))) : '' ?></span>
                         <?php endif; ?>
                         <?php if (empty($planNow['is_default'])): ?>
                             <span class="badge badge-type"><?= e($planNow['name']) ?> plan</span>
@@ -108,7 +108,9 @@ $formBase    = static function (string $action) use ($id): string {
                         <?php endif; ?>
                     </div>
 
-                    <?php if ($isVerified): ?>
+                    <?php if (!staff_can('listings.moderate')): ?>
+                        <p><?= $isVerified ? 'Verified.' : 'Not verified.' ?> Your role cannot change this.</p>
+                    <?php elseif ($isVerified): ?>
                         <p>
                             <strong>Verified</strong>
                             <?php if (!empty($provider['verified_at'])): ?>
@@ -163,9 +165,37 @@ $formBase    = static function (string $action) use ($id): string {
             <div class="admin-stack">
 
                 <section class="admin-card" aria-labelledby="visibility-title">
-                    <h2 id="visibility-title">Visibility</h2>
+                    <h2 id="visibility-title"><?= $status === 'pending' ? 'Approval' : 'Visibility' ?></h2>
 
-                    <?php if ($status === 'suspended'): ?>
+                    <?php if (!staff_can('listings.moderate')): ?>
+                        <p>Status: <strong><?= e(ProviderModel::STATUS_LABELS[$status] ?? ucfirst($status)) ?></strong>. Your role can look at listings but not change them.</p>
+                    <?php elseif ($status === 'pending'): ?>
+                        <p>This listing is <strong>waiting for approval</strong> and is not public yet. Check that it is a real business, the details are complete and honest, and it follows the <a href="<?= e(route_url('/listing-rules')) ?>">listing rules</a>.</p>
+                        <form method="POST" action="<?= e($moderateUrl) ?>" class="form-stack">
+                            <?= $formBase('approve') ?>
+                            <div class="field">
+                                <label for="approve-note">Note (optional, kept in the log)</label>
+                                <textarea id="approve-note" name="note" rows="2" maxlength="500"></textarea>
+                            </div>
+                            <div><button type="submit" class="btn btn-primary">Approve and publish</button></div>
+                        </form>
+                        <form method="POST" action="<?= e($moderateUrl) ?>" class="form-stack" data-confirm="Yes, send it back">
+                            <?= $formBase('reject') ?>
+                            <div class="field">
+                                <label for="reject-note">What needs to change (sent to the owner) *</label>
+                                <textarea id="reject-note" name="note" rows="3" maxlength="500" placeholder="e.g. Please add photos of your own work and a starting price. The phone number did not connect."></textarea>
+                            </div>
+                            <div><button type="submit" class="btn btn-danger-outline btn-sm">Send back for changes</button></div>
+                        </form>
+                    <?php elseif ($status === 'rejected'): ?>
+                        <p>This listing was <strong>sent back for changes</strong> and is not public. The owner was asked:</p>
+                        <blockquote class="log-note">&ldquo;<?= e((string) ($provider['review_note'] ?? '')) ?>&rdquo;</blockquote>
+                        <p class="hint">It returns to the approval queue when the owner presses &ldquo;Send for approval again&rdquo;. You can also approve it now.</p>
+                        <form method="POST" action="<?= e($moderateUrl) ?>" class="form-stack">
+                            <?= $formBase('approve') ?>
+                            <div><button type="submit" class="btn btn-outline">Approve and publish anyway</button></div>
+                        </form>
+                    <?php elseif ($status === 'suspended'): ?>
                         <p>This listing is suspended along with its owner&rsquo;s account. Reinstate the account to bring it back (it returns paused).</p>
                         <p><a class="btn btn-outline btn-sm" href="<?= e(route_url('/admin/users', ['q' => $provider['owner_email']])) ?>">Open the account</a></p>
                     <?php elseif ($status === 'paused'): ?>
@@ -200,6 +230,7 @@ $formBase    = static function (string $action) use ($id): string {
                         <?php endif; ?>
                     </p>
 
+                    <?php if (staff_can('listings.billing')): ?>
                     <form method="POST" action="<?= e(route_url('/admin/providers/plan')) ?>" class="form-stack" data-plan-form>
                         <?= csrf_field() ?><?= admin_return_field() ?>
                         <input type="hidden" name="provider_id" value="<?= $id ?>">
@@ -258,6 +289,9 @@ $formBase    = static function (string $action) use ($id): string {
                             <?= $formBase('unfeature') ?>
                             <div><button type="submit" class="btn btn-danger-outline btn-sm">Remove from Featured</button></div>
                         </form>
+                    <?php endif; ?>
+                    <?php else: ?>
+                        <p class="hint">Plans and Featured spots are paid placements; only an administrator can change them.</p>
                     <?php endif; ?>
                 </section>
 

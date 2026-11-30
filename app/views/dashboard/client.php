@@ -89,9 +89,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
                     <div class="field">
                         <label for="bp-cat">Category *</label>
                         <select id="bp-cat" name="category_id" required>
-                            <?php foreach ($categories as $cat): ?>
-                                <option value="<?= (int) $cat['id'] ?>"><?= e($cat['name']) ?></option>
-                            <?php endforeach; ?>
+                            <?php View::partial('category_options', ['categories' => $categories, 'valueKey' => 'id', 'selected' => '']); ?>
                         </select>
                     </div>
                     <div class="field">

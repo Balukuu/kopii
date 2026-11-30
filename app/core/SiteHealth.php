@@ -154,6 +154,33 @@ final class SiteHealth
             $add(self::OK, 'PHP extensions', 'PDO, fileinfo, gd and mbstring are loaded (PHP ' . PHP_VERSION . ').');
         }
 
+        // Backups (bin/backup.php, run daily by a cPanel cron job)
+        $latest = Backup::latest();
+        if ($latest === null) {
+            $add($local ? self::WARN : self::FAIL, 'Backups', 'No backup has been made yet. Add the daily cron job in cPanel described in the README (php bin/backup.php), and also turn on your host\'s own backups.');
+        } elseif (time() - $latest['time'] > 3 * 86400) {
+            $add(self::WARN, 'Backups', 'The newest backup is from ' . date('j M Y', $latest['time']) . '. Check the daily cron job in cPanel → Cron Jobs.');
+        } else {
+            $add(self::OK, 'Backups', 'Newest backup: ' . $latest['name'] . ' (' . date('j M Y H:i', $latest['time']) . '). Copy one off the server now and then: a backup on the same server does not survive losing the server.');
+        }
+
+        // Analytics and Search Console, owned by Kopii
+        $analytics = analytics_config();
+        $add(
+            $analytics !== null ? self::OK : self::WARN,
+            'Visitor statistics',
+            $analytics !== null
+                ? 'Analytics is on (' . ($analytics['provider'] === 'ga4' ? 'Google Analytics, after the visitor accepts the cookie banner' : 'Plausible, cookieless') . '). Make sure the account belongs to the Kopii owner.'
+                : 'No analytics is set. Add the \'analytics\' setting in app/config/env.php (see env.example.php), using an account owned by Kopii.'
+        );
+        $add(
+            trim((string) app_config('search_console', '')) !== '' ? self::OK : self::WARN,
+            'Google Search Console',
+            trim((string) app_config('search_console', '')) !== ''
+                ? 'The verification tag is on every page. In Search Console, submit ' . absolute_url('/sitemap.xml') . '.'
+                : 'Not verified. Add the site in Search Console with the Kopii owner\'s Google account, choose the "HTML tag" method and put its code in \'search_console\' in app/config/env.php.'
+        );
+
         return $checks;
     }
 

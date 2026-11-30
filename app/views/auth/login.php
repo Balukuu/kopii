@@ -67,7 +67,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
                 <button type="submit" class="btn btn-primary btn-lg btn-block">Log in</button>
 
                 <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.5rem; padding-block-start:0.35rem; font-size:0.85rem; color:var(--graphite-700);">
-                    <span>New specialist? <a href="<?= e(route_url('/register')) ?>"><strong>Apply as a Freelancer</strong></a></span>
+                    <span>New to Kopii? <a href="<?= e(route_url('/register')) ?>"><strong>Create an account</strong></a></span>
                     <a href="<?= e(route_url('/hire')) ?>">Get matched <?= svg_icon('arrow-right', 16) ?></a>
                 </div>
             </form>

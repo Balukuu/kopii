@@ -63,7 +63,8 @@ class SellerController
                 foreach ($uploaded as $path) {
                     ProductModel::addImage($newId, $path);
                 }
-                flash('success', '"' . $clean['name'] . '" is now in your shop.');
+                $sellerLive = (string) (ProviderModel::findByUserId((int) (current_user()['id'] ?? 0))['status'] ?? '') === 'active';
+                flash('success', '"' . $clean['name'] . '" is now in your shop.' . ($sellerLive ? '' : ' Customers will see it once your listing is approved.'));
             } else {
                 ProductModel::update($editId, $providerId, $clean);
                 foreach ($uploaded as $path) {

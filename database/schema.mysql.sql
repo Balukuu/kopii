@@ -26,10 +26,12 @@ CREATE TABLE IF NOT EXISTS `categories` (
     `slug` VARCHAR(100) NOT NULL,
     `icon` VARCHAR(50) NOT NULL DEFAULT 'briefcase',
     `description` VARCHAR(255) DEFAULT NULL,
+    `parent_id` INT UNSIGNED DEFAULT NULL,
     `sort_order` INT NOT NULL DEFAULT 0,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_categories_slug` (`slug`),
-    KEY `idx_categories_sort` (`sort_order`)
+    KEY `idx_categories_sort` (`sort_order`),
+    KEY `idx_categories_parent` (`parent_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `providers` (
@@ -44,6 +46,8 @@ CREATE TABLE IF NOT EXISTS `providers` (
     `city` VARCHAR(80) NOT NULL DEFAULT 'Kampala',
     `neighborhood` VARCHAR(120) DEFAULT NULL,
     `service_areas` VARCHAR(255) DEFAULT NULL,
+    `address` VARCHAR(255) DEFAULT NULL,
+    `opening_hours` VARCHAR(500) DEFAULT NULL,
     `phone` VARCHAR(40) NOT NULL,
     `whatsapp` VARCHAR(40) NOT NULL,
     `public_email` VARCHAR(190) DEFAULT NULL,
@@ -64,6 +68,7 @@ CREATE TABLE IF NOT EXISTS `providers` (
     `plan_expires_on` DATE DEFAULT NULL,
     `is_available` TINYINT(1) NOT NULL DEFAULT 1,
     `status` VARCHAR(20) NOT NULL DEFAULT 'active',
+    `review_note` VARCHAR(500) DEFAULT NULL,
     `views_count` INT UNSIGNED NOT NULL DEFAULT 0,
     `created_at` DATETIME NOT NULL,
     `updated_at` DATETIME NOT NULL,
@@ -210,6 +215,7 @@ CREATE TABLE IF NOT EXISTS `product_categories` (
     `name` VARCHAR(100) NOT NULL,
     `slug` VARCHAR(120) NOT NULL,
     `icon` VARCHAR(40) NOT NULL DEFAULT 'briefcase',
+    `description` VARCHAR(255) DEFAULT NULL,
     `sort_order` INT NOT NULL DEFAULT 0,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_product_categories_slug` (`slug`)

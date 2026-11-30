@@ -2,13 +2,13 @@
 defined('KOPII_APP') or exit('Direct access denied.');
 
 /**
- * The pages around the marketplace rather than in it: Terms, Privacy, the contact form, "report this
- * listing", and the two files search engines ask for (robots.txt, sitemap.xml).
+ * The pages around the marketplace rather than in it: Terms, Privacy, Help, the Listing Rules, the
+ * contact form, "report this listing", and the two files search engines ask for (robots.txt, sitemap.xml).
  */
 class PageController
 {
     /** Shown at the top of the Terms and the Privacy Policy. Change it whenever either text changes. */
-    private const LEGAL_UPDATED = '27 November 2026';
+    private const LEGAL_UPDATED = '30 November 2026';
 
     // ---------------------------------------------------------------------------------------
     // Terms, privacy, contact
@@ -43,6 +43,43 @@ class PageController
             'metaDescription' => 'How to hire a provider or buy from a seller safely: check real past work, agree the price in writing, pay in steps, and what to do about Mobile Money scams.',
             'currentRoute'    => '/safety',
             'supportEmail'    => trim((string) app_config('support_email', '')),
+        ]);
+    }
+
+    /** Help and frequently asked questions, for customers and for businesses. */
+    public function help(): void
+    {
+        $faqs = require KOPII_ROOT . '/app/config/faqs.php';
+
+        $faqData = [];
+        foreach ($faqs as $group) {
+            foreach ($group['items'] as [$question, $answer]) {
+                $faqData[] = [
+                    '@type'          => 'Question',
+                    'name'           => $question,
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $answer],
+                ];
+            }
+        }
+
+        View::render('pages/help', [
+            'pageTitle'       => 'Help & FAQs — Kopii',
+            'metaDescription' => 'Answers about using Kopii: finding and contacting businesses, listing your business, approval and the Verified badge, payments, safety and your account.',
+            'currentRoute'    => '/help',
+            'faqs'            => $faqs,
+            'supportEmail'    => trim((string) app_config('support_email', '')),
+            'structuredData'  => [['@type' => 'FAQPage', 'mainEntity' => $faqData]],
+        ]);
+    }
+
+    /** What a listing must (and must not) contain, and how the Kopii team checks it. */
+    public function listingRules(): void
+    {
+        View::render('pages/listing_rules', [
+            'pageTitle'       => 'Listing Rules — Kopii',
+            'metaDescription' => 'What a business listing on Kopii must include, what is not allowed, how new listings are approved and how the Verified badge and Featured placements work.',
+            'currentRoute'    => '/listing-rules',
+            'updated'         => self::LEGAL_UPDATED,
         ]);
     }
 
@@ -253,7 +290,10 @@ class PageController
             ['/opportunities',  $today, 'daily',   '0.8'],
             ['/hire',           null,   'monthly', '0.6'],
             ['/about',          null,   'monthly', '0.5'],
+            ['/help',           null,   'monthly', '0.5'],
             ['/register',       null,   'monthly', '0.5'],
+            ['/register/business', null, 'monthly', '0.5'],
+            ['/listing-rules',  null,   'yearly',  '0.3'],
             ['/safety',         null,   'monthly', '0.4'],
             ['/contact',        null,   'yearly',  '0.3'],
             ['/terms',          null,   'yearly',  '0.2'],
@@ -261,6 +301,9 @@ class PageController
         ];
 
         try {
+            foreach (CategoryModel::slugs() as $slug) {
+                $urls[] = [category_path((string) $slug), $today, 'daily', '0.8'];
+            }
             foreach (ProviderModel::sitemapRows($limit) as $row) {
                 $urls[] = ['/provider/' . $row['slug'], self::day($row['updated_at'] ?? null), 'weekly', '0.7'];
             }

@@ -52,9 +52,7 @@ $activeFilters = array_filter($filters, static fn($v) => $v !== '');
                         <label for="o-cat">Category</label>
                         <select id="o-cat" name="category">
                             <option value="">All categories</option>
-                            <?php foreach ($categories as $cat): ?>
-                                <option value="<?= e($cat['slug']) ?>"<?= $filters['category'] === $cat['slug'] ? ' selected' : '' ?>><?= e($cat['name']) ?></option>
-                            <?php endforeach; ?>
+                            <?php View::partial('category_options', ['categories' => $categories, 'valueKey' => 'slug', 'selected' => $filters['category']]); ?>
                         </select>
                     </div>
                     <div class="field">

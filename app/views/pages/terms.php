@@ -48,9 +48,10 @@ $contactLine = $supportEmail !== ''
                 <li>you are allowed to offer it. It must not be illegal, unsafe, counterfeit or stolen, and must not be a scheme that asks people to pay in advance for jobs, visas, loans or prizes;</li>
                 <li>you will answer people who contact you politely, and keep their details to deal with their request only.</li>
             </ul>
+            <p>Every new business listing is checked by our team before it is published, and must follow the <a href="<?= e(route_url('/listing-rules')) ?>">Listing Rules</a>. We may approve it, ask for changes, or decline it.</p>
 
             <h2>5. The Verified badge</h2>
-            <p>Anyone can list on Kopii. Our team adds the Verified badge by hand after checking that the phone number works, that the work looks like the provider's own, and that the pricing is clear. <strong>Verified is not a guarantee of quality, honesty or availability</strong>, and it is not an endorsement. We can remove it at any time.</p>
+            <p>Approval is not verification. Our team adds the Verified badge by hand after checking that the phone number works, that the work looks like the provider's own, and that the pricing is clear. <strong>Verified is not a guarantee of quality, honesty or availability</strong>, and it is not an endorsement. We can remove it at any time.</p>
 
             <h2>6. Reviews</h2>
             <p>Reviews must be truthful and based on your own experience. Do not review yourself, your family, your competitor, or in return for a reward. Reviews from people who sent a request through Kopii are published straight away; others are checked by our team first. We may remove a review that breaks these terms, but we do not remove a review just because it is critical.</p>

@@ -124,6 +124,8 @@ class DashboardController
             'city'               => trim((string) ($post['city'] ?? ($current['city'] ?? 'Kampala'))),
             'neighborhood'       => trim((string) ($post['neighborhood'] ?? ($current['neighborhood'] ?? ''))),
             'service_areas'      => trim((string) ($post['service_areas'] ?? ($current['service_areas'] ?? ''))),
+            'address'            => trim((string) ($post['address'] ?? ($current['address'] ?? ''))),
+            'opening_hours'      => $current['opening_hours'] ?? null,
             'phone'              => trim((string) ($post['phone'] ?? ($current['phone'] ?? ''))),
             'whatsapp'           => trim((string) ($post['whatsapp'] ?? ($current['whatsapp'] ?? ''))),
             'public_email'       => trim((string) ($post['public_email'] ?? ($current['public_email'] ?? ''))),
@@ -184,6 +186,16 @@ class DashboardController
             $problems[] = 'Neighborhood (80) and specialties (300) are too long.';
         }
 
+        if (text_length($c['address']) > 200) {
+            $problems[] = 'Keep the street address to 200 characters or fewer.';
+        }
+        // Only the profile form has the opening-hours fields; other forms keep what is stored.
+        if (array_key_exists('hours', $post)) {
+            [$hours, $hourProblems] = opening_hours_from_post($post['hours']);
+            $c['opening_hours'] = $hours;
+            array_push($problems, ...$hourProblems);
+        }
+
         $areas = normalize_area_list($c['service_areas']);
         if ($areas === null) {
             $problems[] = 'List up to 12 other places you serve, each up to 40 characters, separated by commas.';
@@ -215,7 +227,7 @@ class DashboardController
         }
 
         $bizName = $clean['business_name'];
-        ProviderModel::create([
+        $newId   = ProviderModel::create([
             'user_id'            => (int) $user['id'],
             'category_id'        => $clean['category_id'],
             'business_name'      => $bizName,
@@ -236,8 +248,35 @@ class DashboardController
             $_SESSION['user']['role'] = 'provider';
         }
 
-        flash('success', 'Your showcase profile has been activated! Add your portfolio work below.');
+        $category = CategoryModel::findById($clean['category_id']);
+        Notifier::listingSubmitted(['id' => $newId, 'business_name' => $bizName, 'city' => $clean['city'], 'category_name' => $category['name'] ?? '']);
+
+        flash('success', 'Your listing has been created and sent to the Kopii team for approval. Add photos of your work and your prices now, so it is ready to go live.');
         redirect_to('/dashboard', ['tab' => 'portfolio']);
+    }
+
+    /** After making the changes the Kopii team asked for, send a listing back for approval. */
+    public function resubmit(): void
+    {
+        $user = require_auth();
+        verify_csrf();
+        $provider = ProviderModel::findByUserId((int) $user['id']);
+        if (!$provider) {
+            redirect_to('/dashboard');
+        }
+
+        if (ProviderModel::resubmit((int) $provider['id'])) {
+            Notifier::listingSubmitted([
+                'id'            => (int) $provider['id'],
+                'business_name' => (string) $provider['business_name'],
+                'city'          => (string) $provider['city'],
+                'category_name' => (string) ($provider['category_name'] ?? ''),
+            ], true);
+            flash('success', 'Thank you. Your listing is back with the Kopii team for approval.');
+        } else {
+            flash('error', 'Your listing is not waiting for changes, so there is nothing to send.');
+        }
+        redirect_to('/dashboard');
     }
 
     public function updateProfile(): void

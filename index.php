@@ -5,7 +5,7 @@ declare(strict_types=1);
 if (PHP_SAPI === 'cli-server') {
     $reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
     $fullFile = __DIR__ . $reqPath;
-    if ($reqPath !== '/' && is_file($fullFile) && !preg_match('#^/(app|database|storage)(/|$)#', $reqPath)) {
+    if ($reqPath !== '/' && is_file($fullFile) && !preg_match('#^/(app|bin|database|storage)(/|$)#', $reqPath)) {
         return false;
     }
 }
@@ -91,6 +91,7 @@ require_once KOPII_ROOT . '/app/core/ImageProcessor.php';
 require_once KOPII_ROOT . '/app/core/Mailer.php';
 require_once KOPII_ROOT . '/app/core/Notifier.php';
 require_once KOPII_ROOT . '/app/core/SiteHealth.php';
+require_once KOPII_ROOT . '/app/core/Backup.php';
 
 require_once KOPII_ROOT . '/app/models/CategoryModel.php';
 require_once KOPII_ROOT . '/app/models/UserModel.php';
@@ -153,6 +154,7 @@ $router->get('/', [MarketplaceController::class, 'home']);
 $router->get('/hire', [MarketplaceController::class, 'hireWizard']);
 $router->post('/hire/brief', [MarketplaceController::class, 'submitHireBrief']);
 $router->get('/explore', [MarketplaceController::class, 'explore']);
+$router->get('/category/{slug}', [MarketplaceController::class, 'category']);
 $router->get('/search', [MarketplaceController::class, 'search']);
 $router->get('/about', [MarketplaceController::class, 'about']);
 $router->get('/provider/{slug}', [MarketplaceController::class, 'showProvider']);
@@ -163,6 +165,8 @@ $router->post('/provider/{slug}/review', [MarketplaceController::class, 'submitR
 $router->get('/terms', [PageController::class, 'terms']);
 $router->get('/privacy', [PageController::class, 'privacy']);
 $router->get('/safety', [PageController::class, 'safety']);
+$router->get('/help', [PageController::class, 'help']);
+$router->get('/listing-rules', [PageController::class, 'listingRules']);
 $router->get('/contact', [PageController::class, 'contact']);
 $router->post('/contact', [PageController::class, 'contactSend']);
 $router->post('/report', [PageController::class, 'report']);
@@ -183,6 +187,8 @@ $router->post('/opportunities/{id}/respond', [OpportunityController::class, 'res
 
 // Self-Registration & Authentication Routes
 $router->get('/register', [AuthController::class, 'showRegister']);
+$router->get('/register/business', [AuthController::class, 'showRegisterBusiness']);
+$router->get('/register/customer', [AuthController::class, 'showRegisterCustomer']);
 $router->post('/register', [AuthController::class, 'register']);
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->post('/login', [AuthController::class, 'login']);
@@ -198,6 +204,7 @@ $router->post('/verify-email/resend', [AuthController::class, 'resendVerificatio
 $router->get('/dashboard', [DashboardController::class, 'index']);
 $router->post('/dashboard/become-provider', [DashboardController::class, 'becomeProvider']);
 $router->post('/dashboard/profile', [DashboardController::class, 'updateProfile']);
+$router->post('/dashboard/resubmit', [DashboardController::class, 'resubmit']);
 $router->post('/dashboard/portfolio/add', [DashboardController::class, 'addPortfolio']);
 $router->post('/dashboard/portfolio/update', [DashboardController::class, 'updatePortfolio']);
 $router->post('/dashboard/portfolio/delete', [DashboardController::class, 'deletePortfolio']);
@@ -246,5 +253,7 @@ $router->get('/admin/inbox', [AdminController::class, 'inbox']);
 $router->post('/admin/inbox/action', [AdminController::class, 'inboxAction']);
 $router->post('/admin/health/test-email', [AdminController::class, 'testEmail']);
 $router->get('/admin/activity', [AdminController::class, 'activity']);
+$router->get('/admin/reports', [AdminController::class, 'reports']);
+$router->get('/admin/reports/export', [AdminController::class, 'exportReport']);
 
 $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');

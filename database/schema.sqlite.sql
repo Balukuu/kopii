@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS categories (
     slug TEXT NOT NULL UNIQUE,
     icon TEXT NOT NULL DEFAULT 'briefcase',
     description TEXT DEFAULT NULL,
+    parent_id INTEGER DEFAULT NULL,
     sort_order INTEGER NOT NULL DEFAULT 0
 );
 
@@ -35,6 +36,8 @@ CREATE TABLE IF NOT EXISTS providers (
     city TEXT NOT NULL DEFAULT 'Kampala',
     neighborhood TEXT DEFAULT NULL,
     service_areas TEXT DEFAULT NULL,
+    address TEXT DEFAULT NULL,
+    opening_hours TEXT DEFAULT NULL,
     phone TEXT NOT NULL,
     whatsapp TEXT NOT NULL,
     public_email TEXT DEFAULT NULL,
@@ -55,6 +58,7 @@ CREATE TABLE IF NOT EXISTS providers (
     plan_expires_on TEXT DEFAULT NULL,
     is_available INTEGER NOT NULL DEFAULT 1,
     status TEXT NOT NULL DEFAULT 'active',
+    review_note TEXT DEFAULT NULL,
     views_count INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
@@ -183,6 +187,7 @@ CREATE TABLE IF NOT EXISTS product_categories (
     name TEXT NOT NULL,
     slug TEXT NOT NULL UNIQUE,
     icon TEXT NOT NULL DEFAULT 'briefcase',
+    description TEXT DEFAULT NULL,
     sort_order INTEGER NOT NULL DEFAULT 0
 );
 

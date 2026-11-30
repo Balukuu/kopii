@@ -3,6 +3,11 @@ defined('KOPII_APP') or exit('Direct access denied.');
 
 class CategoryModel
 {
+    /**
+     * Every service category with how many live listings use it, as one list in display order: each
+     * top-level category followed by its subcategories. Each row carries `depth` (0 or 1) and
+     * `parent_slug`; a top-level category's provider_count includes its subcategories' listings.
+     */
     public static function allWithCounts(): array
     {
         $pdo = Database::connection();
@@ -14,10 +19,88 @@ class CategoryModel
             FROM categories c
             LEFT JOIN providers p ON p.category_id = c.id
             LEFT JOIN portfolio_items pi ON pi.provider_id = p.id
-            GROUP BY c.id, c.name, c.slug, c.icon, c.description, c.sort_order
+            GROUP BY c.id, c.name, c.slug, c.icon, c.description, c.parent_id, c.sort_order
             ORDER BY c.sort_order ASC, c.name ASC
         ";
-        return $pdo->query($sql)->fetchAll();
+        return self::ordered($pdo->query($sql)->fetchAll());
+    }
+
+    /** Top-level categories only (with counts that include their subcategories). */
+    public static function topLevel(array $all): array
+    {
+        return array_values(array_filter($all, static fn(array $c): bool => (int) ($c['depth'] ?? 0) === 0));
+    }
+
+    /** The subcategories of one category, from an allWithCounts() list. */
+    public static function childrenOf(array $all, int $parentId): array
+    {
+        return array_values(array_filter($all, static fn(array $c): bool => (int) ($c['parent_id'] ?? 0) === $parentId));
+    }
+
+    /**
+     * Put rows in tree order (parent, its children, next parent...) and add depth, parent_slug and
+     * parent_name. A row whose parent no longer exists is treated as top-level.
+     */
+    private static function ordered(array $rows): array
+    {
+        $byId = [];
+        foreach ($rows as $row) {
+            $byId[(int) $row['id']] = $row;
+        }
+        $children = [];
+        $roots    = [];
+        foreach ($rows as $row) {
+            $parent = (int) ($row['parent_id'] ?? 0);
+            if ($parent > 0 && isset($byId[$parent]) && (int) ($byId[$parent]['parent_id'] ?? 0) === 0) {
+                $children[$parent][] = $row;
+            } else {
+                $roots[] = $row;
+            }
+        }
+
+        $out = [];
+        foreach ($roots as $root) {
+            $kids = $children[(int) $root['id']] ?? [];
+            $root['depth']        = 0;
+            $root['parent_slug']  = '';
+            $root['parent_name']  = '';
+            $root['child_count']  = count($kids);
+            if (isset($root['provider_count'])) {
+                foreach ($kids as $kid) {
+                    $root['provider_count']  = (int) $root['provider_count'] + (int) $kid['provider_count'];
+                    $root['portfolio_count'] = (int) ($root['portfolio_count'] ?? 0) + (int) ($kid['portfolio_count'] ?? 0);
+                }
+            }
+            $out[] = $root;
+            foreach ($kids as $kid) {
+                $kid['depth']       = 1;
+                $kid['parent_slug'] = (string) $root['slug'];
+                $kid['parent_name'] = (string) $root['name'];
+                $kid['child_count'] = 0;
+                $out[] = $kid;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * SQL (and its parameters) that keeps listings in a category or any of its subcategories.
+     * $alias is the categories table alias in the caller's query.
+     *
+     * @return array{0: string, 1: array<string,string>}
+     */
+    public static function filterSql(string $slug, string $alias = 'c'): array
+    {
+        return [
+            '(' . $alias . '.slug = :cat_slug OR ' . $alias . '.parent_id = (SELECT cp.id FROM categories cp WHERE cp.slug = :cat_parent_slug))',
+            [':cat_slug' => $slug, ':cat_parent_slug' => $slug],
+        ];
+    }
+
+    /** Sitemap rows: every category's slug. */
+    public static function slugs(): array
+    {
+        return Database::connection()->query('SELECT slug FROM categories ORDER BY sort_order ASC, name ASC')->fetchAll(PDO::FETCH_COLUMN);
     }
 
     public static function findBySlug(string $slug): ?array
@@ -69,8 +152,17 @@ class CategoryModel
                            (SELECT COUNT(*) FROM opportunities o WHERE o.category_id = c.id) AS opportunity_uses
                     FROM categories c
                     ORDER BY c.sort_order ASC, c.name ASC';
+            return self::ordered($pdo->query($sql)->fetchAll());
         }
         return $pdo->query($sql)->fetchAll();
+    }
+
+    /** How many subcategories a service category has (a category with subcategories cannot become one). */
+    public static function childCount(int $id): int
+    {
+        $stmt = Database::connection()->prepare('SELECT COUNT(*) FROM categories WHERE parent_id = :id');
+        $stmt->execute([':id' => $id]);
+        return (int) $stmt->fetchColumn();
     }
 
     public static function adminFind(string $kind, int $id): ?array
@@ -90,7 +182,7 @@ class CategoryModel
         return (int) $stmt->fetchColumn() > 0;
     }
 
-    /** @param array $d name, icon, sort_order, description (service categories only) */
+    /** @param array $d name, icon, sort_order, description, parent_id (service categories only; null = top level) */
     public static function adminCreate(string $kind, array $d): int
     {
         $pdo   = Database::connection();
@@ -98,11 +190,11 @@ class CategoryModel
         $slug  = self::uniqueSlug($table, (string) $d['name']);
 
         if ($kind === 'product') {
-            $pdo->prepare('INSERT INTO product_categories (name, slug, icon, sort_order) VALUES (:name, :slug, :icon, :sort)')
-                ->execute([':name' => $d['name'], ':slug' => $slug, ':icon' => $d['icon'], ':sort' => (int) $d['sort_order']]);
-        } else {
-            $pdo->prepare('INSERT INTO categories (name, slug, icon, description, sort_order) VALUES (:name, :slug, :icon, :desc, :sort)')
+            $pdo->prepare('INSERT INTO product_categories (name, slug, icon, description, sort_order) VALUES (:name, :slug, :icon, :desc, :sort)')
                 ->execute([':name' => $d['name'], ':slug' => $slug, ':icon' => $d['icon'], ':desc' => $d['description'] ?? '', ':sort' => (int) $d['sort_order']]);
+        } else {
+            $pdo->prepare('INSERT INTO categories (name, slug, icon, description, parent_id, sort_order) VALUES (:name, :slug, :icon, :desc, :parent, :sort)')
+                ->execute([':name' => $d['name'], ':slug' => $slug, ':icon' => $d['icon'], ':desc' => $d['description'] ?? '', ':parent' => $d['parent_id'] ?? null, ':sort' => (int) $d['sort_order']]);
         }
         return (int) $pdo->lastInsertId();
     }
@@ -111,11 +203,11 @@ class CategoryModel
     {
         $pdo = Database::connection();
         if ($kind === 'product') {
-            $pdo->prepare('UPDATE product_categories SET name = :name, icon = :icon, sort_order = :sort WHERE id = :id')
-                ->execute([':name' => $d['name'], ':icon' => $d['icon'], ':sort' => (int) $d['sort_order'], ':id' => $id]);
-        } else {
-            $pdo->prepare('UPDATE categories SET name = :name, icon = :icon, description = :desc, sort_order = :sort WHERE id = :id')
+            $pdo->prepare('UPDATE product_categories SET name = :name, icon = :icon, description = :desc, sort_order = :sort WHERE id = :id')
                 ->execute([':name' => $d['name'], ':icon' => $d['icon'], ':desc' => $d['description'] ?? '', ':sort' => (int) $d['sort_order'], ':id' => $id]);
+        } else {
+            $pdo->prepare('UPDATE categories SET name = :name, icon = :icon, description = :desc, parent_id = :parent, sort_order = :sort WHERE id = :id')
+                ->execute([':name' => $d['name'], ':icon' => $d['icon'], ':desc' => $d['description'] ?? '', ':parent' => $d['parent_id'] ?? null, ':sort' => (int) $d['sort_order'], ':id' => $id]);
         }
     }
 

@@ -25,7 +25,7 @@ class AccountController
             'account'       => $account,
             'provider'      => $provider,
             'emailVerified' => !empty($account['email_verified_at']),
-            'isAdmin'       => (string) $account['role'] === 'admin',
+            'isAdmin'       => is_staff_role((string) $account['role']),
         ]);
     }
 
@@ -155,8 +155,8 @@ class AccountController
 
         $account = $this->confirmedPassword($user);
 
-        if ((string) $account['role'] === 'admin') {
-            flash('error', 'Administrator accounts cannot be deleted here. Ask another administrator to change your role first.');
+        if (is_staff_role((string) $account['role'])) {
+            flash('error', 'Kopii team accounts cannot be deleted here. Ask an administrator to change your role first.');
             redirect_to('/account');
         }
         if (trim((string) ($_POST['confirm_text'] ?? '')) !== 'DELETE') {

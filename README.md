@@ -1,9 +1,11 @@
-# Kopii — Ugandan Freelancer & Business Showcase Marketplace
+# Kopii — Where Customers Meet Businesses
 
-**Kopii** (*"Where Customers Meet Businesses"*) is a custom, work-first online marketplace built with **PHP 8+ & MySQL (PDO)** and optimized for **LiteSpeed / cPanel shared hosting** (`kopii.online`), with an automatic zero-config SQLite fallback for local development.
+**Kopii** is a marketplace for Uganda that connects customers with businesses, products and services. It is built with **PHP 8+ & MySQL (PDO)** and optimized for **LiteSpeed / cPanel shared hosting** (`kopii.online`), with an automatic zero-config SQLite fallback for local development.
+
+It covers Phase 1 of the project brief (a launch-ready marketplace). Bookings, orders, online payments and commission collection are later phases: they are **not built**, and the site says so wherever it matters (see *What is not built yet*).
 
 ## Key Capabilities
-- **Self-Registration for Freelancers & Businesses (`/register`)**: Photographers, studios, designers, tailors, caterers, and local businesses can register in 2 minutes and immediately launch a public showcase profile.
+- **Two sign-up journeys (`/register`)**: `/register` lets people choose; `/register/customer` creates a customer account; `/register/business` creates a business account and its listing, which then **waits for approval** before it is public.
 - **Work-First Marketplace Discovery (`/`, `/explore`)**:
   - Browse **Talent & Businesses** cards featuring live 3-photo portfolio strips, verified badges, Ugandan cities, star ratings, and starting **UGX** prices.
   - Switch to the **Portfolio Work Gallery** (`/explore?tab=work`) to browse actual work samples directly and inspect them in a full-screen lightbox.
@@ -69,7 +71,7 @@ All styling lives in `assets/css/app.css`; the rules are written at the top of t
 
 ## What "Verified" means
 
-Anyone can list for free and goes live immediately; the **Verified** badge is a manual toggle in `/admin`. The site copy promises that the Kopii team has checked three things before toggling it, so please actually do them:
+Listing is free, and every new listing waits for approval before it is public (see *Listing approval* below). The **Verified** badge is a separate, manual step in `/admin`. The site copy promises that the Kopii team has checked three things before toggling it, so please actually do them:
 
 1. **Reachable** — the Ugandan phone / WhatsApp number works.
 2. **Original work** — the portfolio looks like the provider's own work (no stock images or other people's photos).
@@ -93,6 +95,79 @@ What the pieces do:
 - **Wording.** Public pages must not quote a commission or promise "no commission" while the model is undecided: say "free to browse and contact" and "free to list at launch", and keep `app/views/pages/terms.php` section 2 in step with what is really charged. Update the Terms date in `PageController::LEGAL_UPDATED` when you change it.
 
 Migrator version 6 adds `providers.featured_until`, `plan_id`, `plan_expires_on` and the two tables, and seeds the Basic plan and the two rates.
+
+## Listing approval
+
+Every new business listing starts as **Waiting for approval** (`providers.status = 'pending'`) and is not public: it is left out of search, its page is a 404 for everyone but its owner and the Kopii team, and it cannot receive requests. The team is emailed (`support_email`, or the administrators and moderators).
+
+- **Admin → Overview** shows *Listings to approve* and the queue, oldest first; the nav badge counts them.
+- On the listing's admin page: **Approve and publish** (the owner is emailed, status `active`), or **Send back for changes** with a note of at least 10 characters (status `rejected`; the note is stored in `providers.review_note`, emailed, and shown on the owner's dashboard).
+- The owner fixes it and presses **Send for approval again** (`POST /dashboard/resubmit`), which returns it to `pending` and emails the team.
+- Both decisions are in the Activity log. Listings that existed before this change kept their status.
+- Statuses: `pending`, `active`, `rejected`, `paused` (taken down after being live), `suspended` (with the account). Labels are in `ProviderModel::STATUS_LABELS`.
+- Products of a listing that is not live are hidden automatically (a product is public only while its seller is `active`).
+
+The rules businesses agree to are on `/listing-rules`; the FAQ is `/help` (questions in `app/config/faqs.php`).
+
+## Staff roles
+
+`users.role` can be `admin`, `moderator` or `support` (all three open `/admin`), besides `provider` and `client`. What each may do is in `STAFF_ROLES` at the top of the auth section of `app/core/Helpers.php`; every admin page and action calls `require_admin('<permission>')`, and the admin tabs and forms hide what a role cannot use.
+
+| Role | Can |
+|---|---|
+| Administrator | Everything, including plans, fees, Featured spots, suspending accounts, changing roles and the go-live checks |
+| Moderator | Approve, send back, verify and pause listings; moderate products, opportunities and reviews; categories; inbox; reports; activity |
+| Support | Read listings; look up accounts and resend confirmation links; inbox; reports |
+
+An administrator changes a role under **Admin → Users → Manage → Role**. Nobody can change their own role, and team accounts cannot be suspended (change the role first).
+
+## Categories and subcategories
+
+Service categories can have one level of subcategories (`categories.parent_id`), set under **Admin → Categories**. Each category has its own page at **`/category/{slug}`** with its description (shown to visitors), its subcategories as links and its listings; a top-level category also lists its subcategories' businesses. `/explore?category=...` still works and tells search engines that `/category/{slug}` is the address. Shop categories have a description too, shown on `/shop?category=...`.
+
+## Search engines, analytics and Search Console
+
+- Every page has a title, description and canonical address; `/sitemap.xml` lists the fixed pages, categories, live listings, products and open opportunities.
+- **Structured data** (schema.org JSON-LD): Organization and site search on the home page, `LocalBusiness` (address, phone, opening hours, rating) on listings, `Product` with an `Offer` on products, `FAQPage` on `/help`, breadcrumbs on category and listing pages. The blocks are data, so the Content-Security-Policy does not affect them.
+- **Analytics**: set `'analytics'` in `app/config/env.php` (see `env.example.php`): Plausible (cookieless, no banner) or Google Analytics 4 (loads only after the visitor accepts the cookie banner; "Cookie settings" in the footer reopens it). The Content-Security-Policy and the Privacy Policy follow the setting automatically. Analytics never runs locally, in the admin console or on dashboards.
+- **Google Search Console**: put the "HTML tag" verification code in `'search_console'`, verify, then submit `/sitemap.xml`.
+- Create both accounts with the **Kopii owner's** Google account. The admin go-live checklist warns until both are set.
+
+## Opening hours, address and directions
+
+Businesses can add a street address and opening hours (per day; an empty day is closed) under **Dashboard → Profile & Branding**. The listing page then shows the address with a **Get directions** link to Google Maps (a link, not an embedded map, so nothing loads from Google until it is tapped), the week's hours with today in bold and an *Open now / Closed now* label in Kampala time. Stored in `providers.address` and `providers.opening_hours` (JSON, open days only).
+
+## Customer confirmations
+
+When a customer gives an email address on a quote request, a multi-business request (Get matched) or a product enquiry, they receive a copy confirming who it went to and what happens next (`Notifier::leadConfirmation`). The email field stays optional.
+
+## Reports
+
+**Admin → Reports** (`/admin/reports`): sign-ups (customers, businesses), listings approved, quote requests, product enquiries, products, opportunities, proposals, reviews and contact messages for any date range (quick links for 7 days, 30 days, this and last month, 12 months), day by day and in total; the marketplace today (live, waiting, verified, Featured, paid plans, products, customers); and listings and enquiries per category. **Download CSV** exports the day-by-day table for Excel or Google Sheets. Payments, bookings and revenue will appear when those modules exist.
+
+## Backups and restoring
+
+`php bin/backup.php` writes one archive to `storage/backups/` (blocked from the web) with the database (`database.sql` for MySQL, or `kopii.sqlite` locally), the whole `uploads/` folder, `app/config/env.php` and a `RESTORE.txt`. It keeps the newest 14 (`--keep=30` to change). It is a `.zip`, or a `.tar.gz` if the PHP zip extension is missing.
+
+Set it up in **cPanel → Cron Jobs**, once a day:
+
+```
+30 2 * * * /usr/local/bin/php /home/CPANELUSER/public_html/bin/backup.php > /dev/null
+```
+
+The admin go-live checklist turns red until there is a backup and amber if the newest is older than 3 days. A backup on the same server does not survive losing the server, so also keep the host's own backups (cPanel / JetBackup) switched on and **download an archive regularly** (cPanel → File Manager → `storage/backups`). The archive contains the database password: store it privately.
+
+**To restore:** create an empty MySQL database (or use the existing one), import `database.sql` in phpMyAdmin → Import; copy `uploads/` back over the site's `uploads/`; put `env.php` back in `app/config/` (adjust the database name and password if they changed); open the site and sign in as an administrator. Test a restore once on a copy (for example a subdomain) before launch, so the steps are known to work.
+
+## What is not built yet
+
+These are later phases of the brief, deliberately not built and not advertised as working:
+
+- **Bookings and orders** handled by the platform (customers contact businesses directly today).
+- **Online payments** (Mobile Money / cards through a payment provider), **commission** collection, refunds and payouts. The commission rates are stored (`FeeModel`) for when this exists; nothing is charged. Payment provider, fees and settlement must be chosen and confirmed with the provider first.
+- **Migration of the existing WordPress / Directorist listings.** This codebase is a replacement for that site, not an upgrade of it: the decision and the import of existing data need the owner's written approval (brief §8), and an importer will need an export of the current site.
+
+Migrator version 7 adds `categories.parent_id`, `product_categories.description`, `providers.address`, `providers.opening_hours` and `providers.review_note`.
 
 ---
 
@@ -130,7 +205,7 @@ Migrator version 6 adds `providers.featured_until`, `plan_id`, `plan_expires_on`
 - **Set `'support_email'`** in `app/config/env.php` (the installer asks for it). It is shown on the Contact page, named in the emails about a paused listing or suspended account, and is where contact messages and reports are emailed. Without it they go to every administrator, and the emails say "get in touch with the Kopii team". Everything is kept in *Admin → Inbox* either way.
 - **Reports and contact messages are rate limited and have a hidden spam trap field.** An anonymous report never tells the listing's owner who sent it.
 - **Files that must never be downloaded** (`.md`, `.sql`, `.sqlite`, `.log`, `.lock`, backups) are blocked by `.htaccess`, in addition to the blocked `app/`, `database/` and `storage/` folders.
-- **Upgrading an existing site:** new columns and tables are added automatically the first time the site runs (`app/core/Migrator.php`; progress is remembered in `storage/schema.version`, currently version 4: the `support_messages` table for the contact form and reports; version 3 was the shop and opportunities tables, and `product_id` / `product_name` on `inquiries`; version 2 was account suspension, who-verified-when and the admin log). The database user needs the `ALTER` and `CREATE` privileges, which cPanel's "All Privileges" includes. The MySQL side of the migration has not been run against a real MySQL server yet, so after uploading check `/admin/activity` loads, and look at your PHP error log once.
+- **Upgrading an existing site:** new columns and tables are added automatically the first time the site runs (`app/core/Migrator.php`; progress is remembered in `storage/schema.version`, currently version 7. v7: subcategories, opening hours, listing approval notes; v6: plans and fees; v5: service areas; v4: the `support_messages` table for the contact form and reports; version 3 was the shop and opportunities tables, and `product_id` / `product_name` on `inquiries`; version 2 was account suspension, who-verified-when and the admin log). The database user needs the `ALTER` and `CREATE` privileges, which cPanel's "All Privileges" includes. The MySQL side of the migration has not been run against a real MySQL server yet, so after uploading check `/admin/activity` loads, and look at your PHP error log once.
 
 ## Running Locally
 

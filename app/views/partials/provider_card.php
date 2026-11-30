@@ -69,7 +69,7 @@ $waGreeting = 'Hi ' . $p['business_name'] . '! I reviewed your dossier on Kopii 
 
             <div class="card-meta-line">
                 <?php if (ProviderModel::isFeaturedNow($p)): ?>
-                    <span class="badge badge-featured">Featured</span>
+                    <span class="badge badge-promoted">Featured</span>
                 <?php endif; ?>
                 <span><?= svg_icon('map-pin', 16) ?> <?= e($p['city']) ?><?= !empty($p['neighborhood']) ? ', ' . e($p['neighborhood']) : '' ?></span>
                 <?php if (!empty($p['years_experience'])): ?>

@@ -5,19 +5,21 @@ $flashes  = get_flashes();
 $curRoute = $currentRoute ?? '/';
 
 // Page title, description and picture, as shown in search results and in WhatsApp / Facebook previews.
-$seoTitle       = (string) ($pageTitle ?? 'Kopii — Hire Talent & Studios in Uganda');
-$seoDescription = (string) ($metaDescription ?? 'Find a real, verified provider in Uganda for the work you need, from home repairs and solar to events, design and photography. See their past work and UGX prices, then talk on WhatsApp. Free to browse and contact.');
+$seoTitle       = (string) ($pageTitle ?? 'Kopii — Where Customers Meet Businesses');
+$seoDescription = (string) ($metaDescription ?? 'Kopii is a marketplace for Uganda: discover trusted businesses, products and services, compare photos and UGX prices, and contact them directly. Free to browse and contact.');
 $seoImagePath   = (string) ($ogImage ?? 'assets/images/og-default.jpg');
 $seoImage       = site_origin() . asset_url($seoImagePath);
 $seoCanonical   = (string) ($canonicalUrl ?? canonical_url());
 $seoNoindex     = !empty($noindex) || request_is_private_area();
+$analytics      = analytics_active() ? analytics_config() : null;
+$gscToken       = trim((string) app_config('search_console', ''));
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($pageTitle ?? 'Kopii — Hire Talent & Studios in Uganda') ?></title>
+    <title><?= e($seoTitle) ?></title>
     <meta name="description" content="<?= e($seoDescription) ?>">
     <link rel="canonical" href="<?= e($seoCanonical) ?>">
 <?php if ($seoNoindex): ?>
@@ -39,6 +41,15 @@ $seoNoindex     = !empty($noindex) || request_is_private_area();
              instead of after it; the Latin Extended file only loads if a page uses those letters. */ ?>
     <link rel="preload" href="<?= e(asset_url('assets/fonts/dm-sans-latin.woff2')) ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= e(versioned_asset_url('assets/css/app.css')) ?>">
+<?php if ($gscToken !== '' && preg_match('/^[A-Za-z0-9_-]{10,100}$/', $gscToken)): ?>
+    <meta name="google-site-verification" content="<?= e($gscToken) ?>">
+<?php endif; ?>
+<?php foreach ($structuredData ?? [] as $sd): ?>
+    <script type="application/ld+json"><?= structured_data_json($sd) ?></script>
+<?php endforeach; ?>
+<?php if ($analytics !== null && $analytics['provider'] === 'plausible'): ?>
+    <script defer data-domain="<?= e($analytics['domain']) ?>" src="<?= e($analytics['script']) ?>"></script>
+<?php endif; ?>
 </head>
 <body class="<?= $curRoute === '/' ? 'is-home' : '' ?>">
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -67,16 +78,16 @@ $seoNoindex     = !empty($noindex) || request_is_private_area();
                 </button>
 
                 <ul id="site-menu" class="site-menu" popover="auto">
-                    <li><a class="nav-link" href="<?= e(route_url('/explore')) ?>"<?= $navCurrent($exploreTab === 'services' || str_starts_with($curRoute, '/provider/')) ?>><span class="nav-label">Find services</span><span class="nav-hint">Photographers, caterers, repairs and more</span></a></li>
-                    <li><a class="nav-link" href="<?= e(route_url('/explore', ['tab' => 'work'])) ?>"<?= $navCurrent($exploreTab === 'work') ?>><span class="nav-label">Work gallery</span><span class="nav-hint">Real photos of past work</span></a></li>
+                    <li><a class="nav-link" href="<?= e(route_url('/explore')) ?>"<?= $navCurrent($exploreTab === 'services' || str_starts_with($curRoute, '/provider/')) ?>><span class="nav-label">Explore businesses</span><span class="nav-hint">Services and businesses near you</span></a></li>
                     <li><a class="nav-link" href="<?= e(route_url('/shop')) ?>"<?= $navCurrent($curRoute === '/shop' || str_starts_with($curRoute, '/product/')) ?>><span class="nav-label">Shop</span><span class="nav-hint">Products from Ugandan businesses</span></a></li>
+                    <li><a class="nav-link" href="<?= e(route_url('/explore', ['tab' => 'work'])) ?>"<?= $navCurrent($exploreTab === 'work') ?>><span class="nav-label">Work gallery</span><span class="nav-hint">Real photos of past work</span></a></li>
                     <li><a class="nav-link" href="<?= e(route_url('/opportunities')) ?>"<?= $navCurrent($curRoute === '/opportunities' || str_starts_with($curRoute, '/opportunities/')) ?>><span class="nav-label">Opportunities</span><span class="nav-hint">Jobs, projects and tenders</span></a></li>
                     <li><a class="nav-link" href="<?= e(route_url('/hire')) ?>"<?= $navCurrent($curRoute === '/hire') ?>><span class="nav-label">Get matched</span><span class="nav-hint">Answer a few questions, see who fits</span></a></li>
 
                     <li class="nav-divider" aria-hidden="true"></li>
 
                     <?php if ($authUser): ?>
-                        <?php if (($authUser['role'] ?? '') === 'admin'): ?>
+                        <?php if (is_staff()): ?>
                             <?php $adminTodo = admin_attention_total(); ?>
                             <li>
                                 <a class="nav-link" href="<?= e(route_url('/admin')) ?>"<?= $navCurrent(str_starts_with($curRoute, '/admin')) ?>>
@@ -95,7 +106,7 @@ $seoNoindex     = !empty($noindex) || request_is_private_area();
                     <?php else: ?>
                         <li><a class="nav-link" href="<?= e(route_url('/login')) ?>"<?= $navCurrent($curRoute === '/login') ?>>Log in</a></li>
                         <li class="nav-cta-item">
-                            <a class="btn btn-outline btn-nav btn-nav-cta" href="<?= e(route_url('/register')) ?>"<?= $navCurrent($curRoute === '/register') ?>>List your business</a>
+                            <a class="btn btn-outline btn-nav btn-nav-cta" href="<?= e(route_url('/register/business')) ?>"<?= $navCurrent($curRoute === '/register') ?>>List your business</a>
                         </li>
                     <?php endif; ?>
                 </ul>
@@ -176,43 +187,46 @@ $seoNoindex     = !empty($noindex) || request_is_private_area();
         <div class="container">
             <div class="footer-grid">
                 <div>
-                    <h3>Popular Services</h3>
+                    <h3>Popular categories</h3>
                     <ul class="footer-links">
-                        <li><a href="<?= e(route_url('/explore', ['category' => 'home-repairs'])) ?>">Home Repairs &amp; Maintenance</a></li>
-                        <li><a href="<?= e(route_url('/explore', ['category' => 'solar-electrical'])) ?>">Solar &amp; Electrical</a></li>
-                        <li><a href="<?= e(route_url('/explore', ['category' => 'cleaning-home-services'])) ?>">Cleaning &amp; Home Services</a></li>
-                        <li><a href="<?= e(route_url('/explore', ['category' => 'events-catering'])) ?>">Events &amp; Catering</a></li>
-                        <li><a href="<?= e(route_url('/explore', ['category' => 'graphic-web-design'])) ?>">Graphic &amp; Web Design</a></li>
+                        <li><a href="<?= e(route_url(category_path('home-repairs'))) ?>">Home Repairs &amp; Maintenance</a></li>
+                        <li><a href="<?= e(route_url(category_path('solar-electrical'))) ?>">Solar &amp; Electrical</a></li>
+                        <li><a href="<?= e(route_url(category_path('cleaning-home-services'))) ?>">Cleaning &amp; Home Services</a></li>
+                        <li><a href="<?= e(route_url(category_path('events-catering'))) ?>">Events &amp; Catering</a></li>
+                        <li><a href="<?= e(route_url(category_path('construction-architecture'))) ?>">Construction &amp; Architecture</a></li>
+                        <li><a href="<?= e(route_url('/explore')) ?>">All categories</a></li>
                     </ul>
                 </div>
                 <div>
-                    <h3>Uganda Talent Hubs</h3>
+                    <h3>Businesses by town</h3>
                     <ul class="footer-links">
-                        <li><a href="<?= e(route_url('/explore', ['city' => 'Kampala'])) ?>">Hire Talent in Kampala</a></li>
-                        <li><a href="<?= e(route_url('/explore', ['city' => 'Entebbe'])) ?>">Hire Talent in Entebbe</a></li>
-                        <li><a href="<?= e(route_url('/explore', ['city' => 'Jinja'])) ?>">Hire Talent in Jinja</a></li>
-                        <li><a href="<?= e(route_url('/explore', ['city' => 'Mbarara'])) ?>">Hire Talent in Mbarara</a></li>
-                        <li><a href="<?= e(route_url('/explore', ['city' => 'Gulu'])) ?>">Hire Talent in Gulu</a></li>
+                        <li><a href="<?= e(route_url('/explore', ['city' => 'Kampala'])) ?>">Businesses in Kampala</a></li>
+                        <li><a href="<?= e(route_url('/explore', ['city' => 'Entebbe'])) ?>">Businesses in Entebbe</a></li>
+                        <li><a href="<?= e(route_url('/explore', ['city' => 'Jinja'])) ?>">Businesses in Jinja</a></li>
+                        <li><a href="<?= e(route_url('/explore', ['city' => 'Mbarara'])) ?>">Businesses in Mbarara</a></li>
+                        <li><a href="<?= e(route_url('/explore', ['city' => 'Gulu'])) ?>">Businesses in Gulu</a></li>
                     </ul>
                 </div>
                 <div>
-                    <h3>About</h3>
+                    <h3>For customers</h3>
                     <ul class="footer-links">
-                        <li><a href="<?= e(route_url('/about')) ?>">Why Kopii &amp; the Verified Badge</a></li>
-                        <li><a href="<?= e(route_url('/explore', ['tab' => 'work'])) ?>">Client Case Studies</a></li>
-                        <li><a href="<?= e(route_url('/explore')) ?>">Browse All Studios</a></li>
-                        <li><a href="<?= e(route_url('/hire')) ?>">Guided Talent Matching</a></li>
-                        <li><a href="<?= e(route_url('/shop')) ?>">Shop Products</a></li>
-                        <li><a href="<?= e(route_url('/opportunities')) ?>">Opportunities Board</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h3>Network Access</h3>
-                    <ul class="footer-links">
+                        <li><a href="<?= e(route_url('/explore')) ?>">Explore businesses</a></li>
+                        <li><a href="<?= e(route_url('/shop')) ?>">Shop products</a></li>
                         <li><a href="<?= e(route_url('/hire')) ?>">Get matched</a></li>
-                        <li><a href="<?= e(route_url('/register')) ?>">Apply as a Freelancer / Studio</a></li>
-                        <li><a href="<?= e(route_url('/opportunities/new')) ?>">Post an Opportunity</a></li>
-                        <li><a href="<?= e(route_url('/login')) ?>">Talent &amp; Client Log In</a></li>
+                        <li><a href="<?= e(route_url('/opportunities/new')) ?>">Post what you need</a></li>
+                        <li><a href="<?= e(route_url('/safety')) ?>">Safety tips</a></li>
+                        <li><a href="<?= e(route_url('/register/customer')) ?>">Create a customer account</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>For businesses</h3>
+                    <ul class="footer-links">
+                        <li><a href="<?= e(route_url('/register/business')) ?>">List your business</a></li>
+                        <li><a href="<?= e(route_url('/listing-rules')) ?>">Listing rules</a></li>
+                        <li><a href="<?= e(route_url('/opportunities')) ?>">Opportunities board</a></li>
+                        <li><a href="<?= e(route_url('/about')) ?>">About Kopii &amp; the Verified badge</a></li>
+                        <li><a href="<?= e(route_url('/help')) ?>">Help &amp; FAQs</a></li>
+                        <li><a href="<?= e(route_url('/login')) ?>">Log in</a></li>
                     </ul>
                 </div>
             </div>
@@ -221,21 +235,40 @@ $seoNoindex     = !empty($noindex) || request_is_private_area();
                 <div class="footer-brand-lockup">
                     <span class="footer-wordmark">Kopii</span>
                     <span class="footer-divider-pipe" aria-hidden="true"></span>
-                    <span>Hire creative &amp; business talent in Uganda</span>
+                    <span class="footer-tagline">Where Customers Meet Businesses</span>
                 </div>
                 <div class="footer-legal">
                     <span>&copy; Copyright 2010 &ndash; <?= date('Y') ?> Kopii Online Uganda</span>
                     <span>&middot;</span>
-                    <span>Free to browse &middot; Transparent UGX Pricing</span>
+                    <span>Free to browse &middot; Prices in UGX</span>
                     <span>&middot;</span>
+                    <a href="<?= e(route_url('/help')) ?>">Help</a>
                     <a href="<?= e(route_url('/safety')) ?>">Safety tips</a>
                     <a href="<?= e(route_url('/terms')) ?>">Terms</a>
                     <a href="<?= e(route_url('/privacy')) ?>">Privacy</a>
+                    <a href="<?= e(route_url('/listing-rules')) ?>">Listing rules</a>
                     <a href="<?= e(route_url('/contact')) ?>">Contact</a>
+                    <?php if ($analytics !== null && $analytics['provider'] === 'ga4'): ?>
+                        <button type="button" class="footer-link-button" data-consent-reopen>Cookie settings</button>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
     </footer>
+
+    <?php if ($analytics !== null && $analytics['provider'] === 'ga4'): ?>
+        <?php /* Google Analytics sets cookies, so it loads only after the visitor says yes (app.js remembers the answer). */ ?>
+        <div class="consent-banner" data-consent data-ga-id="<?= e($analytics['id']) ?>" role="region" aria-label="Cookie choice" hidden>
+            <p>
+                May we use Google Analytics cookies to count visits and see which pages help people? We use the numbers only to improve Kopii.
+                <a href="<?= e(route_url('/privacy')) ?>#cookies">Privacy Policy</a>
+            </p>
+            <div class="consent-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-consent-accept>Allow analytics</button>
+                <button type="button" class="btn btn-outline btn-sm" data-consent-decline>No, thanks</button>
+            </div>
+        </div>
+    <?php endif; ?>
 
     <script src="<?= e(versioned_asset_url('assets/js/app.js')) ?>" defer></script>
 </body>

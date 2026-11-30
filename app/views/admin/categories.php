@@ -16,7 +16,8 @@ $e         = $editing;
     <div class="container">
         <p class="text-muted">
             Categories are the lists people choose from. <strong>Service categories</strong> are what providers are listed under;
-            <strong>shop categories</strong> are what products are filed under. A category's web address is made from its first name and never changes,
+            <strong>shop categories</strong> are what products are filed under. A service category can sit under another as a <strong>subcategory</strong>
+            (one level). Each category has a public page with its description at the top. A category's web address is made from its first name and never changes,
             so renaming is always safe.
         </p>
 
@@ -48,10 +49,22 @@ $e         = $editing;
                         </select>
                     </div>
                 </div>
+                <div class="field">
+                    <label for="cat-desc">Description</label>
+                    <textarea id="cat-desc" name="description" rows="2" maxlength="255" placeholder="One or two sentences about what belongs here"><?= e($e['description'] ?? '') ?></textarea>
+                    <span class="hint">Shown to visitors at the top of the category's public page, and to search engines. Up to 255 characters.</span>
+                </div>
                 <?php if (!$isProduct): ?>
+                    <?php $parents = array_values(array_filter($rows, static fn(array $r): bool => (int) ($r['depth'] ?? 0) === 0 && (int) $r['id'] !== (int) ($e['id'] ?? 0))); ?>
                     <div class="field">
-                        <label for="cat-desc">Short description</label>
-                        <input type="text" id="cat-desc" name="description" value="<?= e($e['description'] ?? '') ?>" maxlength="255" placeholder="Shown on the category's page and in search">
+                        <label for="cat-parent">Parent category</label>
+                        <select id="cat-parent" name="parent_id">
+                            <option value="0">None: this is a top-level category</option>
+                            <?php foreach ($parents as $p): ?>
+                                <option value="<?= (int) $p['id'] ?>"<?= (int) ($e['parent_id'] ?? 0) === (int) $p['id'] ? ' selected' : '' ?>><?= e($p['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <span class="hint">Pick one to make this a subcategory (for example "Plumbing" under "Home Repairs"). A top-level category's page also lists its subcategories' businesses.</span>
                     </div>
                 <?php endif; ?>
                 <div class="field" style="max-inline-size:12rem;">
@@ -87,25 +100,39 @@ $e         = $editing;
                             <?php $uses = (int) $row['uses']; ?>
                             <tr>
                                 <td class="tnum"><?= (int) $row['sort_order'] ?></td>
-                                <td>
+                                <?php $isSub = (int) ($row['depth'] ?? 0) > 0; ?>
+                                <td<?= $isSub ? ' class="is-subcategory"' : '' ?>>
                                     <span style="display:inline-flex; align-items:center; gap:0.5rem;">
+                                        <?php if ($isSub): ?><span aria-hidden="true">&ndash;</span><?php endif; ?>
                                         <?= svg_icon((string) $row['icon'], 16) ?>
                                         <strong><?= e($row['name']) ?></strong>
                                     </span>
-                                    <span class="cell-sub">/<?= e($row['slug']) ?></span>
+                                    <?php if ($isSub): ?>
+                                        <span class="cell-sub">Subcategory of <?= e($row['parent_name']) ?></span>
+                                    <?php endif; ?>
+                                    <?php if (!$isProduct): ?>
+                                        <a class="cell-sub" href="<?= e(route_url(category_path((string) $row['slug']))) ?>"><?= e(category_path((string) $row['slug'])) ?></a>
+                                    <?php else: ?>
+                                        <span class="cell-sub">/<?= e($row['slug']) ?></span>
+                                    <?php endif; ?>
+                                    <?php if (trim((string) ($row['description'] ?? '')) === ''): ?>
+                                        <span class="cell-sub">No description yet</span>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="tnum"><?= $uses ?></td>
                                 <?php if (!$isProduct): ?><td class="tnum"><?= (int) $row['opportunity_uses'] ?></td><?php endif; ?>
                                 <td>
                                     <div class="cell-actions">
                                         <a class="btn btn-outline btn-sm" href="<?= e(route_url('/admin/categories', ['kind' => $kind, 'edit' => (string) (int) $row['id']])) ?>#category-form">Edit</a>
-                                        <?php if ($uses === 0): ?>
+                                        <?php if ($uses === 0 && (int) ($row['child_count'] ?? 0) === 0): ?>
                                             <form method="POST" action="<?= e(route_url('/admin/categories/delete')) ?>" data-confirm="Yes, delete">
                                                 <?= csrf_field() ?>
                                                 <input type="hidden" name="kind" value="<?= e($kind) ?>">
                                                 <input type="hidden" name="category_id" value="<?= (int) $row['id'] ?>">
                                                 <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
                                             </form>
+                                        <?php elseif ($uses === 0): ?>
+                                            <span class="cell-sub">Has subcategories: cannot delete</span>
                                         <?php else: ?>
                                             <span class="cell-sub">In use: cannot delete</span>
                                         <?php endif; ?>

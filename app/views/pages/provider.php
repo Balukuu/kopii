@@ -8,12 +8,21 @@ $tags      = array_filter(array_map('trim', explode(',', (string) ($provider['sp
 $waMessage = 'Hello ' . $provider['business_name'] . '! I viewed your portfolio on Kopii and would like to ask about your availability and rates.';
 $authUser  = current_user();
 ?>
+<?php if ($provider['status'] !== 'active'): ?>
+    <div class="container" style="margin-block-start:1rem;">
+        <div class="alert alert-warning" role="status">
+            <strong>Only you<?= is_staff() ? ' (the Kopii team) and the owner' : ' and the Kopii team' ?> can see this page.</strong>
+            Status: <?= e(ProviderModel::STATUS_LABELS[(string) $provider['status']] ?? (string) $provider['status']) ?>.
+            <?php if ($provider['status'] === 'pending'): ?>It becomes public once the Kopii team approves it.<?php endif; ?>
+        </div>
+    </div>
+<?php endif; ?>
 <nav class="breadcrumb-bar" aria-label="Breadcrumb">
     <div class="container">
         <ol class="breadcrumb-list">
             <li><a href="<?= e(route_url('/')) ?>">Kopii</a></li>
             <li aria-hidden="true">/</li>
-            <li><a href="<?= e(route_url('/explore', ['category' => $provider['category_slug']])) ?>"><?= e($provider['category_name']) ?></a></li>
+            <li><a href="<?= e(route_url(category_path($provider['category_slug']))) ?>"><?= e($provider['category_name']) ?></a></li>
             <li aria-hidden="true">/</li>
             <li aria-current="page"><?= e($provider['business_name']) ?></li>
         </ol>
@@ -57,7 +66,7 @@ $authUser  = current_user();
                     </h1>
 
                     <p class="profile-kind">
-                        <a href="<?= e(route_url('/explore', ['category' => $provider['category_slug']])) ?>"><?= e($provider['category_name']) ?></a>
+                        <a href="<?= e(route_url(category_path($provider['category_slug']))) ?>"><?= e($provider['category_name']) ?></a>
                         <span><?= $provider['provider_type'] === 'business' ? 'Studio' : 'Freelancer' ?></span>
                         <?php if (!empty($provider['is_verified'])): ?>
                             <span class="profile-flag"><?= svg_icon('verified', 16) ?> Verified</span>
@@ -336,6 +345,42 @@ $authUser  = current_user();
                 <span><strong>Before you pay:</strong> ask for photos of past work, agree the scope and price in writing (WhatsApp counts), and never pay in full upfront. Kopii does not currently take or hold payments for jobs. <a href="<?= e(route_url('/safety')) ?>">Read the safety tips</a>.</span>
             </div>
 
+            <?php
+            $hours     = opening_hours($provider['opening_hours'] ?? null);
+            $openLabel = open_now_label($hours);
+            $address   = trim((string) ($provider['address'] ?? ''));
+            $today     = strtolower(date('D'));
+            ?>
+            <?php if (!empty($hours) || $address !== ''): ?>
+                <div class="visit-box">
+                    <?php if ($address !== ''): ?>
+                        <p class="visit-address">
+                            <?= svg_icon('map-pin', 16) ?>
+                            <span><?= e($address) ?><br><span class="text-muted"><?= !empty($provider['neighborhood']) ? e($provider['neighborhood']) . ', ' : '' ?><?= e($provider['city']) ?></span></span>
+                        </p>
+                        <a class="btn btn-ghost btn-sm btn-block" href="<?= e(map_search_url($address, (string) ($provider['neighborhood'] ?? ''), (string) $provider['city'], 'Uganda')) ?>" target="_blank" rel="noopener noreferrer">
+                            Get directions on Google Maps
+                        </a>
+                    <?php endif; ?>
+                    <?php if (!empty($hours)): ?>
+                        <details class="hours-details"<?= $address === '' ? ' open' : '' ?>>
+                            <summary>
+                                <span class="open-now <?= $openLabel === 'Open now' ? 'is-open' : 'is-closed' ?>"><?= e((string) $openLabel) ?></span>
+                                Opening hours
+                            </summary>
+                            <table class="hours-table">
+                                <?php foreach (WEEK_DAYS as $dayKey => [$dayName]): ?>
+                                    <tr<?= $dayKey === $today ? ' class="is-today"' : '' ?>>
+                                        <th scope="row"><?= e($dayName) ?></th>
+                                        <td class="tnum"><?= isset($hours[$dayKey]) ? e($hours[$dayKey][0] . ' – ' . $hours[$dayKey][1]) : 'Closed' ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </table>
+                        </details>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
             <dl class="facts">
                 <div class="row-between">
                     <dt class="text-muted">Based in</dt>
@@ -391,7 +436,7 @@ $authUser  = current_user();
                     <h2>Compare More in <?= e($provider['category_name']) ?></h2>
                     <p>Explore other professionals on Kopii so you can pick the right fit for your style and budget.</p>
                 </div>
-                <a href="<?= e(route_url('/explore', ['category' => $provider['category_slug']])) ?>" class="btn btn-outline btn-sm">
+                <a href="<?= e(route_url(category_path($provider['category_slug']))) ?>" class="btn btn-outline btn-sm">
                     View All in <?= e($provider['category_name']) ?>
                 </a>
             </div>

@@ -53,7 +53,25 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
 
 <section class="section-pad-sm">
     <div class="container">
-        <?php if (($provider['status'] ?? 'active') !== 'active'): ?>
+        <?php $listingStatus = (string) ($provider['status'] ?? 'active'); ?>
+        <?php if ($listingStatus === 'pending'): ?>
+            <div class="alert alert-info listing-status" role="status">
+                <strong>Your listing is waiting for approval.</strong>
+                The Kopii team checks every new listing before customers can see it, usually within one working day, and emails you when it is live.
+                Meanwhile, add photos of your work, your prices and your opening hours: complete listings are approved faster.
+                <a href="<?= e(route_url('/listing-rules')) ?>">What we check</a>.
+            </div>
+        <?php elseif ($listingStatus === 'rejected'): ?>
+            <div class="alert alert-warning listing-status" role="status">
+                <strong>The Kopii team asked for a few changes before your listing can go live:</strong>
+                <blockquote class="listing-status-note"><?= e((string) ($provider['review_note'] ?? '')) ?></blockquote>
+                Make the changes below (Profile, Portfolio or Packages), then send it back.
+                <form method="POST" action="<?= e(route_url('/dashboard/resubmit')) ?>" class="listing-status-action">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-primary btn-sm">Send for approval again</button>
+                </form>
+            </div>
+        <?php elseif ($listingStatus !== 'active'): ?>
             <div class="alert alert-warning" role="status">
                 Your listing is paused by the Kopii team, so it is hidden from search and clients cannot send you quote requests.
                 Check your email for the reason, or contact the Kopii team to have it made live again.
@@ -607,11 +625,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                         <div class="field">
                             <label for="ed-cat">Primary Category *</label>
                             <select id="ed-cat" name="category_id" required>
-                                <?php foreach ($categories as $cat): ?>
-                                    <option value="<?= (int) $cat['id'] ?>"<?= (int) $provider['category_id'] === (int) $cat['id'] ? ' selected' : '' ?>>
-                                        <?= e($cat['name']) ?>
-                                    </option>
-                                <?php endforeach; ?>
+                                <?php View::partial('category_options', ['categories' => $categories, 'valueKey' => 'id', 'selected' => (string) (int) $provider['category_id']]); ?>
                             </select>
                         </div>
                     </div>
@@ -660,6 +674,29 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                         <input type="text" id="ed-serves" name="service_areas" value="<?= e($provider['service_areas'] ?? '') ?>" maxlength="200" placeholder="e.g. Wakiso, Mukono, Entebbe Road">
                         <span class="hint">Shown on your page and used when customers search by area. Separate places with commas (up to 12).</span>
                     </div>
+
+                    <div class="field">
+                        <label for="ed-address">Street address or directions (optional)</label>
+                        <input type="text" id="ed-address" name="address" value="<?= e($provider['address'] ?? '') ?>" maxlength="200" placeholder="e.g. Plot 14, Kampala Road, 2nd floor of Mukwano Arcade" autocomplete="street-address">
+                        <span class="hint">If customers can visit you, this shows on your page with a &ldquo;Get directions&rdquo; link to Google Maps. Leave it empty if you work from home or only travel to customers.</span>
+                    </div>
+
+                    <fieldset class="form-fieldset hours-fieldset">
+                        <legend>Opening hours (optional)</legend>
+                        <p class="hint">Leave a day empty if you are closed. Customers see whether you are open now.</p>
+                        <?php $savedHours = opening_hours($provider['opening_hours'] ?? null); ?>
+                        <div class="hours-grid">
+                            <?php foreach (WEEK_DAYS as $dayKey => [$dayName]): ?>
+                                <?php [$dOpen, $dClose] = $savedHours[$dayKey] ?? ['', '']; ?>
+                                <span class="hours-day" id="hours-<?= e($dayKey) ?>"><?= e($dayName) ?></span>
+                                <label class="visually-hidden" for="hours-<?= e($dayKey) ?>-open"><?= e($dayName) ?> opens</label>
+                                <input type="time" id="hours-<?= e($dayKey) ?>-open" name="hours[<?= e($dayKey) ?>][open]" value="<?= e($dOpen) ?>" aria-describedby="hours-<?= e($dayKey) ?>">
+                                <span aria-hidden="true">to</span>
+                                <label class="visually-hidden" for="hours-<?= e($dayKey) ?>-close"><?= e($dayName) ?> closes</label>
+                                <input type="time" id="hours-<?= e($dayKey) ?>-close" name="hours[<?= e($dayKey) ?>][close]" value="<?= e($dClose) ?>" aria-describedby="hours-<?= e($dayKey) ?>">
+                            <?php endforeach; ?>
+                        </div>
+                    </fieldset>
 
                     <div class="form-row-2">
                         <div class="field">

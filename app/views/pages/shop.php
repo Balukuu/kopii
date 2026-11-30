@@ -36,6 +36,9 @@ $user = current_user();
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1rem; margin-block-end:1.35rem;">
             <div>
                 <h1 style="margin:0 0 0.35rem; font-size:clamp(1.65rem, 3vw, 2.3rem); color:var(--slate-950); letter-spacing:-0.025em;"><?= e($heading) ?></h1>
+                <?php if (!empty($activeCategory['description'])): ?>
+                    <p class="text-muted m-0 category-description"><?= e($activeCategory['description']) ?></p>
+                <?php endif; ?>
                 <p class="text-muted m-0">Prices in UGX. Message the seller to ask questions, arrange delivery and agree how to pay.</p>
             </div>
             <a href="<?= e(route_url($user ? '/dashboard' : '/register', $user ? ['tab' => 'products'] : [])) ?>" class="btn btn-primary btn-sm">Sell on Kopii</a>

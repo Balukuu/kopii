@@ -94,8 +94,9 @@ final class OpportunityModel
         }
 
         if (!empty($f['category'])) {
-            $where[]             = 'c.slug = :category';
-            $params[':category'] = (string) $f['category'];
+            [$catSql, $catParams] = CategoryModel::filterSql((string) $f['category']);
+            $where[] = $catSql;
+            $params += $catParams;
         }
 
         if (!empty($f['city'])) {

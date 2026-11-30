@@ -21,8 +21,10 @@ class ProviderModel
         }
 
         if (!empty($filters['category'])) {
-            $where[] = 'c.slug = :category';
-            $params[':category'] = (string) $filters['category'];
+            // A top-level category also shows the listings in its subcategories.
+            [$catSql, $catParams] = CategoryModel::filterSql((string) $filters['category']);
+            $where[] = $catSql;
+            $params += $catParams;
         }
 
         if (!empty($filters['city'])) {
@@ -82,16 +84,18 @@ class ProviderModel
                 c.name AS category_name,
                 c.slug AS category_slug,
                 c.icon AS category_icon,
+                cp.slug AS parent_category_slug,
                 COALESCE(ROUND(AVG(r.rating), 1), 0) AS avg_rating,
                 COUNT(DISTINCT r.id) AS review_count,
                 COUNT(DISTINCT pi.id) AS portfolio_count
             FROM providers p
             INNER JOIN users u ON u.id = p.user_id
             INNER JOIN categories c ON c.id = p.category_id
+            LEFT JOIN categories cp ON cp.id = c.parent_id
             LEFT JOIN reviews r ON r.provider_id = p.id AND r.status = 'published'
             LEFT JOIN portfolio_items pi ON pi.provider_id = p.id
             WHERE {$whereSql}
-            GROUP BY p.id, u.full_name, c.name, c.slug, c.icon
+            GROUP BY p.id, u.full_name, c.name, c.slug, c.icon, cp.slug
             ORDER BY {$orderBy}
             LIMIT " . max(1, $limit) . " OFFSET " . max(0, $offset);
 
@@ -119,8 +123,10 @@ class ProviderModel
             $params[':q6'] = $q;
         }
         if (!empty($filters['category'])) {
-            $where[] = 'c.slug = :category';
-            $params[':category'] = (string) $filters['category'];
+            // A top-level category also shows the listings in its subcategories.
+            [$catSql, $catParams] = CategoryModel::filterSql((string) $filters['category']);
+            $where[] = $catSql;
+            $params += $catParams;
         }
         if (!empty($filters['city'])) {
             $where[] = 'LOWER(p.city) = LOWER(:city)';
@@ -200,8 +206,10 @@ class ProviderModel
             $params[':q4'] = $q;
         }
         if (!empty($filters['category'])) {
-            $where[] = 'c.slug = :category';
-            $params[':category'] = (string) $filters['category'];
+            // A top-level category also shows the listings in its subcategories.
+            [$catSql, $catParams] = CategoryModel::filterSql((string) $filters['category']);
+            $where[] = $catSql;
+            $params += $catParams;
         }
         if (!empty($filters['city'])) {
             $where[] = 'LOWER(p.city) = LOWER(:city)';
@@ -384,7 +392,8 @@ class ProviderModel
             ':spec'         => trim((string) ($data['specialties'] ?? '')),
             ':avatar'       => $data['avatar_path'] ?? null,
             ':cover'        => $data['cover_path'] ?? null,
-            ':status'       => 'active',
+            // Every new listing waits for the Kopii team to approve it before the public can see it.
+            ':status'       => $data['status'] ?? 'pending',
             ':created'      => $now,
             ':updated'      => $now,
         ]);
@@ -405,6 +414,8 @@ class ProviderModel
                 city = :city,
                 neighborhood = :neighborhood,
                 service_areas = :sareas,
+                address = :addr,
+                opening_hours = :hours,
                 phone = :phone,
                 whatsapp = :whatsapp,
                 public_email = :pemail,
@@ -439,6 +450,8 @@ class ProviderModel
             ':exp'          => max(0, (int) ($data['years_experience'] ?? 1)),
             ':resp'         => trim((string) ($data['response_time'] ?? 'Within 2 hours')),
             ':spec'         => trim((string) ($data['specialties'] ?? '')),
+            ':addr'         => trim((string) ($data['address'] ?? '')),
+            ':hours'        => $data['opening_hours'] ?? null,
             ':avatar'       => $data['avatar_path'],
             ':cover'        => $data['cover_path'],
             ':avail'        => !empty($data['is_available']) ? 1 : 0,
@@ -646,7 +659,8 @@ class ProviderModel
             $score = 52;
             $reasons = [];
 
-            if ($targetCat !== '' && strtolower((string) $p['category_slug']) === $targetCat) {
+            $inCategory = $targetCat !== '' && (strtolower((string) $p['category_slug']) === $targetCat || strtolower((string) ($p['parent_category_slug'] ?? '')) === $targetCat);
+            if ($inCategory) {
                 $score += 24;
                 $reasons[] = 'Category Specialist';
             } elseif ($targetCat === '') {
@@ -728,7 +742,7 @@ class ProviderModel
 
         // Prefer exact category matches when any exist
         if ($targetCat !== '') {
-            $exactCat = array_values(array_filter($scored, static fn($p) => strtolower((string) $p['category_slug']) === $targetCat));
+            $exactCat = array_values(array_filter($scored, static fn($p) => strtolower((string) $p['category_slug']) === $targetCat || strtolower((string) ($p['parent_category_slug'] ?? '')) === $targetCat));
             if (!empty($exactCat)) {
                 $scored = $exactCat;
             }
@@ -794,17 +808,59 @@ class ProviderModel
     }
 
     /**
-     * Make a listing public ('active') or hide it ('paused'). A 'suspended' listing belongs to a
-     * suspended account and is left alone: reinstate the account instead.
+     * Where a listing stands. Only 'active' is public.
+     *
+     *   pending:   new (or resubmitted after changes), waiting for the Kopii team to approve it
+     *   active:    approved and public
+     *   rejected:  sent back to the owner with notes (review_note); they fix it and resubmit
+     *   paused:    taken down by an administrator after it was live
+     *   suspended: hidden along with its owner's suspended account
      */
-    public static function adminSetStatus(int $providerId, string $status): void
+    public const STATUS_LABELS = [
+        'pending'   => 'Waiting for approval',
+        'active'    => 'Live',
+        'rejected'  => 'Needs changes',
+        'paused'    => 'Paused',
+        'suspended' => 'Suspended',
+    ];
+
+    /**
+     * Approve ('active'), send back ('rejected', with the notes for the owner) or hide ('paused') a listing.
+     * A 'suspended' listing belongs to a suspended account and is left alone: reinstate the account instead.
+     */
+    public static function adminSetStatus(int $providerId, string $status, ?string $reviewNote = null): void
     {
-        if (!in_array($status, ['active', 'paused'], true)) {
+        if (!in_array($status, ['active', 'paused', 'rejected'], true)) {
             return;
         }
         $stmt = Database::connection()->prepare(
-            "UPDATE providers SET status = :s, updated_at = :u WHERE id = :id AND status <> 'suspended'"
+            "UPDATE providers SET status = :s, review_note = :note, updated_at = :u WHERE id = :id AND status <> 'suspended'"
         );
-        $stmt->execute([':s' => $status, ':u' => date('Y-m-d H:i:s'), ':id' => $providerId]);
+        $stmt->execute([
+            ':s'    => $status,
+            ':note' => $status === 'rejected' ? $reviewNote : null,
+            ':u'    => date('Y-m-d H:i:s'),
+            ':id'   => $providerId,
+        ]);
+    }
+
+    /** The owner has made the changes asked for: back into the approval queue. Only from 'rejected'. */
+    public static function resubmit(int $providerId): bool
+    {
+        $stmt = Database::connection()->prepare(
+            "UPDATE providers SET status = 'pending', updated_at = :u WHERE id = :id AND status = 'rejected'"
+        );
+        $stmt->execute([':u' => date('Y-m-d H:i:s'), ':id' => $providerId]);
+        return $stmt->rowCount() > 0;
+    }
+
+    /** Listings waiting for approval, oldest first (the order they should be checked in). */
+    public static function pendingQueue(int $limit = 5): array
+    {
+        return Database::connection()->query(
+            "SELECT p.id, p.business_name, p.city, p.created_at, p.updated_at, c.name AS category_name
+             FROM providers p INNER JOIN categories c ON c.id = p.category_id
+             WHERE p.status = 'pending' ORDER BY p.updated_at ASC LIMIT " . max(1, $limit)
+        )->fetchAll();
     }
 }

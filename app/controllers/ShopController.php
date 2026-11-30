@@ -35,7 +35,9 @@ class ShopController
 
         View::render('pages/shop', [
             'pageTitle'       => $heading . ' — Kopii Shop',
-            'metaDescription' => 'Browse products from businesses and makers across Uganda, see prices in UGX, and message the seller directly.',
+            'metaDescription' => !empty($activeCategory['description'])
+                ? text_excerpt((string) $activeCategory['description'], 155)
+                : 'Browse products from businesses and makers across Uganda, see prices in UGX, and message the seller directly.',
             'currentRoute'    => '/shop',
             'heading'         => $heading,
             'filters'         => $filters,
@@ -57,7 +59,7 @@ class ShopController
 
         $isPublic = $product !== null && $product['status'] === ProductModel::ACTIVE && $product['provider_status'] === 'active';
         $isOwner  = $product !== null && $user !== null && (int) $user['id'] === (int) $product['provider_user_id'];
-        $isAdmin  = $user !== null && ($user['role'] ?? '') === 'admin';
+        $isAdmin  = $user !== null && is_staff_role((string) ($user['role'] ?? ''));
 
         if ($product === null || !($isPublic || $isOwner || $isAdmin)) {
             http_response_code(404);
@@ -82,6 +84,7 @@ class ShopController
             'currentRoute'    => '/shop',
             'ogImage'         => share_image_path($product['images'][0]['image_path'] ?? null),
             'noindex'         => !$isPublic,
+            'structuredData'  => $isPublic ? [self::productStructuredData($product, $uganda)] : [],
             'product'         => $product,
             'isPublic'        => $isPublic,
             'isOwner'         => $isOwner,
@@ -90,6 +93,46 @@ class ShopController
             'more'            => $more,
             'similar'         => $similar,
         ]);
+    }
+
+    /** schema.org Product for a product page. The offer has a price only when the seller gave one. */
+    private static function productStructuredData(array $product, array $uganda): array
+    {
+        $availability = match ((string) $product['stock_status']) {
+            'out_of_stock'  => 'https://schema.org/OutOfStock',
+            'made_to_order' => 'https://schema.org/PreOrder',
+            'low_stock'     => 'https://schema.org/LimitedAvailability',
+            default         => 'https://schema.org/InStock',
+        };
+        $condition = match ((string) $product['item_condition']) {
+            'used'        => 'https://schema.org/UsedCondition',
+            'refurbished' => 'https://schema.org/RefurbishedCondition',
+            default       => 'https://schema.org/NewCondition',
+        };
+
+        $data = [
+            '@type'       => 'Product',
+            'name'        => (string) $product['name'],
+            'description' => text_excerpt((string) ($product['description'] ?? ''), 500),
+            'url'         => absolute_url('/product/' . $product['slug']),
+            'category'    => (string) ($product['category_name'] ?? ''),
+            'image'       => array_values(array_map(
+                static fn(array $img): string => site_origin() . asset_url((string) $img['image_path']),
+                array_slice($product['images'] ?? [], 0, 5)
+            )),
+        ];
+        $offer = [
+            '@type'         => 'Offer',
+            'availability'  => $availability,
+            'itemCondition' => $condition,
+            'seller'        => ['@type' => 'LocalBusiness', 'name' => (string) $product['business_name']],
+        ];
+        if ((int) $product['price_ugx'] > 0) {
+            $offer['price']         = (int) $product['price_ugx'];
+            $offer['priceCurrency'] = 'UGX';
+            $data['offers']         = $offer;
+        }
+        return array_filter($data, static fn($v) => $v !== '' && $v !== []);
     }
 
     public function inquire(array $params): void
@@ -148,9 +191,11 @@ class ShopController
         ];
         InquiryModel::create($lead);
         Notifier::newLead((int) $product['provider_id'], $lead);
+        Notifier::leadConfirmation($lead, [(string) $product['business_name']]);
 
         clear_old_input();
-        flash('success', 'Your message about "' . $product['name'] . '" was sent to ' . $product['business_name'] . '. They will reply by phone, WhatsApp or email.');
+        flash('success', 'Your message about "' . $product['name'] . '" was sent to ' . $product['business_name'] . '. They will reply by phone, WhatsApp or email'
+            . ($clean['email'] !== '' ? '. We have emailed you a copy.' : '.'));
         redirect_to('/product/' . $slug, ['sent' => '1']);
     }
 

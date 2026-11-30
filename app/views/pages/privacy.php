@@ -48,11 +48,20 @@ $contactLine = $supportEmail !== ''
             <h2>2. Photos</h2>
             <p>When you upload a photo we resize it and remove hidden camera data from it, including GPS location, before we show it.</p>
 
-            <h2>3. Cookies and similar storage</h2>
+            <?php $privacyAnalytics = analytics_config(); ?>
+            <h2 id="cookies">3. Cookies and similar storage</h2>
             <ul>
                 <li><strong>One session cookie</strong> (<code>kopii_session</code>) keeps you signed in and protects forms from being sent by other websites. It is not used for tracking and goes when you close your browser.</li>
                 <li>Your <strong>comparison shortlist</strong> is saved in your own browser's storage. It is not sent to us.</li>
-                <li>We use <strong>no advertising or analytics cookies</strong>.</li>
+                <?php if ($privacyAnalytics !== null && $privacyAnalytics['provider'] === 'ga4'): ?>
+                    <li><strong>Google Analytics</strong>, only if you allow it in the cookie banner. It counts visits and shows which pages are used, so we can improve Kopii. It sets cookies (names starting <code>_ga</code>) and Google processes the data for us. We have IP anonymisation switched on, and we do not use it for advertising. You can change your choice with &ldquo;Cookie settings&rdquo; at the bottom of any page.</li>
+                    <li>We use <strong>no advertising cookies</strong>.</li>
+                <?php elseif ($privacyAnalytics !== null): ?>
+                    <li><strong>Privacy-friendly visitor statistics</strong> (Plausible Analytics). They count visits and pages without cookies and without storing your IP address, and cannot identify you.</li>
+                    <li>We use <strong>no advertising or tracking cookies</strong>.</li>
+                <?php else: ?>
+                    <li>We use <strong>no advertising or analytics cookies</strong>.</li>
+                <?php endif; ?>
             </ul>
 
             <h2>4. Other companies involved</h2>

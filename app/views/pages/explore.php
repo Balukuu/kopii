@@ -9,11 +9,15 @@ $workQuery      = array_merge($filters, ['tab' => 'work']);
             <li><a href="<?= e(route_url('/')) ?>">Kopii</a></li>
             <li aria-hidden="true">/</li>
             <?php if (!empty($activeCategory)): ?>
-                <li><a href="<?= e(route_url('/explore')) ?>">Providers</a></li>
+                <li><a href="<?= e(route_url('/explore')) ?>">Explore</a></li>
                 <li aria-hidden="true">/</li>
+                <?php if (!empty($parentCategory)): ?>
+                    <li><a href="<?= e(route_url(category_path((string) $parentCategory['slug']))) ?>"><?= e($parentCategory['name']) ?></a></li>
+                    <li aria-hidden="true">/</li>
+                <?php endif; ?>
                 <li aria-current="page"><?= e($activeCategory['name']) ?></li>
             <?php else: ?>
-                <li aria-current="page"><?= $tab === 'work' ? 'Portfolio work' : 'Providers' ?></li>
+                <li aria-current="page"><?= $tab === 'work' ? 'Work gallery' : 'Explore' ?></li>
             <?php endif; ?>
         </ol>
     </div>
@@ -27,9 +31,24 @@ $workQuery      = array_merge($filters, ['tab' => 'work']);
                     <?= e($heading) ?>
                 </h1>
                 <?php if (!empty($activeCategory['description'])): ?>
-                    <p class="text-muted m-0"><?= e($activeCategory['description']) ?></p>
+                    <p class="text-muted m-0 category-description"><?= e($activeCategory['description']) ?></p>
                 <?php else: ?>
-                    <p class="text-muted m-0">Inspect real portfolios, compare transparent UGX packages, and engage specialists directly.</p>
+                    <p class="text-muted m-0">See photos of real work and prices in UGX, then contact the business directly.</p>
+                <?php endif; ?>
+                <?php if (!empty($subcategories)): ?>
+                    <nav class="subcategory-nav" aria-label="<?= e(($parentCategory['name'] ?? $activeCategory['name']) . ' subcategories') ?>">
+                        <ul role="list">
+                            <?php $parentForChips = $parentCategory ?? $activeCategory; ?>
+                            <li><a class="hero-chip" href="<?= e(route_url(category_path((string) $parentForChips['slug']))) ?>"<?= (int) $parentForChips['id'] === (int) $activeCategory['id'] ? ' aria-current="page"' : '' ?>>All <?= e($parentForChips['name']) ?></a></li>
+                            <?php foreach ($subcategories as $sub): ?>
+                                <li>
+                                    <a class="hero-chip" href="<?= e(route_url(category_path((string) $sub['slug']))) ?>"<?= (int) $sub['id'] === (int) $activeCategory['id'] ? ' aria-current="page"' : '' ?>>
+                                        <?= e($sub['name']) ?><?php if ((int) $sub['provider_count'] > 0): ?> <span class="tnum">(<?= (int) $sub['provider_count'] ?>)</span><?php endif; ?>
+                                    </a>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </nav>
                 <?php endif; ?>
             </div>
             <a href="<?= e(route_url('/hire', array_filter(['category' => $filters['category'], 'city' => $filters['city']]))) ?>" class="btn btn-primary btn-sm">
@@ -49,11 +68,7 @@ $workQuery      = array_merge($filters, ['tab' => 'work']);
                         <label for="f-cat">Category</label>
                         <select id="f-cat" name="category">
                             <option value="">All Categories</option>
-                            <?php foreach ($categories as $cat): ?>
-                                <option value="<?= e($cat['slug']) ?>"<?= $filters['category'] === $cat['slug'] ? ' selected' : '' ?>>
-                                    <?= e($cat['name']) ?> (<?= (int) $cat['provider_count'] ?>)
-                                </option>
-                            <?php endforeach; ?>
+                            <?php View::partial('category_options', ['categories' => $categories, 'valueKey' => 'slug', 'selected' => $filters['category'], 'showCounts' => true]); ?>
                         </select>
                     </div>
                     <div class="field">
@@ -169,7 +184,7 @@ $workQuery      = array_merge($filters, ['tab' => 'work']);
                     <?php endif; ?>
                     <div style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap; margin-block-start:1rem;">
                         <a href="<?= e(route_url('/explore')) ?>" class="btn btn-outline">Clear All Filters</a>
-                        <a href="<?= e(route_url('/register')) ?>" class="btn btn-primary">List Your Business Here</a>
+                        <a href="<?= e(route_url('/register/business')) ?>" class="btn btn-primary">List Your Business Here</a>
                     </div>
                 </div>
             <?php else: ?>

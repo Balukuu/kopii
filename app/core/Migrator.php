@@ -13,7 +13,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
  */
 final class Migrator
 {
-    private const VERSION = 6;
+    private const VERSION = 7;
 
     public static function run(PDO $pdo): void
     {
@@ -184,6 +184,30 @@ final class Migrator
             if (!self::hasColumn($pdo, 'providers', $column)) {
                 $pdo->exec($sqlite
                     ? 'ALTER TABLE providers ADD COLUMN ' . $column . ' ' . $sqliteType . ' DEFAULT NULL'
+                    : 'ALTER TABLE `providers` ADD COLUMN `' . $column . '` ' . $mysqlType . ' DEFAULT NULL');
+            }
+        }
+
+        // v7: the launch brief. Subcategories (categories.parent_id), descriptions for shop categories,
+        // a listing's street address and opening hours, and the reason an administrator gives when a
+        // listing is sent back (providers.review_note). Listings that already exist keep their status:
+        // only listings created from now on wait for approval.
+        if (!self::hasColumn($pdo, 'categories', 'parent_id')) {
+            if ($sqlite) {
+                $pdo->exec('ALTER TABLE categories ADD COLUMN parent_id INTEGER DEFAULT NULL');
+            } else {
+                $pdo->exec('ALTER TABLE `categories` ADD COLUMN `parent_id` INT UNSIGNED DEFAULT NULL, ADD KEY `idx_categories_parent` (`parent_id`)');
+            }
+        }
+        if (!self::hasColumn($pdo, 'product_categories', 'description')) {
+            $pdo->exec($sqlite
+                ? 'ALTER TABLE product_categories ADD COLUMN description TEXT DEFAULT NULL'
+                : 'ALTER TABLE `product_categories` ADD COLUMN `description` VARCHAR(255) DEFAULT NULL');
+        }
+        foreach (['address' => 'VARCHAR(255)', 'opening_hours' => 'VARCHAR(500)', 'review_note' => 'VARCHAR(500)'] as $column => $mysqlType) {
+            if (!self::hasColumn($pdo, 'providers', $column)) {
+                $pdo->exec($sqlite
+                    ? 'ALTER TABLE providers ADD COLUMN ' . $column . ' TEXT DEFAULT NULL'
                     : 'ALTER TABLE `providers` ADD COLUMN `' . $column . '` ' . $mysqlType . ' DEFAULT NULL');
             }
         }

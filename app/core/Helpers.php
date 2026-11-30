@@ -141,21 +141,76 @@ function request_is_https(): bool
  *                      site reached over HTTPS. Browsers then refuse plain HTTP for that long, so set
  *                      it to 0 first if HTTPS is ever misconfigured.
  */
+/**
+ * The analytics set up in app/config/env.php, checked, or null when there is none.
+ *
+ *   'analytics' => ['provider' => 'plausible', 'domain' => 'kopii.online']
+ *       Cookieless (no consent banner needed). 'script' may point at a self-hosted copy.
+ *   'analytics' => ['provider' => 'ga4', 'id' => 'G-XXXXXXXXXX']
+ *       Google Analytics 4. It sets cookies, so it only loads after the visitor accepts the banner.
+ *
+ * @return array{provider: string, id: string, domain: string, script: string, origin: string}|null
+ */
+function analytics_config(): ?array
+{
+    $cfg = app_config('analytics', null);
+    if (!is_array($cfg)) {
+        return null;
+    }
+    $provider = (string) ($cfg['provider'] ?? '');
+    if ($provider === 'ga4') {
+        $id = strtoupper(trim((string) ($cfg['id'] ?? '')));
+        if (!preg_match('/^G-[A-Z0-9]{4,20}$/', $id)) {
+            return null;
+        }
+        return ['provider' => 'ga4', 'id' => $id, 'domain' => '', 'script' => 'https://www.googletagmanager.com/gtag/js?id=' . $id, 'origin' => 'https://www.googletagmanager.com'];
+    }
+    if ($provider === 'plausible') {
+        $script = trim((string) ($cfg['script'] ?? 'https://plausible.io/js/script.js'));
+        $parts  = parse_url($script);
+        $domain = trim((string) ($cfg['domain'] ?? (parse_url((string) app_config('app_url', ''), PHP_URL_HOST) ?? '')));
+        if (($parts['scheme'] ?? '') !== 'https' || empty($parts['host']) || $domain === '') {
+            return null;
+        }
+        return ['provider' => 'plausible', 'id' => '', 'domain' => $domain, 'script' => $script, 'origin' => 'https://' . $parts['host']];
+    }
+    return null;
+}
+
+/** Analytics runs on public pages of a live site only: never locally, never in the admin console or dashboards. */
+function analytics_active(): bool
+{
+    return analytics_config() !== null && !app_is_local() && !request_is_private_area();
+}
+
 function send_security_headers(): void
 {
     if (headers_sent()) {
         return;
     }
 
+    // Hosts the configured analytics needs, added to the policy below (nothing when there is none).
+    $analytics = analytics_config();
+    $extra     = ['script' => '', 'connect' => '', 'img' => ''];
+    if ($analytics !== null && $analytics['provider'] === 'ga4') {
+        $extra = [
+            'script'  => ' https://www.googletagmanager.com',
+            'connect' => ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com',
+            'img'     => ' https://*.google-analytics.com https://*.googletagmanager.com',
+        ];
+    } elseif ($analytics !== null) {
+        $extra = ['script' => ' ' . $analytics['origin'], 'connect' => ' ' . $analytics['origin'], 'img' => ''];
+    }
+
     $csp = app_config('csp', true);
     if ($csp !== false) {
         $directives = [
             "default-src 'self'",
-            "script-src 'self'",
+            "script-src 'self'" . $extra['script'],
             "style-src 'self' 'unsafe-inline'",
             "font-src 'self'",
-            "img-src 'self' data:",
-            "connect-src 'self'",
+            "img-src 'self' data:" . $extra['img'],
+            "connect-src 'self'" . $extra['connect'],
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
@@ -564,12 +619,60 @@ function require_auth(): array
     return $_SESSION['user'];
 }
 
-function require_admin(): array
+/**
+ * Kopii staff roles and what each may do in the admin console. "admin" may do everything; the other
+ * roles let the owner give a team member only the part of the console they need.
+ *
+ *   moderator: checks and approves listings, moderates the shop, opportunities and reviews, manages
+ *              categories and answers the inbox. Cannot touch plans, fees, Featured spots or accounts.
+ *   support:   answers the inbox, looks up accounts and listings and resends confirmation links.
+ *              Cannot change anything that is public.
+ */
+const STAFF_ROLES = [
+    'admin'     => ['label' => 'Administrator', 'permissions' => ['*']],
+    'moderator' => ['label' => 'Moderator', 'permissions' => [
+        'overview', 'listings', 'listings.moderate', 'products', 'opportunities', 'reviews', 'categories', 'inbox', 'activity', 'reports',
+    ]],
+    'support'   => ['label' => 'Support', 'permissions' => [
+        'overview', 'listings', 'users', 'inbox', 'reports',
+    ]],
+];
+
+function is_staff_role(string $role): bool
+{
+    return isset(STAFF_ROLES[$role]);
+}
+
+/** Whether the signed-in person (or the given role) may use a part of the admin console. */
+function staff_can(string $permission, ?string $role = null): bool
+{
+    $role ??= (string) (current_user()['role'] ?? '');
+    $granted = STAFF_ROLES[$role]['permissions'] ?? [];
+    return in_array('*', $granted, true) || in_array($permission, $granted, true);
+}
+
+/** The signed-in person works for Kopii (any staff role). */
+function is_staff(): bool
+{
+    return is_staff_role((string) (current_user()['role'] ?? ''));
+}
+
+/**
+ * Stop unless the signed-in person is staff with the given permission. Every admin page and action
+ * calls this with the permission it needs; plain require_admin() asks for the overview, which every
+ * staff role has.
+ */
+function require_admin(string $permission = 'overview'): array
 {
     $user = require_auth();
-    if (($user['role'] ?? '') !== 'admin') {
+    if (!is_staff_role((string) ($user['role'] ?? ''))) {
         http_response_code(403);
-        exit('Access restricted to Kopii administrators.');
+        exit('Access restricted to the Kopii team.');
+    }
+    if (!staff_can($permission, (string) $user['role'])) {
+        http_response_code(403);
+        View::render('pages/403', ['pageTitle' => 'Not available for your role — Kopii']);
+        exit;
     }
     return $user;
 }
@@ -695,22 +798,32 @@ function admin_attention_counts(): array
             $counts = AdminModel::attentionCounts();
         } catch (Throwable $e) {
             report_exception($e);
-            $counts = ['pending_reviews' => 0, 'unverified_providers' => 0, 'unconfirmed_emails' => 0, 'open_messages' => 0];
+            $counts = ['pending_reviews' => 0, 'unverified_providers' => 0, 'unconfirmed_emails' => 0, 'open_messages' => 0, 'pending_listings' => 0];
         }
     }
     return $counts;
 }
 
 /**
- * The number on the nav badge: reviews waiting for approval plus messages and reports nobody has dealt
- * with yet. Listings without the Verified badge are deliberately not counted: anyone can list for free,
- * so most listings start unverified and the badge would never clear. They are shown on the admin
- * overview instead.
+ * The number on the nav badge: new listings waiting for approval, reviews waiting for approval and
+ * messages and reports nobody has dealt with yet, counting only what the signed-in staff member's role
+ * can act on. Listings without the Verified badge are deliberately not counted: most live listings are
+ * unverified and the badge would never clear. They are shown on the admin overview instead.
  */
 function admin_attention_total(): int
 {
     $counts = admin_attention_counts();
-    return (int) $counts['pending_reviews'] + (int) ($counts['open_messages'] ?? 0);
+    $total  = 0;
+    if (staff_can('reviews')) {
+        $total += (int) $counts['pending_reviews'];
+    }
+    if (staff_can('inbox')) {
+        $total += (int) ($counts['open_messages'] ?? 0);
+    }
+    if (staff_can('listings.moderate')) {
+        $total += (int) ($counts['pending_listings'] ?? 0);
+    }
+    return $total;
 }
 
 /**
@@ -887,6 +1000,116 @@ function area_list(?string $stored): array
  * Normalise a website address typed by a provider.
  * Returns '' for empty input, the cleaned https?:// URL when valid, or null when invalid.
  */
+/** The week, in the order opening hours are shown. Keys match schema.org's day abbreviations (Mo, Tu...). */
+const WEEK_DAYS = [
+    'mon' => ['Monday', 'Mo'], 'tue' => ['Tuesday', 'Tu'], 'wed' => ['Wednesday', 'We'], 'thu' => ['Thursday', 'Th'],
+    'fri' => ['Friday', 'Fr'], 'sat' => ['Saturday', 'Sa'], 'sun' => ['Sunday', 'Su'],
+];
+
+/**
+ * A listing's opening hours as stored (JSON: {"mon":["08:00","17:00"], ...}, open days only) to an
+ * array keyed by day. Anything unreadable counts as "no hours given".
+ *
+ * @return array<string, array{0:string,1:string}>
+ */
+function opening_hours(?string $stored): array
+{
+    $data = json_decode((string) $stored, true);
+    if (!is_array($data)) {
+        return [];
+    }
+    $hours = [];
+    foreach (WEEK_DAYS as $day => $_) {
+        $span = $data[$day] ?? null;
+        if (is_array($span) && count($span) === 2 && preg_match('/^\d{2}:\d{2}$/', (string) $span[0]) && preg_match('/^\d{2}:\d{2}$/', (string) $span[1])) {
+            $hours[$day] = [(string) $span[0], (string) $span[1]];
+        }
+    }
+    return $hours;
+}
+
+/**
+ * Read the opening-hours fields of the profile form (hours[mon][open], hours[mon][close], ...).
+ * A day with both times blank is closed. Returns [stored JSON or null, list of problems].
+ *
+ * @return array{0: ?string, 1: list<string>}
+ */
+function opening_hours_from_post(mixed $posted): array
+{
+    if (!is_array($posted)) {
+        return [null, []];
+    }
+    $hours    = [];
+    $problems = [];
+    foreach (WEEK_DAYS as $day => [$name]) {
+        $open  = trim((string) ($posted[$day]['open'] ?? ''));
+        $close = trim((string) ($posted[$day]['close'] ?? ''));
+        if ($open === '' && $close === '') {
+            continue;
+        }
+        $valid = static fn(string $t): bool => (bool) preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t);
+        if (!$valid($open) || !$valid($close)) {
+            $problems[] = 'Give both an opening and a closing time for ' . $name . ', or leave both empty if you are closed.';
+        } elseif ($close <= $open && $close !== '00:00') {
+            $problems[] = 'On ' . $name . ' the closing time must be after the opening time.';
+        } else {
+            $hours[$day] = [$open, $close];
+        }
+    }
+    return [empty($hours) ? null : json_encode($hours), $problems];
+}
+
+/** "Open now", "Closed now" or null when no hours are given, in Kampala time. */
+function open_now_label(array $hours): ?string
+{
+    if (empty($hours)) {
+        return null;
+    }
+    $day  = strtolower(date('D'));
+    $now  = date('H:i');
+    $span = $hours[$day] ?? null;
+    if ($span !== null && $now >= $span[0] && ($now < $span[1] || $span[1] === '00:00')) {
+        return 'Open now';
+    }
+    return 'Closed now';
+}
+
+/** The path of a category's own page, e.g. /category/home-repairs. Pass it to route_url() or absolute_url(). */
+function category_path(string $slug): string
+{
+    return '/category/' . rawurlencode($slug);
+}
+
+/**
+ * Structured data (schema.org JSON-LD) for search engines. Pages pass a list of these arrays to the
+ * layout as $structuredData; each is printed in its own <script type="application/ld+json"> block.
+ * Those blocks are data, not code, so the Content-Security-Policy does not block them.
+ */
+function structured_data_json(array $data): string
+{
+    return (string) json_encode(
+        ['@context' => 'https://schema.org'] + $data,
+        JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP
+    );
+}
+
+/** @param list<array{0:string,1:string}> $crumbs [label, path] from the home page down */
+function structured_breadcrumbs(array $crumbs): array
+{
+    $items = [];
+    foreach (array_values($crumbs) as $i => [$label, $path]) {
+        $items[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $label, 'item' => absolute_url($path)];
+    }
+    return ['@type' => 'BreadcrumbList', 'itemListElement' => $items];
+}
+
+/** A Google Maps search link for an address. A link (not an embedded map) loads nothing until it is tapped. */
+function map_search_url(string ...$parts): string
+{
+    $query = implode(', ', array_filter(array_map('trim', $parts), static fn(string $p): bool => $p !== ''));
+    return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($query);
+}
+
 function normalize_website(string $raw): ?string
 {
     $raw = trim($raw);

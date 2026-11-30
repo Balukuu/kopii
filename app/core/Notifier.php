@@ -202,6 +202,134 @@ final class Notifier
         }
     }
 
+    // ---------------------------------------------------------------------------------------
+    // Listing approval
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * Tell the team a listing is waiting for approval (new, or resubmitted after changes).
+     *
+     * @param array $listing business_name, category_name (optional), city, id
+     */
+    public static function listingSubmitted(array $listing, bool $resubmitted = false): void
+    {
+        try {
+            $recipients = self::teamRecipients();
+            if (empty($recipients)) {
+                return;
+            }
+            $lines = [
+                $resubmitted
+                    ? self::limit((string) $listing['business_name'], 120) . ' made the changes you asked for and is waiting for approval again.'
+                    : 'A new listing is waiting for approval on Kopii.',
+                '',
+                'Business: ' . self::limit((string) $listing['business_name'], 120),
+                'City:     ' . self::limit((string) ($listing['city'] ?? ''), 60),
+            ];
+            if (!empty($listing['category_name'])) {
+                $lines[] = 'Category: ' . self::limit((string) $listing['category_name'], 80);
+            }
+            $lines[] = '';
+            $lines[] = 'Check it and approve or send it back: ' . absolute_url('/admin/providers/' . (int) $listing['id']);
+            foreach ($recipients as $to) {
+                Mailer::send($to, ($resubmitted ? 'Listing resubmitted: ' : 'New listing to approve: ') . self::limit((string) $listing['business_name'], 60) . ' — Kopii', implode("\n", $lines));
+            }
+        } catch (Throwable $e) {
+            error_log('[Kopii] listing-submitted email failed: ' . $e->getMessage());
+        }
+    }
+
+    public static function listingApproved(array $provider): void
+    {
+        try {
+            $body = implode("\n", [
+                'Hi ' . self::firstName((string) ($provider['owner_name'] ?? '')) . ',',
+                '',
+                'Good news: ' . $provider['business_name'] . ' has been approved and is now live on Kopii.',
+                'Customers can find it in search and contact you.',
+                '',
+                'Your public page: ' . absolute_url('/provider/' . $provider['slug']),
+                'Your dashboard: ' . absolute_url('/dashboard'),
+                '',
+                'Tip: listings with at least 3 photos of real work and clear prices get more enquiries, and can earn the Verified badge.',
+            ]);
+            Mailer::send((string) $provider['owner_email'], 'Your Kopii listing is live', $body);
+        } catch (Throwable $e) {
+            error_log('[Kopii] approved email failed: ' . $e->getMessage());
+        }
+    }
+
+    public static function listingRejected(array $provider, string $notes): void
+    {
+        try {
+            $body = implode("\n", [
+                'Hi ' . self::firstName((string) ($provider['owner_name'] ?? '')) . ',',
+                '',
+                'Thank you for listing ' . $provider['business_name'] . ' on Kopii. Before it can go live, the Kopii team needs a few changes:',
+                '',
+                trim($notes),
+                '',
+                'Make the changes on your dashboard, then press "Send for approval again":',
+                absolute_url('/dashboard'),
+                '',
+                'The listing rules explain what we check: ' . absolute_url('/listing-rules'),
+                self::contactLine(),
+            ]);
+            Mailer::send((string) $provider['owner_email'], 'Your Kopii listing needs a few changes', $body);
+        } catch (Throwable $e) {
+            error_log('[Kopii] rejected email failed: ' . $e->getMessage());
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Customers
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * Confirm to a customer that their quote request or enquiry was sent, so they know it arrived and
+     * what happens next. Only when they gave an email address (it is optional on the forms).
+     *
+     * @param array        $lead       client_name, client_email, project_details, product_name (optional)
+     * @param list<string> $recipients the businesses it went to
+     */
+    public static function leadConfirmation(array $lead, array $recipients): void
+    {
+        $email = trim((string) ($lead['client_email'] ?? ''));
+        if ($email === '' || empty($recipients)) {
+            return;
+        }
+        try {
+            $productName = trim((string) ($lead['product_name'] ?? ''));
+            $names       = array_map(static fn(string $n): string => self::limit($n, 80), $recipients);
+            $lines = [
+                'Hi ' . self::firstName((string) ($lead['client_name'] ?? '')) . ',',
+                '',
+                $productName !== ''
+                    ? 'Your enquiry about "' . self::limit($productName, 120) . '" was sent to ' . $names[0] . ' on Kopii.'
+                    : 'Your request was sent to ' . (count($names) === 1 ? $names[0] : count($names) . ' businesses on Kopii:') . (count($names) === 1 ? ' on Kopii.' : ''),
+            ];
+            if (count($names) > 1) {
+                foreach ($names as $n) {
+                    $lines[] = '  - ' . $n;
+                }
+            }
+            $lines[] = '';
+            $lines[] = 'What you wrote:';
+            $lines[] = self::limit((string) ($lead['project_details'] ?? ''), 800);
+            $lines[] = '';
+            $lines[] = 'What happens next: the business replies to you directly, usually by phone or WhatsApp. Kopii does not take payment for this request.';
+            $lines[] = 'Before you pay anyone, read the safety tips: ' . absolute_url('/safety');
+            $lines[] = '';
+            $lines[] = 'With a free customer account you can see all your requests in one place: ' . absolute_url('/register/customer');
+            $lines[] = '';
+            $lines[] = "If you didn't send this, you can ignore this email.";
+
+            Mailer::send($email, ($productName !== '' ? 'Your enquiry was sent' : 'Your request was sent') . ' — Kopii', implode("\n", $lines));
+        } catch (Throwable $e) {
+            error_log('[Kopii] lead confirmation failed: ' . $e->getMessage());
+        }
+    }
+
     public static function accountSuspended(array $user, string $reason): void
     {
         try {

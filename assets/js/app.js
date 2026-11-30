@@ -668,6 +668,52 @@
     });
   };
 
+  // Analytics consent. Only rendered when the site uses Google Analytics (which sets cookies): nothing
+  // is loaded until the visitor allows it, and the answer is remembered in this browser only.
+  const initAnalyticsConsent = () => {
+    const banner = document.querySelector('[data-consent]');
+    if (!banner) return;
+    const gaId = banner.getAttribute('data-ga-id') || '';
+    const KEY = 'kopii_analytics_consent';
+    const read = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+    const write = (v) => { try { localStorage.setItem(KEY, v); } catch (e) { /* private mode: ask again next time */ } };
+
+    let loaded = false;
+    const loadGa = () => {
+      if (loaded || !/^G-[A-Z0-9]+$/.test(gaId)) return;
+      loaded = true;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function gtag() { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', gaId, { anonymize_ip: true });
+      const s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gaId);
+      document.head.appendChild(s);
+    };
+
+    const choice = read();
+    if (choice === 'granted') loadGa();
+    else if (choice !== 'denied') banner.hidden = false;
+
+    banner.querySelector('[data-consent-accept]')?.addEventListener('click', () => {
+      write('granted');
+      banner.hidden = true;
+      loadGa();
+    });
+    banner.querySelector('[data-consent-decline]')?.addEventListener('click', () => {
+      write('denied');
+      banner.hidden = true;
+    });
+    document.querySelectorAll('[data-consent-reopen]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        banner.hidden = false;
+        banner.querySelector('[data-consent-accept]')?.focus();
+      });
+    });
+  };
+
+  initAnalyticsConsent();
   initNavbar();
   initHeroSearch();
   initVerticalTabs();

@@ -12,15 +12,9 @@ $showHeroStats = (int) ($stats['providers'] ?? 0) >= 50;
 // when the visitor picks one; without JavaScript the first wording stays and /search still sends the
 // form to the right page (Talent and Business & Services are /explore filtered by provider type).
 $heroModes = [
-    'talent' => [
-        'label'       => 'Talent',
-        'q'           => 'What do you need done?',
-        'where'       => 'Area or town',
-        'where_list'  => 'hero-places',
-    ],
-    'business' => [
-        'label'       => 'Business & Services',
-        'q'           => 'What service do you need?',
+    'all' => [
+        'label'       => 'Businesses & services',
+        'q'           => 'What do you need?',
         'where'       => 'Area or town',
         'where_list'  => 'hero-places',
     ],
@@ -30,16 +24,22 @@ $heroModes = [
         'where'       => 'Town',
         'where_list'  => 'hero-towns',
     ],
+    'talent' => [
+        'label'       => 'Freelancers',
+        'q'           => 'What do you need done?',
+        'where'       => 'Area or town',
+        'where_list'  => 'hero-places',
+    ],
 ];
-$heroDefaultMode = 'talent';
+$heroDefaultMode = 'all';
 ?>
 <!-- 1. Hero: say what Kopii is, search straight away, show real work -->
 <section class="home-hero" aria-labelledby="home-hero-title">
     <div class="container home-hero-grid<?= empty($heroWork) ? ' is-text-only' : '' ?>">
         <div class="home-hero-copy">
-            <p class="home-hero-eyebrow">One Marketplace. Endless Possibilities.</p>
-            <h1 id="home-hero-title">Find trusted photographers, caterers, electricians <span class="home-hero-nowrap">&amp; more</span> across Uganda</h1>
-            <p class="home-hero-lead">Kopii is where people, businesses, products and services come together.<span class="home-hero-lead-more"> Discover trusted businesses, find what you need, and connect with opportunities that move you forward, whether you&rsquo;re looking for something or building something of your own.</span></p>
+            <p class="home-hero-eyebrow">Where Customers Meet Businesses</p>
+            <h1 id="home-hero-title">Discover more. Connect better. <span class="home-hero-nowrap">Grow together.</span></h1>
+            <p class="home-hero-lead">Kopii is Uganda&rsquo;s marketplace for businesses, products and services.<span class="home-hero-lead-more"> Find a trusted business near you, compare photos and prices in UGX, and contact them directly. Run a business? List it and reach new customers.</span></p>
 
             <form class="hero-search-form" action="<?= e(route_url('/search')) ?>" method="get" role="search" aria-label="Search Kopii" data-hero-search>
                 <div class="hero-intent">
@@ -96,7 +96,7 @@ $heroDefaultMode = 'talent';
                     <ul class="hero-popular-list" role="list" aria-labelledby="hero-popular-label">
                         <?php foreach ($heroCategories as $cat): ?>
                             <li>
-                                <a class="hero-chip" href="<?= e(route_url('/explore', ['category' => $cat['slug']])) ?>">
+                                <a class="hero-chip" href="<?= e(route_url(category_path($cat['slug']))) ?>">
                                     <?= svg_icon($cat['icon'] ?: 'sparkles', 16) ?>
                                     <?= e($cat['name']) ?>
                                 </a>
@@ -116,10 +116,11 @@ $heroDefaultMode = 'talent';
                 <li><?= svg_icon('check', 16) ?> Free to browse and contact</li>
             </ul>
 
-            <p class="hero-list-cta">
-                Offer a service or sell products?
-                <a href="<?= e(route_url('/register')) ?>">List your business, free at launch <?= svg_icon('arrow-right', 16) ?></a>
-            </p>
+            <div class="hero-ctas">
+                <a class="btn btn-primary" href="<?= e(route_url('/explore')) ?>">Explore businesses</a>
+                <a class="btn btn-outline btn-gold" href="<?= e(route_url('/register/business')) ?>">List your business <?= svg_icon('arrow-right', 16) ?></a>
+                <span class="hint">Listing is free at launch.</span>
+            </div>
         </div>
 
         <?php if (!empty($heroWork)): ?>
@@ -189,14 +190,15 @@ $heroDefaultMode = 'talent';
     <div class="container">
         <div class="section-head">
             <div>
-                <h2>Browse by type of work</h2>
-                <p>Every listing shows real portfolio work and a starting price in UGX.</p>
+                <h2>Popular categories</h2>
+                <p>Businesses, services and products, with photos and prices in UGX.</p>
             </div>
+            <a href="<?= e(route_url('/explore')) ?>" class="btn btn-outline">All categories <?= svg_icon('arrow-right', 16) ?></a>
         </div>
 
         <div class="category-grid">
             <?php foreach ($topCategories as $cat): ?>
-                <a class="category-tile" href="<?= e(route_url('/explore', ['category' => $cat['slug']])) ?>">
+                <a class="category-tile" href="<?= e(route_url(category_path($cat['slug']))) ?>">
                     <span class="category-icon"><?= svg_icon($cat['icon'], 24) ?></span>
                     <h3><?= e($cat['name']) ?></h3>
                     <p><?= e($cat['description']) ?></p>
@@ -213,8 +215,8 @@ $heroDefaultMode = 'talent';
     <div class="container">
         <div class="section-head">
             <div>
-                <h2>Providers on Kopii</h2>
-                <p>Switch category to compare starting prices, or save providers to a shortlist.</p>
+                <h2>Selected businesses</h2>
+                <p>Featured and verified businesses first. Switch category to compare, or save them to a shortlist.</p>
             </div>
         </div>
 
@@ -249,7 +251,7 @@ $heroDefaultMode = 'talent';
                             </div>
 
                             <div class="panel-actions">
-                                <a href="<?= e(route_url('/explore', $vt['slug'] !== '' ? ['category' => $vt['slug']] : [])) ?>" class="btn btn-outline">
+                                <a href="<?= e(route_url($vt['slug'] !== '' ? category_path($vt['slug']) : '/explore')) ?>" class="btn btn-outline">
                                     See all <?= e(strtolower($vt['label'])) ?> <?= svg_icon('arrow-right', 16) ?>
                                 </a>
                             </div>
@@ -347,27 +349,55 @@ $heroDefaultMode = 'talent';
     <div class="container">
         <div class="section-head">
             <div>
-                <h2>From brief to booked in three steps</h2>
+                <h2>How Kopii works</h2>
+                <p>One place for customers to find businesses, and for businesses to be found.</p>
             </div>
         </div>
 
-        <ol class="how-steps">
-            <li class="how-step">
-                <span class="how-step-num tnum" aria-hidden="true">1</span>
-                <h3>Describe the job</h3>
-                <p>Tell the <a href="<?= e(route_url('/hire')) ?>">matching wizard</a> what you need, where, by when, and your budget in UGX.</p>
-            </li>
-            <li class="how-step">
-                <span class="how-step-num tnum" aria-hidden="true">2</span>
-                <h3>Compare providers</h3>
-                <p>See ranked matches with portfolio samples, itemized UGX packages, and client reviews.</p>
-            </li>
-            <li class="how-step">
-                <span class="how-step-num tnum" aria-hidden="true">3</span>
-                <h3>Contact them directly</h3>
-                <p>Send one brief to up to five providers, or open WhatsApp. You agree the price with them directly.</p>
-            </li>
-        </ol>
+        <div class="how-columns">
+            <div>
+                <h3 class="how-audience">For customers</h3>
+                <ol class="how-steps">
+                    <li class="how-step">
+                        <span class="how-step-num tnum" aria-hidden="true">1</span>
+                        <h3>Search or browse</h3>
+                        <p>Look by what you need, category and town or area. Every listing has been checked by the Kopii team.</p>
+                    </li>
+                    <li class="how-step">
+                        <span class="how-step-num tnum" aria-hidden="true">2</span>
+                        <h3>Compare</h3>
+                        <p>See photos, prices in UGX, opening hours and reviews. Save a shortlist, or let us <a href="<?= e(route_url('/hire')) ?>">match you</a>.</p>
+                    </li>
+                    <li class="how-step">
+                        <span class="how-step-num tnum" aria-hidden="true">3</span>
+                        <h3>Contact them directly</h3>
+                        <p>Send a request, chat on WhatsApp or call. You agree the price and payment with the business.</p>
+                    </li>
+                </ol>
+                <p><a class="btn btn-primary" href="<?= e(route_url('/explore')) ?>">Explore businesses</a></p>
+            </div>
+            <div>
+                <h3 class="how-audience">For businesses</h3>
+                <ol class="how-steps">
+                    <li class="how-step">
+                        <span class="how-step-num tnum" aria-hidden="true">1</span>
+                        <h3>Create your listing</h3>
+                        <p>Describe your business, add photos, services, products, prices and opening hours. Free at launch.</p>
+                    </li>
+                    <li class="how-step">
+                        <span class="how-step-num tnum" aria-hidden="true">2</span>
+                        <h3>We check it</h3>
+                        <p>The Kopii team approves each new listing, usually within a working day, so customers can trust what they find.</p>
+                    </li>
+                    <li class="how-step">
+                        <span class="how-step-num tnum" aria-hidden="true">3</span>
+                        <h3>Get enquiries</h3>
+                        <p>Customers reach you by request, WhatsApp or phone. Manage everything from your dashboard.</p>
+                    </li>
+                </ol>
+                <p><a class="btn btn-outline btn-gold" href="<?= e(route_url('/register/business')) ?>">List your business</a></p>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -376,7 +406,7 @@ $heroDefaultMode = 'talent';
         <div class="section-head">
             <div>
                 <h2>How a provider earns the Verified badge</h2>
-                <p>Anyone can list for free. Our team adds the badge by hand after checking the three things below. A listing without it simply has not been checked yet.</p>
+                <p>Every listing is approved before it goes live. The Verified badge goes further: our team adds it by hand after checking the three things below.</p>
             </div>
             <a href="<?= e(route_url('/about')) ?>" class="btn btn-transparent">How verification works</a>
         </div>
@@ -417,29 +447,29 @@ $heroDefaultMode = 'talent';
             <div class="skills-col">
                 <h3>Visual &amp; creative</h3>
                 <ul>
-                    <li><a href="<?= e(route_url('/explore', ['category' => 'photography-video'])) ?>">Wedding photographers in Kampala</a></li>
+                    <li><a href="<?= e(route_url(category_path('photography-video'))) ?>">Wedding photographers in Kampala</a></li>
                     <li><a href="<?= e(route_url('/explore', ['q' => 'Drone'])) ?>">Aerial &amp; drone cinematographers</a></li>
-                    <li><a href="<?= e(route_url('/explore', ['category' => 'graphic-web-design'])) ?>">Brand identity &amp; packaging designers</a></li>
+                    <li><a href="<?= e(route_url(category_path('graphic-web-design'))) ?>">Brand identity &amp; packaging designers</a></li>
                     <li><a href="<?= e(route_url('/explore', ['q' => 'Portrait'])) ?>">Executive &amp; studio portrait photographers</a></li>
-                    <li><a href="<?= e(route_url('/explore', ['category' => 'beauty-makeup'])) ?>">Bridal makeup &amp; editorial stylists</a></li>
+                    <li><a href="<?= e(route_url(category_path('beauty-makeup'))) ?>">Bridal makeup &amp; editorial stylists</a></li>
                 </ul>
             </div>
             <div class="skills-col">
                 <h3>Events, fashion &amp; hospitality</h3>
                 <ul>
-                    <li><a href="<?= e(route_url('/explore', ['category' => 'events-catering'])) ?>">Kwanjula &amp; reception caterers</a></li>
-                    <li><a href="<?= e(route_url('/explore', ['category' => 'fashion-tailoring'])) ?>">Bespoke suits &amp; gomesi couture</a></li>
-                    <li><a href="<?= e(route_url('/explore', ['category' => 'interior-decor'])) ?>">Interior design, timber &amp; space styling</a></li>
-                    <li><a href="<?= e(route_url('/explore', ['category' => 'music-entertainment'])) ?>">Live bands, DJs &amp; bilingual MCs</a></li>
+                    <li><a href="<?= e(route_url(category_path('events-catering'))) ?>">Kwanjula &amp; reception caterers</a></li>
+                    <li><a href="<?= e(route_url(category_path('fashion-tailoring'))) ?>">Bespoke suits &amp; gomesi couture</a></li>
+                    <li><a href="<?= e(route_url(category_path('interior-decor'))) ?>">Interior design, timber &amp; space styling</a></li>
+                    <li><a href="<?= e(route_url(category_path('music-entertainment'))) ?>">Live bands, DJs &amp; bilingual MCs</a></li>
                     <li><a href="<?= e(route_url('/explore', ['q' => 'Corporate'])) ?>">Conference &amp; NGO event production</a></li>
                 </ul>
             </div>
             <div class="skills-col">
                 <h3>Digital, tech &amp; commercial</h3>
                 <ul>
-                    <li><a href="<?= e(route_url('/explore', ['category' => 'software-it'])) ?>">Web &amp; mobile app developers</a></li>
-                    <li><a href="<?= e(route_url('/explore', ['category' => 'construction-architecture'])) ?>">Architectural plans &amp; solar builders</a></li>
-                    <li><a href="<?= e(route_url('/explore', ['category' => 'transport-logistics'])) ?>">Bridal cars &amp; executive transport</a></li>
+                    <li><a href="<?= e(route_url(category_path('software-it'))) ?>">Web &amp; mobile app developers</a></li>
+                    <li><a href="<?= e(route_url(category_path('construction-architecture'))) ?>">Architectural plans &amp; solar builders</a></li>
+                    <li><a href="<?= e(route_url(category_path('transport-logistics'))) ?>">Bridal cars &amp; executive transport</a></li>
                     <li><a href="<?= e(route_url('/explore', ['q' => 'UI'])) ?>">UI/UX &amp; digital product designers</a></li>
                     <li><a href="<?= e(route_url('/explore', ['tab' => 'work'])) ?>">Browse all work</a></li>
                 </ul>
@@ -458,10 +488,10 @@ $heroDefaultMode = 'talent';
 
 <section class="section-pad-sm surface-light-grey">
     <div class="container cta-band">
-        <h2>Tell us what you need and get matched</h2>
+        <h2>Where customers meet businesses</h2>
         <div class="cta-band-actions">
-            <a href="<?= e(route_url('/hire')) ?>" class="btn btn-primary btn-lg">Get matched</a>
-            <a href="<?= e(route_url('/register')) ?>" class="btn btn-ghost btn-lg">List your business</a>
+            <a href="<?= e(route_url('/explore')) ?>" class="btn btn-primary btn-lg">Explore businesses</a>
+            <a href="<?= e(route_url('/register/business')) ?>" class="btn btn-outline btn-gold btn-lg">List your business</a>
         </div>
     </div>
 </section>

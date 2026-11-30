@@ -21,9 +21,9 @@ $activeFilters = array_filter($filters, static fn($v) => $v !== '');
                 <label for="f-status">Status</label>
                 <select id="f-status" name="status">
                     <option value="">Any</option>
-                    <option value="active"<?= $filters['status'] === 'active' ? ' selected' : '' ?>>Live</option>
-                    <option value="paused"<?= $filters['status'] === 'paused' ? ' selected' : '' ?>>Paused</option>
-                    <option value="suspended"<?= $filters['status'] === 'suspended' ? ' selected' : '' ?>>Suspended</option>
+                    <?php foreach (ProviderModel::STATUS_LABELS as $statusKey => $statusLabel): ?>
+                        <option value="<?= e($statusKey) ?>"<?= $filters['status'] === $statusKey ? ' selected' : '' ?>><?= e($statusLabel) ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
             <div class="field">
@@ -92,14 +92,14 @@ $activeFilters = array_filter($filters, static fn($v) => $v !== '');
                                 </td>
                                 <td>
                                     <div class="status-line">
-                                        <span class="badge <?= $p['status'] === 'active' ? 'badge-avail' : 'badge-type' ?>"><?= e($p['status'] === 'active' ? 'Live' : ucfirst((string) $p['status'])) ?></span>
+                                        <span class="badge <?= $p['status'] === 'active' ? 'badge-avail' : ($p['status'] === 'pending' ? 'badge-warn' : 'badge-type') ?>"><?= e(ProviderModel::STATUS_LABELS[(string) $p['status']] ?? ucfirst((string) $p['status'])) ?></span>
                                         <?php if (!empty($p['is_verified'])): ?>
                                             <span class="badge badge-verified">Verified</span>
                                         <?php else: ?>
                                             <span class="badge badge-type">Not verified</span>
                                         <?php endif; ?>
                                         <?php if (!empty($p['is_featured'])): ?>
-                                            <span class="badge badge-featured">Featured</span>
+                                            <span class="badge badge-promoted">Featured</span>
                                         <?php endif; ?>
                                     </div>
                                 </td>

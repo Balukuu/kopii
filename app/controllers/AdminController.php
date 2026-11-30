@@ -20,7 +20,7 @@ class AdminController
 
     public function index(): void
     {
-        require_admin();
+        require_admin('overview');
 
         View::render('admin/index', [
             'pageTitle'    => 'Admin — Kopii',
@@ -31,14 +31,15 @@ class AdminController
             'stats'        => ProviderModel::marketplaceStats(),
             'hidden'       => AdminModel::hiddenListings(),
             'recent'       => AdminLogModel::recent(6),
-            'health'       => SiteHealth::checks(),
+            'health'       => staff_can('settings') ? SiteHealth::checks() : [],
+            'pendingQueue' => staff_can('listings.moderate') ? ProviderModel::pendingQueue(5) : [],
         ]);
     }
 
     /** Send a test email to the signed-in administrator, to prove outgoing mail works on this server. */
     public function testEmail(): void
     {
-        $admin = require_admin();
+        $admin = require_admin('settings');
         verify_csrf();
 
         if (RateLimiter::tooMany('test_email', (string) (int) $admin['id'], 5, 3600)) {
@@ -66,7 +67,7 @@ class AdminController
 
     public function providers(): void
     {
-        require_admin();
+        require_admin('listings');
 
         $filters = [
             'q'        => $this->text('q'),
@@ -92,7 +93,7 @@ class AdminController
 
     public function provider(array $params): void
     {
-        require_admin();
+        require_admin('listings');
 
         $id       = (int) ($params['id'] ?? 0);
         $provider = $id > 0 ? AdminModel::providerDetail($id) : null;
@@ -117,7 +118,7 @@ class AdminController
 
     public function moderate(): void
     {
-        $admin = require_admin();
+        $admin = require_admin('listings');
         verify_csrf();
 
         $id       = (int) ($_POST['provider_id'] ?? 0);
@@ -134,7 +135,41 @@ class AdminController
         $status  = (string) $provider['status'];
         $adminId = (int) $admin['id'];
 
+        // Featured spots are paid placements, so only roles that handle billing may change them.
+        $needs = in_array($action, ['feature', 'feature_until', 'unfeature'], true) ? 'listings.billing' : 'listings.moderate';
+        if (!staff_can($needs)) {
+            flash('error', 'Your role cannot do that. Ask a Kopii administrator.');
+            admin_redirect_back('/admin/providers/' . $id);
+        }
+
         switch ($action) {
+            case 'approve':
+                if ($status === 'active') {
+                    flash('success', $label . ' is already live.');
+                } elseif (!in_array($status, ['pending', 'rejected'], true)) {
+                    flash('error', $label . ' is not waiting for approval. Use "Make it live again" for a paused listing.');
+                } else {
+                    ProviderModel::adminSetStatus($id, 'active');
+                    AdminLogModel::record('provider.approve', 'provider', $id, $label, $note);
+                    Notifier::listingApproved($provider);
+                    flash('success', $label . ' is approved and live. The owner has been emailed.');
+                }
+                break;
+
+            case 'reject':
+                if ($status !== 'pending') {
+                    flash('error', 'Only a listing that is waiting for approval can be sent back.');
+                } elseif (text_length($note) < 10) {
+                    // The owner is told exactly what to fix, so the reason has to say something useful.
+                    flash('error', 'Write what the owner needs to fix (at least 10 characters). They receive it by email and on their dashboard.');
+                } else {
+                    ProviderModel::adminSetStatus($id, 'rejected', $note);
+                    AdminLogModel::record('provider.reject', 'provider', $id, $label, $note);
+                    Notifier::listingRejected($provider, $note);
+                    flash('success', $label . ' was sent back to the owner with your notes.');
+                }
+                break;
+
             case 'verify':
                 if (!$this->allChecked(['check_phone', 'check_work', 'check_pricing'])) {
                     flash('error', 'Tick all three checks before verifying: the phone number works, the work is their own, and the pricing is clear.');
@@ -196,7 +231,7 @@ class AdminController
 
             case 'pause':
                 if ($status !== 'active') {
-                    flash('error', $label . ' is already hidden from the public.');
+                    flash('error', $label . ' is not live, so there is nothing to pause.');
                 } else {
                     ProviderModel::adminSetStatus($id, 'paused');
                     AdminLogModel::record('provider.pause', 'provider', $id, $label, $note);
@@ -208,6 +243,8 @@ class AdminController
             case 'activate':
                 if ($status === 'suspended') {
                     flash('error', 'This listing is suspended along with its owner\'s account. Reinstate the account on the Users page first.');
+                } elseif ($status === 'pending' || $status === 'rejected') {
+                    flash('error', 'This listing has not been approved yet. Use "Approve and publish" instead.');
                 } elseif ($status === 'active') {
                     flash('success', $label . ' is already live.');
                 } else {
@@ -232,7 +269,7 @@ class AdminController
      */
     public function assignPlan(): void
     {
-        require_admin();
+        require_admin('listings.billing');
         verify_csrf();
 
         $id       = (int) ($_POST['provider_id'] ?? 0);
@@ -307,7 +344,7 @@ class AdminController
 
     public function products(): void
     {
-        require_admin();
+        require_admin('products');
 
         $filters = [
             'q'        => $this->text('q'),
@@ -333,7 +370,7 @@ class AdminController
     /** Hide a product from the shop (suspend) or show it again (reinstate). */
     public function moderateProduct(): void
     {
-        require_admin();
+        require_admin('products');
         verify_csrf();
 
         $id      = (int) ($_POST['product_id'] ?? 0);
@@ -383,7 +420,7 @@ class AdminController
 
     public function opportunities(): void
     {
-        require_admin();
+        require_admin('opportunities');
 
         $filters = [
             'q'      => $this->text('q'),
@@ -409,7 +446,7 @@ class AdminController
 
     public function moderateOpportunity(): void
     {
-        require_admin();
+        require_admin('opportunities');
         verify_csrf();
 
         $id  = (int) ($_POST['opportunity_id'] ?? 0);
@@ -458,7 +495,7 @@ class AdminController
 
     public function reviews(): void
     {
-        require_admin();
+        require_admin('reviews');
 
         $pending = ReviewModel::pendingCount();
         $status  = $this->choice('status', ['pending', 'published', 'all']);
@@ -490,7 +527,7 @@ class AdminController
     /** Approve a waiting review (it then appears and counts toward the rating) or delete any review. */
     public function moderateReview(): void
     {
-        require_admin();
+        require_admin('reviews');
         verify_csrf();
 
         $id     = (int) ($_POST['review_id'] ?? 0);
@@ -530,7 +567,7 @@ class AdminController
 
     public function users(): void
     {
-        $admin = require_admin();
+        $admin = require_admin('users');
 
         $filters = [
             'q'      => $this->text('q'),
@@ -556,7 +593,7 @@ class AdminController
 
     public function userAction(): void
     {
-        $admin = require_admin();
+        $admin = require_admin('users');
         verify_csrf();
 
         $id     = (int) ($_POST['user_id'] ?? 0);
@@ -572,7 +609,33 @@ class AdminController
         $label     = (string) $target['full_name'] . ' (' . (string) $target['email'] . ')';
         $suspended = !empty($target['suspended_at']);
 
+        if ($action !== 'resend_verification' && !staff_can('users.manage')) {
+            flash('error', 'Your role can resend confirmation links, but only an administrator can change an account.');
+            admin_redirect_back('/admin/users');
+        }
+
         switch ($action) {
+            case 'set_role':
+                $newRole = (string) ($_POST['role'] ?? '');
+                $allowed = array_merge(array_keys(STAFF_ROLES), ['provider', 'client']);
+                if ($id === (int) $admin['id']) {
+                    flash('error', 'You cannot change your own role. Ask another administrator.');
+                } elseif (!in_array($newRole, $allowed, true)) {
+                    flash('error', 'Choose a role from the list.');
+                } elseif ($newRole === (string) $target['role']) {
+                    flash('success', $target['full_name'] . ' already has that role.');
+                } elseif (!is_staff_role($newRole) && $newRole === 'client' && ProviderModel::findByUserId($id) !== null) {
+                    flash('error', 'This account has a business listing, so it must stay a provider (or become staff).');
+                } elseif (!empty($target['suspended_at'])) {
+                    flash('error', 'Reinstate the account before changing its role.');
+                } else {
+                    // A former staff member goes back to the role that matches their account.
+                    UserModel::setRole($id, $newRole);
+                    AdminLogModel::record('user.role', 'user', $id, $label, 'Role: ' . $target['role'] . ' to ' . $newRole . ($note !== '' ? '. ' . $note : ''));
+                    flash('success', $target['full_name'] . ' is now ' . (STAFF_ROLES[$newRole]['label'] ?? ucfirst($newRole)) . '. It applies on their next click.');
+                }
+                break;
+
             case 'resend_verification':
                 if (!empty($target['email_verified_at'])) {
                     flash('success', 'That email address is already confirmed.');
@@ -595,8 +658,8 @@ class AdminController
                 break;
 
             case 'suspend':
-                if ($target['role'] === 'admin' || $id === (int) $admin['id']) {
-                    flash('error', 'Administrator accounts cannot be suspended here.');
+                if (is_staff_role((string) $target['role']) || $id === (int) $admin['id']) {
+                    flash('error', 'Kopii team accounts cannot be suspended. Change the role first if they are leaving.');
                 } elseif ($suspended) {
                     flash('success', 'That account is already suspended.');
                 } elseif (text_length($note) < 5) {
@@ -644,7 +707,7 @@ class AdminController
 
     public function categories(): void
     {
-        require_admin();
+        require_admin('categories');
 
         $kind = $this->choice('kind', CategoryModel::KINDS);
         $kind = $kind !== '' ? $kind : 'service';
@@ -663,7 +726,7 @@ class AdminController
     /** Add a category (no category_id) or change one. The slug is fixed when the category is made. */
     public function saveCategory(): void
     {
-        require_admin();
+        require_admin('categories');
         verify_csrf();
 
         $kind = in_array($_POST['kind'] ?? '', CategoryModel::KINDS, true) ? (string) $_POST['kind'] : 'service';
@@ -690,15 +753,30 @@ class AdminController
         if (!in_array($icon, CategoryModel::ICONS, true)) {
             $problems[] = 'Choose an icon from the list.';
         }
-        if ($kind === 'service' && text_length($description) > 255) {
+        if (text_length($description) > 255) {
             $problems[] = 'Keep the description to 255 characters or fewer.';
         }
+
+        // One level of subcategories: a parent must itself be top-level, and a category that already
+        // has subcategories cannot be moved under another one.
+        $parentId = $kind === 'service' ? (int) ($_POST['parent_id'] ?? 0) : 0;
+        if ($parentId > 0) {
+            $parent = CategoryModel::adminFind('service', $parentId);
+            if ($parent === null || !empty($parent['parent_id'])) {
+                $problems[] = 'Choose a top-level category as the parent.';
+            } elseif ($parentId === $id) {
+                $problems[] = 'A category cannot be its own parent.';
+            } elseif ($id > 0 && CategoryModel::childCount($id) > 0) {
+                $problems[] = 'This category has subcategories of its own, so it must stay top-level.';
+            }
+        }
+
         if (!empty($problems)) {
             flash('error', 'Nothing was saved. ' . implode(' ', $problems));
             admin_redirect_back($id > 0 ? $back . '&edit=' . $id : $back);
         }
 
-        $data = ['name' => $name, 'icon' => $icon, 'sort_order' => $sort, 'description' => $description];
+        $data = ['name' => $name, 'icon' => $icon, 'sort_order' => $sort, 'description' => $description, 'parent_id' => $parentId > 0 ? $parentId : null];
         try {
             if ($existing === null) {
                 $newId = CategoryModel::adminCreate($kind, $data);
@@ -719,7 +797,7 @@ class AdminController
     /** Delete a category nobody uses. One that is in use must be left alone (rename it instead). */
     public function deleteCategory(): void
     {
-        require_admin();
+        require_admin('categories');
         verify_csrf();
 
         $kind = in_array($_POST['kind'] ?? '', CategoryModel::KINDS, true) ? (string) $_POST['kind'] : 'service';
@@ -742,6 +820,10 @@ class AdminController
             flash('error', '"' . $category['name'] . '" is used by ' . $inUse . ($kind === 'product' ? ' product' : ' listing') . ($inUse === 1 ? '' : 's') . ', so it cannot be deleted. Rename it instead, or wait until they have moved.');
             admin_redirect_back($back);
         }
+        if ($kind === 'service' && CategoryModel::childCount($id) > 0) {
+            flash('error', '"' . $category['name'] . '" has subcategories. Move or delete them first.');
+            admin_redirect_back($back);
+        }
 
         try {
             CategoryModel::adminDelete($kind, $id);
@@ -759,7 +841,7 @@ class AdminController
 
     public function plans(): void
     {
-        require_admin();
+        require_admin('plans');
 
         $plans   = PlanModel::all();
         $editing = null;
@@ -782,7 +864,7 @@ class AdminController
     /** Add a plan (no plan_id) or change one. The default plan keeps its price at 0 and cannot be retired. */
     public function savePlan(): void
     {
-        require_admin();
+        require_admin('plans');
         verify_csrf();
 
         $id       = (int) ($_POST['plan_id'] ?? 0);
@@ -823,7 +905,7 @@ class AdminController
     /** Set both commission rates. They are stored for the booking flow to use; nothing is charged yet. */
     public function saveFees(): void
     {
-        require_admin();
+        require_admin('plans');
         verify_csrf();
 
         $service = FeeModel::parseRate((string) ($_POST['service_rate'] ?? ''));
@@ -871,7 +953,7 @@ class AdminController
 
     public function inbox(): void
     {
-        require_admin();
+        require_admin('inbox');
 
         $open   = SupportModel::openCount();
         $status = $this->choice('status', ['open', 'handled', 'all']);
@@ -916,7 +998,7 @@ class AdminController
 
     public function inboxAction(): void
     {
-        $admin = require_admin();
+        $admin = require_admin('inbox');
         verify_csrf();
 
         $id      = (int) ($_POST['message_id'] ?? 0);
@@ -960,7 +1042,7 @@ class AdminController
 
     public function activity(): void
     {
-        require_admin();
+        require_admin('activity');
 
         $type = $this->choice('type', AdminLogModel::TYPES);
         [$page, $pages, $total] = $this->paginate(AdminLogModel::count($type));
@@ -975,6 +1057,69 @@ class AdminController
             'pages'        => $pages,
             'total'        => $total,
         ]);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Reports
+    // ---------------------------------------------------------------------------------------
+
+    public function reports(): void
+    {
+        require_admin('reports');
+        [$from, $to] = $this->reportRange();
+
+        View::render('admin/reports', [
+            'pageTitle'    => 'Reports — Admin — Kopii',
+            'currentRoute' => '/admin/reports',
+            'adminTab'     => 'reports',
+            'from'         => $from,
+            'to'           => $to,
+            'report'       => AdminModel::report($from, $to),
+            'snapshot'     => AdminModel::snapshot(),
+            'byCategory'   => AdminModel::reportByCategory($from, $to),
+            'metrics'      => array_map(static fn(array $m): string => $m[0], AdminModel::REPORT_METRICS),
+        ]);
+    }
+
+    /** The day-by-day report as a CSV file (opens in Excel or Google Sheets). */
+    public function exportReport(): void
+    {
+        require_admin('reports');
+        [$from, $to] = $this->reportRange();
+        $report = AdminModel::report($from, $to);
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="kopii-report-' . $from . '-to-' . $to . '.csv"');
+        header('Cache-Control: no-store');
+
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF"); // so Excel reads the file as UTF-8
+        fputcsv($out, array_merge(['Date'], array_map(static fn(array $m): string => $m[0], AdminModel::REPORT_METRICS)), ',', '"', '');
+        foreach ($report['days'] as $day => $counts) {
+            fputcsv($out, array_merge([$day], array_values($counts)), ',', '"', '');
+        }
+        fputcsv($out, array_merge(['Total'], array_values($report['total'])), ',', '"', '');
+        fclose($out);
+        exit;
+    }
+
+    /**
+     * The report's date range from ?from=&to= (Y-m-d), default the last 30 days. At most 366 days, so a
+     * typo cannot ask for a century of rows.
+     *
+     * @return array{0:string,1:string}
+     */
+    private function reportRange(): array
+    {
+        $to   = PlanModel::parseDate((string) ($_GET['to'] ?? '')) ?? date('Y-m-d');
+        $from = PlanModel::parseDate((string) ($_GET['from'] ?? '')) ?? date('Y-m-d', strtotime($to . ' -29 days'));
+        if ($from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+        if (strtotime($to) - strtotime($from) > 365 * 86400) {
+            $from = date('Y-m-d', strtotime($to . ' -365 days'));
+        }
+        return [$from, $to];
     }
 
     // ---------------------------------------------------------------------------------------
