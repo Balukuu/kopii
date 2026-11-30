@@ -6,6 +6,9 @@
 (() => {
   'use strict';
 
+  // Lets CSS tell "JavaScript is running" apart from the no-script fallback (e.g. hide Apply buttons).
+  document.documentElement.classList.add('js');
+
   // 1. No third-party polyfills. This site used to import `@oddbird/popover-polyfill@latest` from unpkg
   //    and an unversioned focusgroup polyfill from esm.sh on browsers lacking those features, which
   //    ran unpinned code from other servers on every visitor. Both features are progressive
@@ -250,7 +253,7 @@
         }
         const detailsBox = dialog.querySelector('textarea[name="project_details"]');
         if (detailsBox && workTitle && !detailsBox.value.includes(workTitle)) {
-          detailsBox.value = `Hi! I loved "${workTitle}" in your portfolio and would like a quote for something similar. `;
+          detailsBox.value = `Hi, I liked "${workTitle}" in your work photos. I would like a price for something similar. `;
         }
 
         dialog.showModal();
@@ -287,13 +290,13 @@
     });
   };
 
-  // 7. Portfolio Showcase Lightbox Viewer (<dialog closedby="any">)
+  // 7. Portfolio Showcase Lightbox Viewer (<dialog closedby="any">). Clicks are caught on the document,
+  //    so photos that arrive later (live search results) open it too.
   const initPortfolioLightbox = () => {
     const modal = document.getElementById('portfolio-lightbox');
     if (!modal) return;
 
-    const triggers = [...document.querySelectorAll('[data-lightbox-src]')];
-    if (!triggers.length) return;
+    let triggers = [];
 
     const imgEl = modal.querySelector('[data-lb-img]');
     const titleEl = modal.querySelector('[data-lb-title]');
@@ -331,13 +334,13 @@
       if (descEl) descEl.textContent = btn.getAttribute('data-lightbox-desc') || '';
       if (locEl) {
         const loc = btn.getAttribute('data-lightbox-loc') || '';
-        locEl.textContent = loc ? `Shot / Delivered in ${loc}` : '';
+        locEl.textContent = loc ? `Done in ${loc}` : '';
         locEl.hidden = !loc;
       }
       if (creatorLink) {
         const cName = btn.getAttribute('data-lightbox-creator') || '';
         const cHref = btn.getAttribute('data-lightbox-creator-url') || '#';
-        creatorLink.textContent = cName ? `View ${cName} Dossier` : 'View Talent Dossier';
+        creatorLink.textContent = cName ? `See ${cName}` : 'See this business';
         creatorLink.href = cHref;
         creatorLink.hidden = !cName;
       }
@@ -346,11 +349,12 @@
       }
     };
 
-    triggers.forEach((btn, idx) => {
-      btn.addEventListener('click', () => {
-        renderSlide(idx);
-        modal.showModal();
-      });
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest?.('[data-lightbox-src]');
+      if (!btn || typeof modal.showModal !== 'function') return;
+      triggers = [...document.querySelectorAll('[data-lightbox-src]')];
+      renderSlide(Math.max(0, triggers.indexOf(btn)));
+      modal.showModal();
     });
 
     prevBtn?.addEventListener('click', () => renderSlide(currentIndex - 1));
@@ -368,7 +372,7 @@
       if (quoteDialog && typeof quoteDialog.showModal === 'function') {
         const detailsBox = quoteDialog.querySelector('textarea[name="project_details"]');
         if (detailsBox && workTitle) {
-          detailsBox.value = `Hi! I saw "${workTitle}" in your Kopii dossier and would love to request a quote for a similar shoot/project. `;
+          detailsBox.value = `Hi, I saw "${workTitle}" on your Kopii listing. I would like a price for something similar. `;
         }
         quoteDialog.showModal();
       }
@@ -445,7 +449,7 @@
         const saved = ids.includes(pid);
         btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
         const label = btn.querySelector('[data-shortlist-label]');
-        if (label) label.textContent = saved ? 'Saved' : 'Compare';
+        if (label) label.textContent = saved ? (label.dataset.on || 'Saved') : (label.dataset.off || 'Compare');
       });
 
       if (tray && countEl && compareLink) {
@@ -456,15 +460,16 @@
       }
     };
 
-    document.querySelectorAll('.shortlist-btn[data-provider-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const pid = Number(btn.getAttribute('data-provider-id'));
-        if (!pid) return;
-        const ids = readIds();
-        const next = ids.includes(pid) ? ids.filter((x) => x !== pid) : [...ids, pid];
-        writeIds(next);
-        refreshUI();
-      });
+    // Caught on the document, so buttons in results that arrive later work too.
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest?.('.shortlist-btn[data-provider-id]');
+      if (!btn) return;
+      const pid = Number(btn.getAttribute('data-provider-id'));
+      if (!pid) return;
+      const ids = readIds();
+      const next = ids.includes(pid) ? ids.filter((x) => x !== pid) : [...ids, pid];
+      writeIds(next);
+      refreshUI();
     });
 
     clearBtn?.addEventListener('click', () => {
@@ -472,7 +477,204 @@
       refreshUI();
     });
 
+    document.addEventListener('kopii:content', refreshUI);
     refreshUI();
+  };
+
+  // Live search results (Explore, category pages, work photos, shop, opportunities).
+  //
+  // The filter form works on its own: it submits to the same page and the chips are plain links.
+  // Here, changing a filter fetches only the page body (the server leaves out the layout when it sees
+  // X-Kopii-Partial), swaps the parts marked data-live, and keeps the address bar in step so the link
+  // can be shared. Typing waits 400ms after the last key, so a slow connection is not flooded.
+  const initLiveFilters = () => {
+    const form = document.querySelector('form[data-live-filter]');
+    if (!form || !('fetch' in window) || !('DOMParser' in window)) return;
+
+    const sheet = form.querySelector('.filter-sheet');
+    const phone = window.matchMedia('(max-width: 47.99rem)');
+    const defaults = (() => {
+      try { return JSON.parse(form.getAttribute('data-defaults') || '{}'); } catch { return {}; }
+    })();
+    let controller = null;
+    let timer = 0;
+    let opener = null;
+
+    const urlFromForm = () => {
+      const params = new URLSearchParams();
+      for (const [key, raw] of new FormData(form)) {
+        const value = String(raw).trim();
+        if (value === '' || String(defaults[key] ?? '') === value) continue;
+        params.append(key, value);
+      }
+      const qs = params.toString();
+      return (form.getAttribute('action') || window.location.pathname) + (qs ? `?${qs}` : '');
+    };
+
+    // "Show 12 results" on the sheet's button, from the count the server sent.
+    const syncApplyLabel = () => {
+      const label = form.querySelector('[data-apply-label]');
+      const count = document.querySelector('[data-result-count]');
+      const n = count ? parseInt(count.textContent.replace(/,/g, ''), 10) : NaN;
+      if (label) label.textContent = Number.isNaN(n) ? 'Show results' : `Show ${n.toLocaleString('en-UG')} ${n === 1 ? 'result' : 'results'}`;
+    };
+
+    // Copy the values the server used into the form (after a chip changed them), without replacing the
+    // form itself, so focus and an open sheet are not disturbed.
+    const syncForm = (freshForm) => {
+      if (!freshForm) return;
+      freshForm.querySelectorAll('input[name], select[name]').forEach((fresh) => {
+        const mine = form.querySelector(`[name="${CSS.escape(fresh.name)}"]${fresh.type === 'checkbox' ? `[value="${CSS.escape(fresh.value)}"]` : ''}`);
+        if (!mine) return;
+        if (fresh.type === 'checkbox') mine.checked = fresh.checked;
+        else if (mine.tagName === 'SELECT') mine.value = fresh.querySelector('option[selected]')?.value ?? '';
+        else mine.value = fresh.value;
+      });
+    };
+
+    const load = async (url, { fromLink = false, focusText = '' } = {}) => {
+      controller?.abort();
+      controller = new AbortController();
+      const results = document.querySelector('[data-live="results"]');
+      results?.setAttribute('aria-busy', 'true');
+      try {
+        const res = await fetch(url, {
+          headers: { 'X-Kopii-Partial': '1' },
+          credentials: 'same-origin',
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        document.querySelectorAll('[data-live]').forEach((old) => {
+          const fresh = doc.querySelector(`[data-live="${old.getAttribute('data-live')}"]`);
+          if (fresh) old.replaceWith(fresh);
+        });
+        const freshForm = doc.querySelector('form[data-live-filter]');
+        if (fromLink) syncForm(freshForm);
+        const toggle = form.querySelector('.filter-toggle');
+        const freshToggle = freshForm?.querySelector('.filter-toggle');
+        if (toggle && freshToggle) toggle.innerHTML = freshToggle.innerHTML; // "Filters (2)"
+        history.replaceState(null, '', url);
+        syncApplyLabel();
+        syncNearMe();
+        document.dispatchEvent(new CustomEvent('kopii:content'));
+        if (focusText) {
+          // The chip that was tapped was replaced: put focus on its replacement (or the count).
+          const same = [...document.querySelectorAll('[data-live="summary"] a, [data-live="summary"] button')]
+            .find((el) => el.textContent.trim() === focusText);
+          (same || document.querySelector('[data-result-count]'))?.focus?.();
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        window.location.href = url; // fall back to an ordinary page load
+      } finally {
+        document.querySelector('[data-live="results"]')?.removeAttribute('aria-busy');
+      }
+    };
+
+    form.addEventListener('input', (event) => {
+      if (!event.target.matches('input[type="search"], input[type="text"]')) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => load(urlFromForm()), 400);
+    });
+    form.addEventListener('change', (event) => {
+      if (event.target.matches('input[type="search"], input[type="text"]')) return;
+      clearTimeout(timer);
+      load(urlFromForm());
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      clearTimeout(timer);
+      load(urlFromForm());
+      document.activeElement?.blur?.(); // closes the phone keyboard
+      if (sheet?.open && sheet.matches(':modal')) sheet.close();
+    });
+
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest?.('a[data-live-link]');
+      if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (link.origin !== window.location.origin) return;
+      event.preventDefault();
+      load(link.href, { fromLink: true, focusText: link.textContent.trim() });
+    });
+
+    // The sheet: a modal bottom sheet on phones (focus stays inside, Esc closes, focus returns).
+    if (sheet && typeof sheet.showModal === 'function') {
+      // A page loaded with ?filters=open (the no-script link) shows the sheet in place: tidy that up.
+      if (sheet.hasAttribute('data-server-open') && phone.matches) {
+        sheet.close();
+        sheet.showModal();
+      }
+      document.addEventListener('click', (event) => {
+        const openBtn = event.target.closest?.('[data-filter-open]');
+        if (openBtn && phone.matches) {
+          event.preventDefault();
+          opener = openBtn;
+          if (sheet.open) sheet.close();
+          syncApplyLabel();
+          sheet.showModal();
+          return;
+        }
+        if (event.target.closest?.('[data-filter-close]') && sheet.open) {
+          event.preventDefault();
+          sheet.close();
+        }
+      });
+      sheet.addEventListener('close', () => {
+        (opener && document.contains(opener) ? opener : form.querySelector('[data-filter-open]'))?.focus();
+        opener = null;
+      });
+      phone.addEventListener?.('change', () => {
+        if (!phone.matches && sheet.open && sheet.matches(':modal')) sheet.close();
+      });
+    }
+
+    syncApplyLabel();
+  };
+
+  // "Near me": shown only once the visitor has already allowed this site to know their location (we never
+  // ask on page load). Tapping it picks the nearest town on the phone itself and filters by it; the
+  // position is not sent to Kopii.
+  let nearMeAllowed = false;
+  const syncNearMe = () => {
+    document.querySelectorAll('[data-near-me-item]').forEach((item) => { item.hidden = !nearMeAllowed; });
+  };
+  const initNearMe = () => {
+    if (!navigator.geolocation || !navigator.permissions?.query) return;
+    navigator.permissions.query({ name: 'geolocation' }).then((status) => {
+      const update = () => { nearMeAllowed = status.state === 'granted'; syncNearMe(); };
+      update();
+      status.onchange = update;
+    }).catch(() => {});
+
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest?.('[data-near-me]');
+      if (!btn) return;
+      let towns = {};
+      try { towns = JSON.parse(btn.getAttribute('data-towns') || '{}'); } catch {}
+      btn.setAttribute('aria-busy', 'true');
+      navigator.geolocation.getCurrentPosition((pos) => {
+        btn.removeAttribute('aria-busy');
+        const { latitude, longitude } = pos.coords;
+        let best = '';
+        let bestDist = Infinity;
+        for (const [name, [lat, lng]] of Object.entries(towns)) {
+          const d = (lat - latitude) ** 2 + ((lng - longitude) * Math.cos((latitude * Math.PI) / 180)) ** 2;
+          if (d < bestDist) { bestDist = d; best = name; }
+        }
+        if (!best) return;
+        const form = document.querySelector('form[data-live-filter]');
+        const field = form?.querySelector('[name="city"]');
+        if (field) {
+          field.value = best;
+          field.dispatchEvent(new Event('change', { bubbles: true }));
+        } else {
+          const url = new URL(window.location.href);
+          url.searchParams.set('city', best);
+          window.location.href = url.toString();
+        }
+      }, () => btn.removeAttribute('aria-busy'), { maximumAge: 600000, timeout: 10000 });
+    });
   };
 
   // 10. Sync :user-invalid with ARIA (`aria-invalid` + `aria-describedby` + polite live announcer)
@@ -580,6 +782,8 @@
     // (a double-tapped quote request would otherwise reach the provider twice).
     document.querySelectorAll('form').forEach((form) => {
       form.addEventListener('submit', (event) => {
+        // A form handled in place (live filters) has no page load to wait for.
+        if (event.defaultPrevented || form.hasAttribute('data-live-filter')) return;
         if (!form.checkValidity()) return;
 
         const submitter = event.submitter instanceof HTMLButtonElement ? event.submitter : null;
@@ -723,6 +927,8 @@
   initPortfolioLightbox();
   initAuthEnhancements();
   initShortlist();
+  initLiveFilters();
+  initNearMe();
   initConfirmForms();
   initDeferredValidation();
   initPlanForm();

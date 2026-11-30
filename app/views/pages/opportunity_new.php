@@ -55,14 +55,14 @@ $anywhere = OpportunityController::ANYWHERE;
                             <label for="op-cat">Category</label>
                             <select id="op-cat" name="category_id">
                                 <option value="">Any</option>
-                                <?php View::partial('category_options', ['categories' => $categories, 'valueKey' => 'id', 'selected' => old('category_id', '')]); ?>
+                                <?php View::partial('category_options', ['categories' => $categories, 'valueKey' => 'id', 'selected' => old('category_id', $prefill['category_id'] ?? '')]); ?>
                             </select>
                         </div>
                     </div>
 
                     <div class="field">
                         <label for="op-title">Title *</label>
-                        <input type="text" id="op-title" name="title" value="<?= e(old('title')) ?>" minlength="8" maxlength="160" required placeholder="e.g. Photographer for a wedding in Jinja on 14 March">
+                        <input type="text" id="op-title" name="title" value="<?= e(old('title', $prefill['title'] ?? '')) ?>" minlength="8" maxlength="160" required placeholder="e.g. Photographer for a wedding in Jinja on 14 March">
                     </div>
 
                     <div class="field">
@@ -87,7 +87,7 @@ $anywhere = OpportunityController::ANYWHERE;
                             <select id="op-city" name="city" required>
                                 <option value="<?= e($anywhere) ?>"<?= old('city') === $anywhere ? ' selected' : '' ?>><?= e($anywhere) ?> (or remote)</option>
                                 <?php foreach ($cities as $c): ?>
-                                    <option value="<?= e($c) ?>"<?= old('city', 'Kampala') === $c ? ' selected' : '' ?>><?= e($c) ?></option>
+                                    <option value="<?= e($c) ?>"<?= old('city', ($prefill['city'] ?? '') !== '' ? $prefill['city'] : 'Kampala') === $c ? ' selected' : '' ?>><?= e($c) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>

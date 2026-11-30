@@ -44,6 +44,8 @@ class ShopController
             'activeCategory'  => $activeCategory,
             'categories'      => ProductModel::categories(),
             'cities'          => $uganda['cities'],
+            'topTowns'        => $uganda['top_towns'],
+            'townCoords'      => $uganda['town_coords'],
             'conditions'      => $uganda['product_conditions'],
             'products'        => ProductModel::search($filters, self::PER_PAGE, ($page - 1) * self::PER_PAGE),
             'page'            => $page,

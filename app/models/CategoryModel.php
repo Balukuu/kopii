@@ -19,10 +19,113 @@ class CategoryModel
             FROM categories c
             LEFT JOIN providers p ON p.category_id = c.id
             LEFT JOIN portfolio_items pi ON pi.provider_id = p.id
-            GROUP BY c.id, c.name, c.slug, c.icon, c.description, c.parent_id, c.sort_order
+            GROUP BY c.id, c.name, c.slug, c.icon, c.description, c.keywords, c.parent_id, c.sort_order
             ORDER BY c.sort_order ASC, c.name ASC
         ";
         return self::ordered($pdo->query($sql)->fetchAll());
+    }
+
+    /**
+     * Categories that have at least one live listing, busiest first. "Popular" lists (home page,
+     * footer) use this so they never send anyone to an empty page.
+     */
+    public static function popular(int $limit = 8, bool $topLevelOnly = true): array
+    {
+        $rows = self::allWithCounts();
+        if ($topLevelOnly) {
+            $rows = self::topLevel($rows);
+        }
+        $rows = array_values(array_filter($rows, static fn(array $c): bool => (int) ($c['provider_count'] ?? 0) > 0));
+        usort($rows, static fn(array $a, array $b): int => (int) $b['provider_count'] <=> (int) $a['provider_count']);
+        return array_slice($rows, 0, $limit);
+    }
+
+    /**
+     * Help for a search that found nothing: the categories closest to what was typed and, when a word
+     * looks misspelled, the word it was probably meant to be ("plumer" -> "plumber").
+     *
+     * Words are compared with each category's name and its search keywords (set in Admin > Categories).
+     * Categories with live listings are preferred, so a suggestion is never another dead end.
+     *
+     * @return array{didYouMean: ?string, categories: list<array>}
+     */
+    public static function suggestFor(string $query, int $limit = 3): array
+    {
+        $words = self::words($query);
+        $all   = self::allWithCounts();
+        if (empty($words)) {
+            return ['didYouMean' => null, 'categories' => array_slice(self::popular($limit), 0, $limit)];
+        }
+
+        $scored     = [];
+        $vocabulary = [];
+        foreach ($all as $cat) {
+            $catWords = array_merge(self::words((string) $cat['name']), self::words((string) ($cat['keywords'] ?? '')));
+            foreach ($catWords as $w) {
+                $vocabulary[$w] = true;
+            }
+            $score = 0;
+            foreach ($words as $w) {
+                foreach ($catWords as $cw) {
+                    if ($w === $cw) {
+                        $score += 6;
+                    } elseif (strlen($w) >= 3 && (str_starts_with($cw, $w) || str_starts_with($w, $cw))) {
+                        $score += 4;
+                    } elseif (strlen($w) >= 4 && levenshtein($w, $cw) <= (strlen($w) >= 7 ? 2 : 1)) {
+                        $score += 3;
+                    }
+                }
+            }
+            if ($score > 0) {
+                $score += (int) ($cat['provider_count'] ?? 0) > 0 ? 2 : 0;
+                $scored[] = [$score, $cat];
+            }
+        }
+        usort($scored, static fn(array $a, array $b): int => $b[0] <=> $a[0] ?: (int) $b[1]['provider_count'] <=> (int) $a[1]['provider_count']);
+        $categories = array_map(static fn(array $s): array => $s[1], $scored);
+
+        // Fill up with the busiest categories, so the visitor always has somewhere to go.
+        $seen = array_flip(array_map(static fn(array $c): int => (int) $c['id'], $categories));
+        foreach (self::popular($limit) as $cat) {
+            if (!isset($seen[(int) $cat['id']])) {
+                $categories[] = $cat;
+            }
+        }
+
+        // "Did you mean": swap each word that is not a known word for its nearest known word.
+        $fixed   = [];
+        $changed = false;
+        foreach ($words as $w) {
+            if (isset($vocabulary[$w]) || strlen($w) < 4) {
+                $fixed[] = $w;
+                continue;
+            }
+            $best = null;
+            $bestDistance = strlen($w) >= 7 ? 3 : 2;
+            foreach (array_keys($vocabulary) as $known) {
+                $d = levenshtein($w, (string) $known);
+                if ($d < $bestDistance) {
+                    $best = (string) $known;
+                    $bestDistance = $d;
+                }
+            }
+            $fixed[] = $best ?? $w;
+            $changed = $changed || $best !== null;
+        }
+
+        return [
+            'didYouMean' => $changed ? implode(' ', $fixed) : null,
+            'categories' => array_slice($categories, 0, $limit),
+        ];
+    }
+
+    /** Lower-case words of 2+ letters, without "and", "&" and the like. */
+    private static function words(string $text): array
+    {
+        $text  = function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text);
+        $parts = preg_split('/[^a-z0-9]+/', $text) ?: [];
+        $stop  = ['and' => 1, 'the' => 1, 'for' => 1, 'in' => 1, 'of' => 1, 'a' => 1, 'my' => 1, 'near' => 1, 'me' => 1];
+        return array_values(array_unique(array_filter($parts, static fn(string $w): bool => strlen($w) >= 2 && !isset($stop[$w]))));
     }
 
     /** Top-level categories only (with counts that include their subcategories). */

@@ -13,7 +13,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
  */
 final class Migrator
 {
-    private const VERSION = 7;
+    private const VERSION = 8;
 
     public static function run(PDO $pdo): void
     {
@@ -212,6 +212,19 @@ final class Migrator
             }
         }
 
+        // v8: the "easy for anyone" pass. Search keywords per category (so "plumber" finds Home Repairs)
+        // and a description of each work photo, read out by screen readers as its alt text.
+        if (!self::hasColumn($pdo, 'categories', 'keywords')) {
+            $pdo->exec($sqlite
+                ? 'ALTER TABLE categories ADD COLUMN keywords TEXT DEFAULT NULL'
+                : 'ALTER TABLE `categories` ADD COLUMN `keywords` VARCHAR(500) DEFAULT NULL');
+        }
+        if (!self::hasColumn($pdo, 'portfolio_items', 'alt_text')) {
+            $pdo->exec($sqlite
+                ? 'ALTER TABLE portfolio_items ADD COLUMN alt_text TEXT DEFAULT NULL'
+                : 'ALTER TABLE `portfolio_items` ADD COLUMN `alt_text` VARCHAR(255) DEFAULT NULL');
+        }
+
         // v4: support_messages (the contact form and "report this listing"). Like v3's tables it is
         // `CREATE TABLE IF NOT EXISTS` in the schema file, which is executed below, so there is no
         // separate step for it here.
@@ -234,6 +247,7 @@ final class Migrator
         require_once KOPII_ROOT . '/database/Seeder.php';
         Seeder::seedProductCategories($pdo);
         Seeder::seedExtraServiceCategories($pdo);
+        Seeder::seedCategoryKeywords($pdo);
         Seeder::seedPlansAndFees($pdo);
 
         // A developer's own demo database gets sample products and opportunities so the new pages are

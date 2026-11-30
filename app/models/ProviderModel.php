@@ -3,21 +3,30 @@ defined('KOPII_APP') or exit('Direct access denied.');
 
 class ProviderModel
 {
-    public static function search(array $filters = [], int $limit = 24, int $offset = 0): array
+    /**
+     * The WHERE clause shared by search() and countSearch(), so a list and its count never disagree.
+     *
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private static function searchWhere(array $filters): array
     {
-        $pdo = Database::connection();
-        $where = ["p.status = 'active'"];
+        $where  = ["p.status = 'active'"];
         $params = [];
 
-        if (!empty($filters['q'])) {
-            $q = '%' . strtolower(trim((string) $filters['q'])) . '%';
-            $where[] = '(LOWER(p.business_name) LIKE :q1 OR LOWER(p.headline) LIKE :q2 OR LOWER(p.specialties) LIKE :q3 OR LOWER(p.bio) LIKE :q4 OR LOWER(c.name) LIKE :q5 OR LOWER(p.city) LIKE :q6)';
-            $params[':q1'] = $q;
-            $params[':q2'] = $q;
-            $params[':q3'] = $q;
-            $params[':q4'] = $q;
-            $params[':q5'] = $q;
-            $params[':q6'] = $q;
+        $q = strtolower(trim((string) ($filters['q'] ?? '')));
+        if ($q !== '') {
+            $like = '%' . like_escape($q) . '%';
+            $ors  = [];
+            foreach (['p.business_name', 'p.headline', 'p.specialties', 'p.bio', 'c.name', 'p.city'] as $i => $col) {
+                $ors[] = "LOWER({$col}) LIKE :q{$i} ESCAPE '!'";
+                $params[":q{$i}"] = $like;
+            }
+            // Search keywords an administrator gives a category ("plumber" for Home Repairs): words people
+            // search for that may appear nowhere in the listings themselves. A subcategory inherits its parent's.
+            $ors[] = "LOWER(COALESCE(c.keywords, '')) LIKE :qk1 ESCAPE '!'";
+            $ors[] = "LOWER(COALESCE(cp.keywords, '')) LIKE :qk2 ESCAPE '!'";
+            $params[':qk1'] = $params[':qk2'] = $like;
+            $where[] = '(' . implode(' OR ', $ors) . ')';
         }
 
         if (!empty($filters['category'])) {
@@ -40,7 +49,9 @@ class ProviderModel
         }
 
         if (!empty($filters['max_price']) && (int) $filters['max_price'] > 0) {
-            $where[] = 'p.starting_price_ugx <= :max_price';
+            // "Under UGX 100k" means a price at or below it. A listing that shows no price ("Custom quote",
+            // stored as 0) is not under anything, so it is left out.
+            $where[] = 'p.starting_price_ugx > 0 AND p.starting_price_ugx <= :max_price';
             $params[':max_price'] = (int) $filters['max_price'];
         }
 
@@ -50,6 +61,12 @@ class ProviderModel
 
         if (!empty($filters['featured'])) {
             $where[] = self::featuredSql();
+        }
+
+        if (!empty($filters['open_now'])) {
+            // Opening hours are stored as JSON, so "open right now" is decided in PHP (filterOpenNow()).
+            // The database only drops the listings that gave no hours at all.
+            $where[] = "p.opening_hours IS NOT NULL AND p.opening_hours <> ''";
         }
 
         if (!empty($filters['ids']) && is_array($filters['ids'])) {
@@ -65,7 +82,13 @@ class ProviderModel
             }
         }
 
-        $whereSql = implode(' AND ', $where);
+        return [implode(' AND ', $where), $params];
+    }
+
+    public static function search(array $filters = [], int $limit = 24, int $offset = 0): array
+    {
+        $openNow = !empty($filters['open_now']);
+        [$whereSql, $params] = self::searchWhere($filters);
 
         $sort = (string) ($filters['sort'] ?? 'featured');
         $featuredFirst = 'CASE WHEN ' . self::featuredSql() . ' THEN 1 ELSE 0 END DESC';
@@ -76,6 +99,10 @@ class ProviderModel
             'newest'    => 'p.id DESC',
             default     => $featuredFirst . ', p.is_verified DESC, avg_rating DESC, portfolio_count DESC, p.id DESC',
         };
+
+        // With "open now" every candidate is fetched, checked against its hours, and only then paged.
+        $sqlLimit  = $openNow ? 2000 : max(1, $limit);
+        $sqlOffset = $openNow ? 0 : max(0, $offset);
 
         $sql = "
             SELECT
@@ -97,58 +124,45 @@ class ProviderModel
             WHERE {$whereSql}
             GROUP BY p.id, u.full_name, c.name, c.slug, c.icon, cp.slug
             ORDER BY {$orderBy}
-            LIMIT " . max(1, $limit) . " OFFSET " . max(0, $offset);
+            LIMIT {$sqlLimit} OFFSET {$sqlOffset}";
 
-        $stmt = $pdo->prepare($sql);
+        $stmt = Database::connection()->prepare($sql);
         $stmt->execute($params);
         $providers = $stmt->fetchAll();
+
+        if ($openNow) {
+            $providers = array_slice(self::filterOpenNow($providers), max(0, $offset), max(1, $limit));
+        }
 
         return self::attachPortfolioPreviews($providers);
     }
 
     public static function countSearch(array $filters = []): int
     {
-        $pdo = Database::connection();
-        $where = ["p.status = 'active'"];
-        $params = [];
+        [$whereSql, $params] = self::searchWhere($filters);
 
-        if (!empty($filters['q'])) {
-            $q = '%' . strtolower(trim((string) $filters['q'])) . '%';
-            $where[] = '(LOWER(p.business_name) LIKE :q1 OR LOWER(p.headline) LIKE :q2 OR LOWER(p.specialties) LIKE :q3 OR LOWER(p.bio) LIKE :q4 OR LOWER(c.name) LIKE :q5 OR LOWER(p.city) LIKE :q6)';
-            $params[':q1'] = $q;
-            $params[':q2'] = $q;
-            $params[':q3'] = $q;
-            $params[':q4'] = $q;
-            $params[':q5'] = $q;
-            $params[':q6'] = $q;
-        }
-        if (!empty($filters['category'])) {
-            // A top-level category also shows the listings in its subcategories.
-            [$catSql, $catParams] = CategoryModel::filterSql((string) $filters['category']);
-            $where[] = $catSql;
-            $params += $catParams;
-        }
-        if (!empty($filters['city'])) {
-            $where[] = 'LOWER(p.city) = LOWER(:city)';
-            $params[':city'] = trim((string) $filters['city']);
-        }
-        self::addAreaFilter($filters, $where, $params);
-        if (!empty($filters['type']) && in_array($filters['type'], ['freelancer', 'business'], true)) {
-            $where[] = 'p.provider_type = :ptype';
-            $params[':ptype'] = $filters['type'];
-        }
-        if (!empty($filters['max_price']) && (int) $filters['max_price'] > 0) {
-            $where[] = 'p.starting_price_ugx <= :max_price';
-            $params[':max_price'] = (int) $filters['max_price'];
-        }
-        if (!empty($filters['verified'])) {
-            $where[] = 'p.is_verified = 1';
+        if (!empty($filters['open_now'])) {
+            $stmt = Database::connection()->prepare(
+                'SELECT p.opening_hours FROM providers p INNER JOIN categories c ON c.id = p.category_id LEFT JOIN categories cp ON cp.id = c.parent_id WHERE ' . $whereSql
+            );
+            $stmt->execute($params);
+            return count(self::filterOpenNow($stmt->fetchAll()));
         }
 
-        $sql = 'SELECT COUNT(DISTINCT p.id) FROM providers p INNER JOIN categories c ON c.id = p.category_id WHERE ' . implode(' AND ', $where);
-        $stmt = $pdo->prepare($sql);
+        $stmt = Database::connection()->prepare(
+            'SELECT COUNT(DISTINCT p.id) FROM providers p INNER JOIN categories c ON c.id = p.category_id LEFT JOIN categories cp ON cp.id = c.parent_id WHERE ' . $whereSql
+        );
         $stmt->execute($params);
         return (int) $stmt->fetchColumn();
+    }
+
+    /** Keep the rows whose opening hours say the business is open at this moment (Kampala time). */
+    private static function filterOpenNow(array $rows): array
+    {
+        return array_values(array_filter(
+            $rows,
+            static fn(array $row): bool => open_now_label(opening_hours($row['opening_hours'] ?? null)) === 'Open now'
+        ));
     }
 
     /**
@@ -193,29 +207,21 @@ class ProviderModel
 
     public static function portfolioShowcaseFeed(array $filters = [], int $limit = 18): array
     {
-        $pdo = Database::connection();
-        $where = ["p.status = 'active'"];
-        $params = [];
+        // The same filters as the business list (town, verified, price, ...), so the two views of a
+        // search always agree. The words searched for may also match the photo's own title and notes.
+        $openNow = !empty($filters['open_now']);
+        [$whereSql, $params] = self::searchWhere(array_diff_key($filters, ['q' => 1, 'ids' => 1]));
 
-        if (!empty($filters['q'])) {
-            $q = '%' . strtolower(trim((string) $filters['q'])) . '%';
-            $where[] = '(LOWER(pi.title) LIKE :q1 OR LOWER(pi.project_tag) LIKE :q2 OR LOWER(pi.description) LIKE :q3 OR LOWER(p.business_name) LIKE :q4)';
-            $params[':q1'] = $q;
-            $params[':q2'] = $q;
-            $params[':q3'] = $q;
-            $params[':q4'] = $q;
+        $q = strtolower(trim((string) ($filters['q'] ?? '')));
+        if ($q !== '') {
+            $like = '%' . like_escape($q) . '%';
+            $ors  = [];
+            foreach (['pi.title', 'pi.project_tag', 'pi.description', 'p.business_name', 'c.name', "COALESCE(c.keywords, '')", "COALESCE(cp.keywords, '')"] as $i => $col) {
+                $ors[] = "LOWER({$col}) LIKE :wq{$i} ESCAPE '!'";
+                $params[":wq{$i}"] = $like;
+            }
+            $whereSql .= ' AND (' . implode(' OR ', $ors) . ')';
         }
-        if (!empty($filters['category'])) {
-            // A top-level category also shows the listings in its subcategories.
-            [$catSql, $catParams] = CategoryModel::filterSql((string) $filters['category']);
-            $where[] = $catSql;
-            $params += $catParams;
-        }
-        if (!empty($filters['city'])) {
-            $where[] = 'LOWER(p.city) = LOWER(:city)';
-            $params[':city'] = trim((string) $filters['city']);
-        }
-        self::addAreaFilter($filters, $where, $params);
 
         $sql = "
             SELECT
@@ -226,18 +232,21 @@ class ProviderModel
                 p.provider_type,
                 p.is_verified,
                 p.starting_price_ugx,
+                p.opening_hours,
                 c.name AS category_name,
                 c.slug AS category_slug
             FROM portfolio_items pi
             INNER JOIN providers p ON p.id = pi.provider_id
             INNER JOIN categories c ON c.id = p.category_id
-            WHERE " . implode(' AND ', $where) . "
+            LEFT JOIN categories cp ON cp.id = c.parent_id
+            WHERE {$whereSql}
             ORDER BY pi.is_featured DESC, pi.id DESC
-            LIMIT " . max(1, $limit);
+            LIMIT " . ($openNow ? 2000 : max(1, $limit));
 
-        $stmt = $pdo->prepare($sql);
+        $stmt = Database::connection()->prepare($sql);
         $stmt->execute($params);
-        return $stmt->fetchAll();
+        $rows = $stmt->fetchAll();
+        return $openNow ? array_slice(self::filterOpenNow($rows), 0, max(1, $limit)) : $rows;
     }
 
     public static function findBySlug(string $slug): ?array

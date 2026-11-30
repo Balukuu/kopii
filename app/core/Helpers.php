@@ -224,7 +224,9 @@ function send_security_headers(): void
         header($name . ': ' . implode('; ', $directives));
     }
 
-    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    // Geolocation is allowed for this site only: the "Near me" chip asks the browser (never silently)
+    // and uses the answer on the phone itself to pick the nearest town. Nothing else may ask.
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(self)');
 
     $maxAge = (int) app_config('hsts_max_age', 15552000);
     if ($maxAge > 0 && !app_is_local() && request_is_https()) {
@@ -245,6 +247,41 @@ function base_path(): string
     $dir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/');
     $base = ($dir === '' || $dir === '.') ? '' : $dir;
     return $base;
+}
+
+/**
+ * A filter page's query with some values changed: null or '' removes a key. Values that equal their
+ * default (sort=featured, max_price=0, ...) are dropped too, so shared links stay short.
+ *
+ * @param array<string, mixed> $current  the page's filters as they are now
+ * @param array<string, mixed> $changes  what this link changes
+ * @param array<string, mixed> $defaults values that mean "no filter"
+ */
+function query_with(array $current, array $changes = [], array $defaults = []): array
+{
+    $query = array_merge($current, $changes);
+    foreach ($query as $key => $value) {
+        if ($value === null || $value === '' || $value === 0 || $value === '0' || $value === false || is_array($value)
+            || (array_key_exists($key, $defaults) && (string) $defaults[$key] === (string) $value)) {
+            unset($query[$key]);
+        }
+    }
+    return $query;
+}
+
+/**
+ * True when the page was asked for by app.js to refresh search results in place. The layout is then
+ * left out: a phone on a slow connection downloads only the part of the page that changes.
+ */
+function is_partial_request(): bool
+{
+    return ($_SERVER['HTTP_X_KOPII_PARTIAL'] ?? '') === '1';
+}
+
+/** "1 business", "12 businesses": a count with the right form of its noun. */
+function count_noun(int $count, string $singular, string $plural): string
+{
+    return number_format($count) . ' ' . ($count === 1 ? $singular : $plural);
 }
 
 /**
@@ -613,10 +650,30 @@ function is_logged_in(): bool
 function require_auth(): array
 {
     if (!is_logged_in()) {
-        flash('warning', 'Please sign in to access your dashboard.');
+        // Remember where they were going (a page on this site, opened normally), so signing in takes
+        // them back there with what they had filled in, e.g. "Post what you need" from a search.
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            $_SESSION['_intended'] = request_path() . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : '');
+        }
+        flash('warning', 'Please log in first. It only takes a moment.');
         redirect_to('/login');
     }
     return $_SESSION['user'];
+}
+
+/**
+ * The page someone was sent away from to log in, once, and only if it is a path on this site
+ * (never another site, never the login page itself). Null when there is none.
+ */
+function pull_intended_url(): ?string
+{
+    $url = (string) ($_SESSION['_intended'] ?? '');
+    unset($_SESSION['_intended']);
+    if ($url === '' || !preg_match('#^/(?!/)[A-Za-z0-9/_\-.~%]*(\?[A-Za-z0-9_\-.~%&=+,]*)?$#', $url)
+        || preg_match('#^/(login|logout|register|forgot-password|reset-password)#', $url)) {
+        return null;
+    }
+    return $url;
 }
 
 /**

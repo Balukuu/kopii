@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS categories (
     slug TEXT NOT NULL UNIQUE,
     icon TEXT NOT NULL DEFAULT 'briefcase',
     description TEXT DEFAULT NULL,
+    keywords TEXT DEFAULT NULL,
     parent_id INTEGER DEFAULT NULL,
     sort_order INTEGER NOT NULL DEFAULT 0
 );
@@ -73,6 +74,7 @@ CREATE TABLE IF NOT EXISTS portfolio_items (
     project_tag TEXT DEFAULT NULL,
     description TEXT DEFAULT NULL,
     image_path TEXT NOT NULL,
+    alt_text TEXT DEFAULT NULL,
     client_location TEXT DEFAULT NULL,
     is_featured INTEGER NOT NULL DEFAULT 0,
     sort_order INTEGER NOT NULL DEFAULT 0,

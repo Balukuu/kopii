@@ -17,7 +17,12 @@ class View
 
         clear_old_input();
 
-        if ($layout === '') {
+        // Live search results (app.js) need only the page body. Browsers must not reuse one answer
+        // for the other, so the response says it differs by that header.
+        if (!headers_sent()) {
+            header('Vary: X-Kopii-Partial', false);
+        }
+        if ($layout === '' || is_partial_request()) {
             echo $content;
             return;
         }

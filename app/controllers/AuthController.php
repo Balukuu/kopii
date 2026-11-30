@@ -283,6 +283,11 @@ class AuthController
         start_user_session($user);
 
         flash('success', 'Welcome back, ' . $user['full_name'] . '!');
+        $intended = pull_intended_url();
+        if ($intended !== null) {
+            header('Location: ' . base_path() . $intended, true, 302);
+            exit;
+        }
         if (is_staff_role((string) $user['role'])) {
             redirect_to('/admin');
         }

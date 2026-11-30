@@ -10,81 +10,117 @@ defined('KOPII_APP') or exit('Direct access denied.');
  * @var int   $pages
  * @var int   $total
  */
-$activeFilters = array_filter($filters, static fn($v) => $v !== '');
+$current = query_with($filters);
+$activeFilters = $current;
+$link   = static fn(array $changes = []): string => route_url('/opportunities', query_with($current, $changes));
+$toggle = static fn(string $key, string $on): string => route_url('/opportunities', query_with($current, [$key => ($current[$key] ?? null) === $on ? null : $on]));
+
+$chips = [];
+foreach ($kinds as $key => $label) {
+    $chips[] = ['label' => $label, 'href' => $toggle('kind', $key), 'on' => $filters['kind'] === $key];
+}
+foreach ($topTowns as $town) {
+    $chips[] = ['label' => $town, 'href' => $toggle('city', $town), 'on' => strcasecmp($filters['city'], $town) === 0];
+}
+
+$categoryName = '';
+foreach ($categories as $cat) {
+    if ($cat['slug'] === $filters['category']) {
+        $categoryName = (string) $cat['name'];
+    }
+}
+$active = [];
+if ($filters['q'] !== '') {
+    $active[] = ['label' => '"' . $filters['q'] . '"', 'href' => $link(['q' => null])];
+}
+if ($filters['kind'] !== '') {
+    $active[] = ['label' => $kinds[$filters['kind']] ?? $filters['kind'], 'href' => $link(['kind' => null])];
+}
+if ($categoryName !== '') {
+    $active[] = ['label' => $categoryName, 'href' => $link(['category' => null])];
+}
+if ($filters['city'] !== '') {
+    $active[] = ['label' => $filters['city'], 'href' => $link(['city' => null])];
+}
+
+$moreCount = count(array_filter([$filters['kind'] !== '', $filters['category'] !== '']));
+$countText = count_noun((int) $total, 'open request', 'open requests')
+    . ($filters['city'] !== '' ? ' in ' . $filters['city'] : '')
+    . ($filters['q'] !== '' ? ' for "' . $filters['q'] . '"' : '');
+
+$sheetFields = static function () use ($kinds, $categories, $filters): void { ?>
+    <div class="field">
+        <label for="o-kind">Kind</label>
+        <select id="o-kind" name="kind">
+            <option value="">All kinds</option>
+            <?php foreach ($kinds as $key => $label): ?>
+                <option value="<?= e($key) ?>"<?= $filters['kind'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="field">
+        <label for="o-cat">Category</label>
+        <select id="o-cat" name="category">
+            <option value="">All categories</option>
+            <?php View::partial('category_options', ['categories' => $categories, 'valueKey' => 'slug', 'selected' => $filters['category']]); ?>
+        </select>
+    </div>
+<?php };
 ?>
 <nav class="breadcrumb-bar" aria-label="Breadcrumb">
     <div class="container">
         <ol class="breadcrumb-list">
             <li><a href="<?= e(route_url('/')) ?>">Kopii</a></li>
             <li aria-hidden="true">/</li>
-            <li aria-current="page">Opportunities</li>
+            <li><a href="<?= e(route_url('/explore')) ?>">Explore</a></li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page">Customer requests</li>
         </ol>
     </div>
 </nav>
 
 <section class="explore-bar">
     <div class="container">
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1rem; margin-block-end:1.35rem;">
-            <div>
-                <h1 style="margin:0 0 0.35rem; font-size:clamp(1.65rem, 3vw, 2.3rem); color:var(--slate-950); letter-spacing:-0.025em;">Opportunities in Uganda</h1>
-                <p class="text-muted m-0">Projects, jobs, tenders and supply requests from clients and businesses. Send a proposal with your price and timeline.</p>
+        <div class="explore-head">
+            <div class="explore-head-text">
+                <h1 class="page-title">What customers need</h1>
+                <p class="text-muted m-0 explore-intro">Jobs, projects, tenders and supply requests from customers and businesses. Send an offer with your price and timeline.</p>
             </div>
-            <a href="<?= e(route_url('/opportunities/new')) ?>" class="btn btn-primary btn-sm"><?= svg_icon('plus', 16) ?> Post an opportunity</a>
+            <a href="<?= e(route_url('/opportunities/new')) ?>" class="btn btn-primary explore-post"><?= svg_icon('plus', 16) ?> Post a request</a>
         </div>
 
-        <search aria-label="Filter opportunities">
-            <form action="<?= e(route_url('/opportunities')) ?>" method="GET">
-                <div class="filter-grid">
-                    <div class="field">
-                        <label for="o-q">Search</label>
-                        <input type="search" id="o-q" name="q" value="<?= e($filters['q']) ?>" placeholder="e.g. photographer, logo, fabric" spellcheck="false" enterkeyhint="search">
-                    </div>
-                    <div class="field">
-                        <label for="o-kind">Kind</label>
-                        <select id="o-kind" name="kind">
-                            <option value="">All kinds</option>
-                            <?php foreach ($kinds as $key => $label): ?>
-                                <option value="<?= e($key) ?>"<?= $filters['kind'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label for="o-cat">Category</label>
-                        <select id="o-cat" name="category">
-                            <option value="">All categories</option>
-                            <?php View::partial('category_options', ['categories' => $categories, 'valueKey' => 'slug', 'selected' => $filters['category']]); ?>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label for="o-city">Where</label>
-                        <select id="o-city" name="city">
-                            <option value="">Anywhere</option>
-                            <?php foreach ($cities as $c): ?>
-                                <option value="<?= e($c) ?>"<?= strcasecmp($filters['city'], $c) === 0 ? ' selected' : '' ?>><?= e($c) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
-                <div style="display:flex; justify-content:flex-end; gap:0.6rem; margin-block-start:1rem;">
-                    <a href="<?= e(route_url('/opportunities')) ?>" class="btn btn-ghost btn-sm">Reset</a>
-                    <button type="submit" class="btn btn-primary btn-sm"><?= svg_icon('search', 16) ?> Apply</button>
-                </div>
-            </form>
-        </search>
+        <?php View::partial('filter_bar', [
+            'action'     => '/opportunities',
+            'label'      => 'Search requests',
+            'hidden'     => [],
+            'search'     => ['q', 'o-q', 'Search requests', $filters['q'], 'e.g. photographer, logo, fabric'],
+            'location'   => ['city', 'o-city', 'Where', $filters['city'], 'Anywhere in Uganda', 'options' => $cities],
+            'moreFields' => $sheetFields,
+            'moreCount'  => $moreCount,
+            'chips'      => $chips,
+            'nearMe'     => ['towns' => $townCoords],
+            'active'     => $active,
+            'clearHref'  => route_url('/opportunities'),
+            'countText'  => $countText,
+            'openHref'   => route_url('/opportunities', $current + ['filters' => 'open']),
+            'closeHref'  => route_url('/opportunities', $current),
+            'sheetOpen'  => ($_GET['filters'] ?? '') === 'open',
+            'defaults'   => [],
+        ]); ?>
     </div>
 </section>
 
-<section class="section-pad-sm">
-    <div class="container">
+<section class="section-pad-sm results-section">
+    <div class="container" data-live="results" id="results" tabindex="-1">
         <?php if (empty($opportunities)): ?>
-            <div class="content-panel" style="text-align:center; padding:3rem 1.5rem;">
-                <h2><?= empty($activeFilters) ? 'Nothing is open right now' : 'No open opportunities match that search' ?></h2>
-                <p class="text-muted">Need something done? Post it and let providers come to you.</p>
-                <div style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap; margin-block-start:1rem;">
+            <div class="content-panel empty-state">
+                <h2><?= empty($activeFilters) ? 'Nothing is open right now' : 'No open requests match that search' ?></h2>
+                <p class="text-muted">Need something done? Post it, and businesses will contact you with prices.</p>
+                <div class="empty-actions">
+                    <a href="<?= e(route_url('/opportunities/new', query_with(['title' => $filters['q'], 'city' => $filters['city']]))) ?>" class="btn btn-primary btn-lg"><?= svg_icon('plus', 20) ?> Post what you need</a>
                     <?php if (!empty($activeFilters)): ?>
-                        <a href="<?= e(route_url('/opportunities')) ?>" class="btn btn-outline">Clear filters</a>
+                        <a href="<?= e(route_url('/opportunities')) ?>" class="btn btn-outline" data-live-link>Clear filters</a>
                     <?php endif; ?>
-                    <a href="<?= e(route_url('/opportunities/new')) ?>" class="btn btn-primary">Post an opportunity</a>
                 </div>
             </div>
         <?php else: ?>

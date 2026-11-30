@@ -333,8 +333,12 @@ class MarketplaceController
             'type'      => trim((string) ($_GET['type'] ?? '')),
             'max_price' => (int) ($_GET['max_price'] ?? 0),
             'verified'  => !empty($_GET['verified']) ? 1 : 0,
+            'open_now'  => !empty($_GET['open_now']) ? 1 : 0,
             'sort'      => trim((string) ($_GET['sort'] ?? 'featured')),
         ];
+        if (!in_array($filters['sort'], ['featured', 'rating', 'price_asc', 'work', 'newest'], true)) {
+            $filters['sort'] = 'featured';
+        }
         if (!empty($shortlistIds)) {
             $filters['ids'] = $shortlistIds;
         }
@@ -344,15 +348,25 @@ class MarketplaceController
         $totalProviders = count($shortlistIds) > 0 ? count($providers) : ProviderModel::countSearch($filters);
         $workItems = ProviderModel::portfolioShowcaseFeed($filters, 30);
 
-        $heading = 'Explore businesses and services across Uganda';
+        // Nothing found: suggest the nearest categories and a spelling fix (only worth working out then).
+        $nothing = $tab === 'work' ? empty($workItems) : empty($providers);
+        $suggestions = $nothing && $filters['q'] !== '' ? CategoryModel::suggestFor($filters['q']) : [];
+        if ($nothing && $filters['q'] === '') {
+            $suggestions = ['didYouMean' => null, 'categories' => CategoryModel::popular(3)];
+        }
+
+        $heading = 'Find a business in Uganda';
         if (!empty($shortlistIds)) {
-            $heading = 'Comparing your shortlist (' . count($providers) . ')';
+            $heading = 'Comparing your saved businesses (' . count($providers) . ')';
         } elseif ($activeCategory) {
             $heading = $activeCategory['name'] . ($filters['city'] !== '' ? ' in ' . $filters['city'] : ' in Uganda');
         } elseif ($filters['area'] !== '') {
             $heading = 'Businesses near ' . $filters['area'] . ($filters['city'] !== '' ? ', ' . $filters['city'] : '');
         } elseif ($filters['city'] !== '') {
-            $heading = 'Businesses and services in ' . $filters['city'];
+            $heading = 'Businesses in ' . $filters['city'];
+        }
+        if ($tab === 'work' && empty($shortlistIds)) {
+            $heading = 'Photos of real work' . ($activeCategory ? ': ' . $activeCategory['name'] : '');
         }
 
         // A category's subcategories (shown as links on its page) and, for a subcategory, its parent.
@@ -392,7 +406,12 @@ class MarketplaceController
             'subcategories'  => $subcategories,
             'tab'            => $tab,
             'filters'        => $filters,
+            'categoryPage'   => $forcedCategory !== null,
+            'shortlistIds'   => $shortlistIds,
             'shortlistMode'  => !empty($shortlistIds),
+            'suggestions'    => $suggestions,
+            'topTowns'       => $uganda['top_towns'],
+            'townCoords'     => $uganda['town_coords'],
             'cities'         => $uganda['cities'],
             'areaSuggestions' => $uganda['kampala_areas'],
             'categories'     => $categories,

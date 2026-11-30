@@ -39,6 +39,8 @@ class OpportunityController
             'kinds'           => $uganda['opportunity_kinds'],
             'categories'      => CategoryModel::allWithCounts(),
             'cities'          => $uganda['cities'],
+            'topTowns'        => $uganda['top_towns'],
+            'townCoords'      => $uganda['town_coords'],
             'opportunities'   => OpportunityModel::search($filters, self::PER_PAGE, ($page - 1) * self::PER_PAGE),
             'page'            => $page,
             'pages'           => $pages,
@@ -94,8 +96,21 @@ class OpportunityController
         $account = UserModel::findById((int) $user['id']);
         $uganda  = require KOPII_ROOT . '/app/config/uganda.php';
 
+        // "Post what you need" from a search that found nothing carries what was searched for.
+        $prefillCategory = trim((string) ($_GET['category'] ?? ''));
+        $prefillCat      = $prefillCategory !== '' ? CategoryModel::findBySlug($prefillCategory) : null;
+        $prefillCity     = trim((string) ($_GET['city'] ?? ''));
+        $searched = trim((string) ($_GET['title'] ?? ''));
+        $prefill = [
+            // A search word ("plumber") becomes a title people understand: "Looking for plumber in Gulu".
+            'title'       => $searched === '' ? '' : text_excerpt('Looking for ' . $searched . ($prefillCity !== '' && in_array($prefillCity, $uganda['cities'], true) ? ' in ' . $prefillCity : ''), 160),
+            'city'        => in_array($prefillCity, $uganda['cities'], true) ? $prefillCity : '',
+            'category_id' => $prefillCat !== null ? (string) $prefillCat['id'] : '',
+        ];
+
         View::render('pages/opportunity_new', [
-            'pageTitle'       => 'Post an opportunity — Kopii',
+            'prefill'         => $prefill,
+            'pageTitle'       => 'Post what you need — Kopii',
             'currentRoute'    => '/opportunities',
             'emailConfirmed'  => !empty($account['email_verified_at']),
             'userEmail'       => (string) $user['email'],

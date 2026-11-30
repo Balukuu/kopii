@@ -41,6 +41,36 @@ class Seeder
         ]);
     }
 
+    /**
+     * Words people search for that do not appear in a category's name: everyday Ugandan English,
+     * common misspellings and trade names. Admins edit them in Admin > Categories.
+     */
+    public const CATEGORY_KEYWORDS = [
+        'photography-video'         => 'photographer, photos, pictures, camera, videographer, video, wedding photos, drone, studio, shoot',
+        'graphic-web-design'        => 'logo, designer, branding, website, web, flyer, poster, printing, graphics, label',
+        'fashion-tailoring'         => 'tailor, seamstress, dressmaker, gomesi, kanzu, suit, kitenge, clothes, fashion designer',
+        'events-catering'           => 'caterer, catering, food, cake, baker, decor, decorator, tents, chairs, wedding planner, introduction, kwanjula',
+        'beauty-makeup'             => 'salon, saloon, makeup, hair, braids, barber, nails, beauty, spa, bridal makeup',
+        'software-it'               => 'developer, programmer, app, software, computer repair, it support, network, laptop',
+        'music-entertainment'       => 'mc, emcee, dj, band, music, sound, sound system, entertainment, singer, pa system',
+        'interior-decor'            => 'interior, curtains, furniture, decor, carpenter furniture, sofa, design',
+        'construction-architecture' => 'builder, construction, architect, engineer, contractor, mason, building, plans, surveyor',
+        'transport-logistics'       => 'transport, delivery, boda, boda boda, truck, lorry, moving, movers, car hire, taxi, courier',
+        'home-repairs'              => 'plumber, plumbing, fundi, carpenter, painter, welder, roofer, repairs, maintenance, tiles, leaking',
+        'solar-electrical'          => 'electrician, solar, wiring, electrical, cctv, inverter, battery, power, lights',
+        'cleaning-home-services'    => 'cleaner, cleaning, laundry, fumigation, gardener, compound, housemaid, maid, pest control',
+        'agricultural-services'     => 'farm, farming, vet, veterinary, agronomist, irrigation, poultry, piggery, animal doctor, crops',
+    ];
+
+    /** Give each known category its default search keywords, where an administrator has not set any. */
+    public static function seedCategoryKeywords(PDO $pdo): void
+    {
+        $stmt = $pdo->prepare("UPDATE categories SET keywords = :kw WHERE slug = :slug AND (keywords IS NULL OR keywords = '')");
+        foreach (self::CATEGORY_KEYWORDS as $slug => $keywords) {
+            $stmt->execute([':kw' => $keywords, ':slug' => $slug]);
+        }
+    }
+
     public static function run(PDO $pdo, bool $includeDemoListings = true, array $adminOverride = [], ?string $demoPassword = null): void
     {
         $stmt = $pdo->query('SELECT COUNT(*) FROM categories');
