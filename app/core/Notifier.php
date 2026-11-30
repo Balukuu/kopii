@@ -15,6 +15,12 @@ final class Notifier
      */
     public static function newLead(int $providerId, array $lead): void
     {
+        // In the app and by SMS too (this method sends the email).
+        $owner = Notify::ownerOf($providerId);
+        if ($owner !== null) {
+            $what = trim((string) ($lead['product_name'] ?? '')) !== '' ? 'about "' . $lead['product_name'] . '"' : '';
+            Notify::user($owner, 'request.new', 'New customer request from ' . self::limit((string) ($lead['client_name'] ?? ''), 60) . ($what !== '' ? ' ' . $what : ''), self::limit((string) ($lead['project_details'] ?? ''), 300), '/dashboard?tab=inquiries', false);
+        }
         try {
             $target = ProviderModel::notificationTarget($providerId);
             if (!$target) {
@@ -241,6 +247,10 @@ final class Notifier
 
     public static function listingApproved(array $provider): void
     {
+        $owner = isset($provider['id']) ? Notify::ownerOf((int) $provider['id']) : null;
+        if ($owner !== null) {
+            Notify::user($owner, 'listing.approved', $provider['business_name'] . ' is live on Kopii', 'Customers can now find you in search and contact you.', '/provider/' . $provider['slug'], false);
+        }
         try {
             $body = implode("\n", [
                 'Hi ' . self::firstName((string) ($provider['owner_name'] ?? '')) . ',',
@@ -261,6 +271,10 @@ final class Notifier
 
     public static function listingRejected(array $provider, string $notes): void
     {
+        $owner = isset($provider['id']) ? Notify::ownerOf((int) $provider['id']) : null;
+        if ($owner !== null) {
+            Notify::user($owner, 'listing.rejected', 'Your listing needs a few changes before it goes live', self::limit($notes, 400), '/dashboard', false);
+        }
         try {
             $body = implode("\n", [
                 'Hi ' . self::firstName((string) ($provider['owner_name'] ?? '')) . ',',
@@ -410,6 +424,9 @@ final class Notifier
      */
     public static function newProposal(array $opportunity, array $provider, array $response, string $replyTo = ''): void
     {
+        if (!empty($opportunity['user_id'])) {
+            Notify::user((int) $opportunity['user_id'], 'proposal.new', $provider['business_name'] . ' sent an offer for "' . self::limit((string) $opportunity['title'], 80) . '"', !empty($response['quote_ugx']) ? 'Their price: ' . format_ugx((int) $response['quote_ugx']) : '', '/dashboard/opportunities/' . (int) $opportunity['id'], false);
+        }
         try {
             $lines = [
                 'Hi ' . self::firstName((string) ($opportunity['poster_name'] ?? '')) . ',',

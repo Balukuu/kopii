@@ -172,6 +172,7 @@ $router->get('/hire', [MarketplaceController::class, 'hireWizard']);
 $router->post('/hire/brief', [MarketplaceController::class, 'submitHireBrief']);
 $router->get('/explore', [MarketplaceController::class, 'explore']);
 $router->get('/categories', [MarketplaceController::class, 'categories']);
+$router->get('/request-sent', [MarketplaceController::class, 'requestSent']);
 $router->get('/category/{slug}', [MarketplaceController::class, 'category']);
 $router->get('/search', [MarketplaceController::class, 'search']);
 $router->get('/about', [MarketplaceController::class, 'about']);

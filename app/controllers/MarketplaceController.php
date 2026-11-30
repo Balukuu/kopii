@@ -259,14 +259,80 @@ class MarketplaceController
         Notifier::leadConfirmation(['client_name' => $clean['name'], 'client_email' => $clean['email'], 'project_details' => $fullDetails], array_values(array_filter($sentTo)));
 
         clear_old_input();
-        flash(
-            'success',
-            'Your request was sent to ' . $sentCount . ' ' . ($sentCount === 1 ? 'business' : 'businesses') . '. Expect a reply by phone, WhatsApp or email'
-            . ($clean['email'] !== '' ? '. We have emailed you a copy.' : '.')
-        );
-        redirect_to('/explore', [
-            'category' => trim((string) ($_POST['category'] ?? '')),
-            'city'     => trim((string) ($_POST['city'] ?? '')),
+        $firstRow = ProviderModel::search(['ids' => [$providerIds[0]]], 1)[0] ?? [];
+        self::confirmSent([
+            'kind'           => 'brief',
+            'names'          => array_values(array_filter($sentTo)),
+            'first'          => $firstRow,
+            'customer_phone' => $clean['phone'],
+            'customer_email' => $clean['email'],
+        ]);
+    }
+
+    /**
+     * After a quote request, product message or multi-business request: remember what was sent (in the
+     * session only, so nobody can open someone else's confirmation), text the customer a copy, and show
+     * the confirmation screen.
+     *
+     * @param array $info kind (quote|product|brief), names (businesses it went to), first (the first
+     *                    business's row: slug, whatsapp, response_time, category_slug, city),
+     *                    product (name or ''), customer_phone, customer_email
+     */
+    public static function confirmSent(array $info): never
+    {
+        $first = $info['first'] ?? [];
+        $_SESSION['request_sent'] = [
+            'kind'          => (string) ($info['kind'] ?? 'quote'),
+            'names'         => array_values(array_filter(array_map('strval', $info['names'] ?? []))),
+            'slug'          => (string) ($first['slug'] ?? ''),
+            'whatsapp'      => (string) ($first['whatsapp'] ?? ''),
+            'response_time' => (string) ($first['response_time'] ?? ''),
+            'category_slug' => (string) ($first['category_slug'] ?? ''),
+            'city'          => (string) ($first['city'] ?? ''),
+            'product'       => (string) ($info['product'] ?? ''),
+            'emailed'       => ($info['customer_email'] ?? '') !== '',
+            'texted'        => false,
+        ];
+
+        // A copy by SMS, at most 3 a day to any one number (the number is typed by the visitor, so this
+        // must not become a way to send texts to strangers).
+        $to = normalize_ug_mobile((string) ($info['customer_phone'] ?? ''));
+        if ($to !== null && Sms::available() && !RateLimiter::tooMany('sms_copy', $to, 3, 86400)) {
+            RateLimiter::hit('sms_copy', $to);
+            $names = text_excerpt(implode(', ', $_SESSION['request_sent']['names']), 70);
+            $reply = $_SESSION['request_sent']['response_time'] !== '' ? ' They usually reply ' . lcfirst($_SESSION['request_sent']['response_time']) . '.' : '';
+            $_SESSION['request_sent']['texted'] = Sms::send($to, 'Kopii: your request was sent to ' . $names . '.' . $reply
+                . ' Kopii does not take payments: agree the price in writing and do not pay everything upfront.');
+        }
+        redirect_to('/request-sent');
+    }
+
+    /** GET /request-sent: the confirmation screen. */
+    public function requestSent(): void
+    {
+        $sent = $_SESSION['request_sent'] ?? null;
+        if (!is_array($sent) || empty($sent['names'])) {
+            redirect_to('/');
+        }
+        $similar = [];
+        if ($sent['category_slug'] !== '') {
+            $similar = array_values(array_filter(
+                ProviderModel::search(['category' => $sent['category_slug'], 'city' => $sent['city']], 4),
+                static fn(array $p): bool => (string) $p['slug'] !== $sent['slug']
+            ));
+            if (count($similar) < 2) {
+                $similar = array_values(array_filter(
+                    ProviderModel::search(['category' => $sent['category_slug']], 4),
+                    static fn(array $p): bool => (string) $p['slug'] !== $sent['slug']
+                ));
+            }
+        }
+        View::render('pages/request_sent', [
+            'pageTitle'    => 'Request sent — Kopii',
+            'noindex'      => true,
+            'currentRoute' => '/request-sent',
+            'sent'         => $sent,
+            'similar'      => array_slice($similar, 0, 3),
         ]);
     }
 
@@ -562,9 +628,13 @@ class MarketplaceController
         Notifier::newLead($providerId, $lead);
         Notifier::leadConfirmation($lead, [(string) $provider['business_name']]);
 
-        flash('success', 'Your request was sent to ' . $provider['business_name'] . '. They will reply to you directly'
-            . ($clean['email'] !== '' ? ', and we have emailed you a copy' : '') . '. You can also tap "Chat on WhatsApp" for a quicker answer.');
-        redirect_to('/provider/' . $slug, ['inquired' => '1']);
+        self::confirmSent([
+            'kind'           => 'quote',
+            'names'          => [(string) $provider['business_name']],
+            'first'          => $provider,
+            'customer_phone' => $clean['phone'],
+            'customer_email' => $clean['email'],
+        ]);
     }
 
     public function submitReview(array $params): void

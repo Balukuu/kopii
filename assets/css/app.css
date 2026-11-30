@@ -7284,3 +7284,31 @@ picture {
   display: grid;
   gap: var(--space-2);
 }
+
+/* --- Request sent (E5) */
+.sent-wrap {
+  max-inline-size: 44rem;
+}
+.sent-card {
+  text-align: center;
+}
+.sent-card .page-title {
+  margin-block-end: var(--space-2);
+}
+.sent-lead {
+  font-size: var(--text-lg);
+}
+.sent-names {
+  color: var(--ink-2);
+}
+.sent-actions {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+}
+.sent-card .safety-line {
+  text-align: start;
+}
+.sent-similar h2 {
+  font-size: var(--text-xl);
+}

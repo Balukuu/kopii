@@ -196,9 +196,14 @@ class ShopController
         Notifier::leadConfirmation($lead, [(string) $product['business_name']]);
 
         clear_old_input();
-        flash('success', 'Your message about "' . $product['name'] . '" was sent to ' . $product['business_name'] . '. They will reply by phone, WhatsApp or email'
-            . ($clean['email'] !== '' ? '. We have emailed you a copy.' : '.'));
-        redirect_to('/product/' . $slug, ['sent' => '1']);
+        MarketplaceController::confirmSent([
+            'kind'           => 'product',
+            'names'          => [(string) $product['business_name']],
+            'first'          => ['slug' => $product['provider_slug'], 'whatsapp' => $product['provider_whatsapp'], 'response_time' => $product['response_time'] ?? '', 'category_slug' => '', 'city' => $product['city'] ?? ''],
+            'product'        => (string) $product['name'],
+            'customer_phone' => $clean['phone'],
+            'customer_email' => $clean['email'],
+        ]);
     }
 
     /** A free-text query value, trimmed and capped so a huge value cannot reach a query. */
