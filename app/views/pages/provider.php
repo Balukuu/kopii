@@ -55,14 +55,9 @@ if (!empty($hours) || $address !== '') {
 
 <div class="profile-banner">
     <?php if (!empty($provider['cover_path'])): ?>
-        <img
-            class="profile-cover-media"
-            src="<?= e(asset_url($provider['cover_path'])) ?>"
-            alt="<?= e($provider['business_name']) ?> cover banner"
-            width="1280"
-            height="420"
-            fetchpriority="high"
-        >
+        <?php /* Decorative banner (dimmed behind the header card), so it has no alt text. */ ?>
+        <?php /* It is shown dimmed and short, so a copy half the screen wide looks the same and loads twice as fast. */ ?>
+        <?= picture($provider['cover_path'], '', '(min-width: 48rem) 50vw, 25vw', 1280, 420, ['class' => 'profile-cover-media', 'eager' => true, 'useThumb' => false]) ?>
     <?php else: ?>
         <div style="block-size: 9rem;"></div>
     <?php endif; ?>

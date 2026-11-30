@@ -61,8 +61,8 @@ $returnPath = request_path() . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . 
     <meta name="twitter:description" content="<?= e($seoDescription) ?>">
     <meta name="twitter:image" content="<?= e($seoImage) ?>">
     <link rel="icon" href="<?= e(asset_url('assets/images/favicon.png')) ?>" type="image/png">
-    <?php /* The page font is self-hosted (assets/fonts). Preloading the Latin file starts it with the CSS. */ ?>
-    <link rel="preload" href="<?= e(asset_url('assets/fonts/dm-sans-latin.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+    <?php /* The font (assets/fonts) is not preloaded: on a slow connection it would compete with the CSS, and
+             text already shows at once in a fallback font sized to match (see app.css), so nothing moves. */ ?>
     <link rel="stylesheet" href="<?= e(versioned_asset_url(css_asset_path())) ?>">
 <?php if ($gscToken !== '' && preg_match('/^[A-Za-z0-9_-]{10,100}$/', $gscToken)): ?>
     <meta name="google-site-verification" content="<?= e($gscToken) ?>">

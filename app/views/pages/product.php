@@ -91,7 +91,7 @@ $descLines = (string) ($product['description'] ?? '');
                     <div class="product-gallery" data-gallery>
                         <div class="product-gallery-main">
                             <?php if (!empty($images)): ?>
-                                <img data-gallery-main src="<?= e(asset_url($images[0]['image_path'])) ?>" alt="<?= e($product['name']) ?>" width="1200" height="900">
+                                <?= picture($images[0]['image_path'], (string) $product['name'], '(min-width: 62rem) 40rem, 100vw', 1200, 900, ['eager' => true, 'useThumb' => false, 'attrs' => 'data-gallery-main']) ?>
                             <?php else: ?>
                                 <div class="product-media-empty">
                                     <?= svg_icon((string) $product['category_icon'], 24) ?>
@@ -102,7 +102,8 @@ $descLines = (string) ($product['description'] ?? '');
                         <?php if (count($images) > 1): ?>
                             <div class="product-gallery-thumbs" role="group" aria-label="Product photos">
                                 <?php foreach ($images as $i => $img): ?>
-                                    <button type="button" data-gallery-thumb data-src="<?= e(asset_url($img['image_path'])) ?>"<?= $i === 0 ? ' aria-current="true"' : '' ?> aria-label="Show photo <?= $i + 1 ?> of <?= count($images) ?>">
+                                    <?php $gv = image_variants($img['image_path']); $gset = static fn(array $u): string => implode(', ', array_map(static fn(int $w, string $x): string => $x . ' ' . $w . 'w', array_keys($u), $u)); ?>
+                                    <button type="button" data-gallery-thumb data-src="<?= e($gv['jpg'][640] ?? asset_url($img['image_path'])) ?>" data-srcset="<?= e($gset($gv['jpg'])) ?>" data-webp="<?= e($gset($gv['webp'])) ?>"<?= $i === 0 ? ' aria-current="true"' : '' ?> aria-label="Show photo <?= $i + 1 ?> of <?= count($images) ?>">
                                         <img src="<?= e(thumb_url($img['image_path'])) ?>" alt="" width="160" height="160" loading="lazy">
                                     </button>
                                 <?php endforeach; ?>

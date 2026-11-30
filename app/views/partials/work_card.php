@@ -20,7 +20,7 @@ $creatorLabel = !empty($w['business_name']) ? ('By ' . $w['business_name'] . ' (
         data-lightbox-creator-url="<?= e($creatorUrl) ?>"
         aria-label="Open photo: <?= e($w['title']) ?>"
     >
-        <img src="<?= e($thumbUrl) ?>" alt="<?= e(work_alt($w)) ?>" width="640" height="480" loading="lazy">
+        <?= picture($w['image_path'], work_alt($w), '(min-width: 64rem) 20rem, (min-width: 48rem) 45vw, 90vw', 640, 480) ?>
         <?php if (!empty($w['project_tag'])): ?>
             <span class="work-tag-pill"><?= e($w['project_tag']) ?></span>
         <?php endif; ?>

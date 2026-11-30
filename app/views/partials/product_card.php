@@ -8,7 +8,7 @@ $eager = !empty($eager);
 <article class="product-card">
     <div class="product-media">
         <?php if (!empty($p['cover_path'])): ?>
-            <img src="<?= e(thumb_url($p['cover_path'])) ?>" alt="" width="640" height="480" <?= $eager ? 'fetchpriority="high"' : 'loading="lazy"' ?>>
+            <?= picture($p['cover_path'], '', '(min-width: 64rem) 16rem, (min-width: 48rem) 30vw, 72vw', 640, 480, ['eager' => $eager]) ?>
         <?php else: ?>
             <?php /* No photo yet: the category's picture and the product's name, never an empty grey box. */ ?>
             <div class="product-media-empty is-illustrated" aria-hidden="true">

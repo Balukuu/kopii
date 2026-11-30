@@ -20,3 +20,9 @@ Thumbs.db
 
 # Deploy packages built for the server
 /dist/
+
+# Built by bin/build-assets.php on each deploy (responsive photo copies, minified CSS/JS).
+# Not committed: a checked-out minified file could look newer than its source and hide CSS changes.
+/uploads/seed/v/
+/assets/css/app.min.css
+/assets/js/app.min.js

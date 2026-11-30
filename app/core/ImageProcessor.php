@@ -16,6 +16,89 @@ final class ImageProcessor
     /** Decoded pixel ceiling, so a single upload cannot exhaust shared-hosting memory. */
     private const MAX_PIXELS = 40000000;
 
+    /** Widths of the responsive copies (srcset). A copy is never wider than the photo itself. */
+    public const VARIANT_WIDTHS = [320, 640, 1024, 1600];
+
+    /**
+     * Responsive copies of a stored photo for srcset: WebP at each width, plus JPEG at each width as the
+     * fallback for browsers without WebP (PNG sources keep the original as their fallback, so
+     * transparency survives). Written to a "v" folder beside the photo:
+     *   uploads/portfolios/abc.jpg -> uploads/portfolios/v/abc-320.webp, abc-320.jpg, abc-640.webp ...
+     * Existing copies are kept, so this is safe to run again. Returns how many files were written.
+     */
+    public static function variants(string $sourceFile): int
+    {
+        if (!self::available() || !function_exists('imagewebp') || !is_file($sourceFile)) {
+            return 0;
+        }
+        $info = @getimagesize($sourceFile);
+        if ($info === false) {
+            return 0;
+        }
+        [$width, $height] = $info;
+        $mime = (string) $info['mime'];
+        if (!self::supports($mime)) {
+            return 0;
+        }
+
+        $dir  = dirname($sourceFile) . '/v';
+        $name = pathinfo($sourceFile, PATHINFO_FILENAME);
+        $want = array_values(array_filter(self::VARIANT_WIDTHS, static fn(int $w): bool => $w < $width));
+        $want[] = min($width, 1600); // the largest copy is the photo's own width (capped)
+        $want = array_values(array_unique($want));
+        sort($want);
+
+        $todo = [];
+        foreach ($want as $w) {
+            if (!is_file("{$dir}/{$name}-{$w}.webp") || ($mime !== 'image/png' && !is_file("{$dir}/{$name}-{$w}.jpg"))) {
+                $todo[] = $w;
+            }
+        }
+        if ($todo === []) {
+            return 0;
+        }
+
+        self::assertMemory($width, $height);
+        $src = match ($mime) {
+            'image/jpeg' => @imagecreatefromjpeg($sourceFile),
+            'image/png'  => @imagecreatefrompng($sourceFile),
+            'image/webp' => @imagecreatefromwebp($sourceFile),
+            default      => false,
+        };
+        if (!$src instanceof GdImage) {
+            return 0;
+        }
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+
+        $written = 0;
+        foreach ($todo as $w) {
+            $h   = max(1, (int) round($height * $w / $width));
+            $dst = imagecreatetruecolor($w, $h);
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+            imagecopyresampled($dst, $src, 0, 0, 0, 0, $w, $h, $width, $height);
+            if (@imagewebp($dst, "{$dir}/{$name}-{$w}.webp", 78)) {
+                $written++;
+            }
+            if ($mime !== 'image/png') {
+                // JPEG has no transparency: paint it on white first (only matters for odd WebP uploads).
+                $flat = imagecreatetruecolor($w, $h);
+                imagefill($flat, 0, 0, (int) imagecolorallocate($flat, 255, 255, 255));
+                imagecopy($flat, $dst, 0, 0, 0, 0, $w, $h);
+                imageinterlace($flat, true);
+                if (@imagejpeg($flat, "{$dir}/{$name}-{$w}.jpg", 80)) {
+                    $written++;
+                }
+                imagedestroy($flat);
+            }
+            imagedestroy($dst);
+        }
+        imagedestroy($src);
+        return $written;
+    }
+
     public static function available(): bool
     {
         return extension_loaded('gd') && function_exists('imagecreatetruecolor');

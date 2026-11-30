@@ -56,11 +56,24 @@ Options -Indexes
     ExpiresByType image/jpeg "access plus 30 days"
     ExpiresByType image/png "access plus 30 days"
     ExpiresByType image/webp "access plus 30 days"
+    ExpiresByType image/avif "access plus 30 days"
     ExpiresByType image/svg+xml "access plus 30 days"
-    ExpiresByType text/css "access plus 7 days"
-    ExpiresByType application/javascript "access plus 7 days"
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
     # Font files never change in place (a new version gets a new file name), so keep them a year.
     ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+# Long caching. CSS and JavaScript addresses carry ?v=<time of the last change> (versioned_asset_url), and
+# uploaded photos and their responsive copies get a new random name, so all of these can be kept for a
+# year without anyone seeing an old version. "immutable" stops phones re-checking them on every visit.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|woff2)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+    <FilesMatch "\.(jpe?g|png|webp|svg)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
 </IfModule>
 
 # Some servers don't know the .woff2 type yet; without it browsers may refuse the font.

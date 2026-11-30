@@ -6988,3 +6988,46 @@ button.segmented-option {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Responsive photos: <picture> adds no box of its own, so grids and cards place the <img> as before. */
+picture {
+  display: contents;
+}
+
+/* Below the first screen of the home page, sections are not drawn (and their lazy photos not fetched)
+   until they come near: less work and less data for a phone that never scrolls that far. The browser
+   remembers each size once seen, so the scrollbar settles quickly. */
+.home-section:nth-of-type(n+3),
+.site-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
+}
+
+/* Phones: results after the first two, and listing sections below the work photos, are drawn (and their
+   photos fetched) only as they come near, so the first result appears sooner on a slow connection. */
+@media (max-width: 47.99rem) {
+  .results-section .provider-grid > .provider-card:nth-child(n+3),
+  .results-section .work-grid > .work-card:nth-child(n+3),
+  .results-section .product-grid > .product-card:nth-child(n+3) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 460px;
+  }
+}
+#shop,
+#about,
+#reviews,
+.profile-layout + .section-pad-sm {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
+/* Phones: a card shows its main work photo across the full width; the two side photos are not shown
+   (and, being lazy, not downloaded). The full strip returns from tablet width up. */
+@media (max-width: 47.99rem) {
+  .card-work-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card-work-strip img:not(.shot-main) {
+    display: none;
+  }
+}

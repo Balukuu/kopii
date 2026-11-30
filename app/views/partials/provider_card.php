@@ -1,20 +1,23 @@
 <?php
 defined('KOPII_APP') or exit('Direct access denied.');
 /** @var array $p */
-$shots = $p['portfolio_preview'] ?? [];
+// compact: one photo instead of three (the home page row, where several cards load at once).
+$shots = !empty($compact) ? array_slice($p['portfolio_preview'] ?? [], 0, 1) : ($p['portfolio_preview'] ?? []);
 $shotCount = count($shots);
 $profileUrl = route_url('/provider/' . $p['slug']);
 $tags = array_slice(array_filter(array_map('trim', explode(',', (string) ($p['specialties'] ?? '')))), 0, 3);
 $matchReasons = !empty($p['match_reasons']) && is_array($p['match_reasons']) ? array_slice($p['match_reasons'], 0, 3) : [];
 $waGreeting = wa_text_business((string) $p['business_name']);
 $eager = !empty($eager); // the first card on a page: its photo is what the visitor sees first
-$load = $eager ? 'fetchpriority="high"' : 'loading="lazy"';
+// How wide the photos are shown: a card is about a third of a wide screen, or most of a phone.
+$mainSizes = '(min-width: 64rem) 15rem, (min-width: 48rem) 30vw, 80vw';
+$sideSizes = '(min-width: 64rem) 8rem, (min-width: 48rem) 15vw, 30vw';
 ?>
 <article class="provider-card">
     <div class="card-work-strip<?= $shotCount <= 1 ? ' single-shot' : '' ?>">
         <?php if ($shotCount === 0): ?>
             <?php if (!empty($p['cover_path'])): ?>
-                <img class="shot-main" src="<?= e(thumb_url($p['cover_path'])) ?>" alt="<?= e($p['business_name']) ?>" width="640" height="360" <?= $load ?>>
+                <?= picture($p['cover_path'], (string) $p['business_name'], $mainSizes, 640, 360, ['class' => 'shot-main', 'eager' => $eager]) ?>
             <?php else: ?>
                 <div class="card-work-placeholder">
                     <?= svg_icon($p['category_icon'] ?? 'camera', 24) ?>
@@ -22,14 +25,14 @@ $load = $eager ? 'fetchpriority="high"' : 'loading="lazy"';
                 </div>
             <?php endif; ?>
         <?php elseif ($shotCount === 1): ?>
-            <img class="shot-main" src="<?= e(thumb_url($shots[0]['image_path'])) ?>" alt="<?= e(work_alt($shots[0])) ?>" width="640" height="360" <?= $load ?>>
+            <?= picture($shots[0]['image_path'], work_alt($shots[0]), $mainSizes, 640, 360, ['class' => 'shot-main', 'eager' => $eager]) ?>
         <?php else: ?>
-            <img class="shot-main" src="<?= e(thumb_url($shots[0]['image_path'])) ?>" alt="<?= e(work_alt($shots[0])) ?>" width="480" height="360" <?= $load ?>>
-            <img src="<?= e(thumb_url($shots[1]['image_path'])) ?>" alt="<?= e(work_alt($shots[1])) ?>" width="320" height="180" loading="lazy">
+            <?= picture($shots[0]['image_path'], work_alt($shots[0]), $mainSizes, 480, 360, ['class' => 'shot-main', 'eager' => $eager]) ?>
+            <?= picture($shots[1]['image_path'], work_alt($shots[1]), $sideSizes, 320, 180) ?>
             <?php if (isset($shots[2])): ?>
-                <img src="<?= e(thumb_url($shots[2]['image_path'])) ?>" alt="<?= e(work_alt($shots[2])) ?>" width="320" height="180" loading="lazy">
+                <?= picture($shots[2]['image_path'], work_alt($shots[2]), $sideSizes, 320, 180) ?>
             <?php else: ?>
-                <img src="<?= e(thumb_url($shots[0]['image_path'])) ?>" alt="" width="320" height="180" loading="lazy">
+                <?= picture($shots[0]['image_path'], '', $sideSizes, 320, 180) ?>
             <?php endif; ?>
         <?php endif; ?>
 
@@ -42,7 +45,7 @@ $load = $eager ? 'fetchpriority="high"' : 'loading="lazy"';
         <div class="avatar-status-wrap" aria-hidden="true">
             <div class="avatar-badge">
                 <?php if (!empty($p['avatar_path'])): ?>
-                    <img src="<?= e(thumb_url($p['avatar_path'])) ?>" alt="" width="50" height="50" loading="lazy">
+                    <?= picture($p['avatar_path'], '', '50px', 50, 50, ['maxWidth' => 320]) ?>
                 <?php else: ?>
                     <?= e(initials($p['business_name'])) ?>
                 <?php endif; ?>

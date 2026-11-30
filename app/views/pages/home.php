@@ -116,13 +116,7 @@ $sectionHead = static function (string $id, string $title, ?string $lead, string
                     $price = (int) ($w['starting_price_ugx'] ?? 0);
                     ?>
                     <a class="hero-work-tile<?= $i === 0 ? ' is-lead' : '' ?>" href="<?= e(route_url('/provider/' . $w['provider_slug'])) ?>">
-                        <img
-                            src="<?= e($thumb) ?>"
-                            <?php if ($thumb !== $full): ?>srcset="<?= e($thumb) ?> 640w, <?= e($full) ?> 1600w" sizes="<?= $i === 0 ? '30rem' : '15rem' ?>"<?php endif; ?>
-                            alt="<?= e(work_alt($w)) ?>"
-                            width="640" height="480"
-                            loading="lazy"
-                        >
+                        <?= picture($w['image_path'], work_alt($w), $i === 0 ? '30rem' : '15rem', 640, 480) ?>
                         <span class="hero-work-caption">
                             <span class="hero-work-name">
                                 <?= e($w['business_name']) ?>
@@ -184,7 +178,7 @@ $sectionHead = static function (string $id, string $title, ?string $lead, string
         <?php $sectionHead('h-featured', 'Featured businesses', 'Featured and verified businesses first. Save the ones you like.', route_url('/explore'), 'See all'); ?>
         <ul class="swipe-row is-wide" role="list">
             <?php foreach ($featuredProviders as $p): ?>
-                <li><?php View::partial('provider_card', ['p' => $p]); ?></li>
+                <li><?php View::partial('provider_card', ['p' => $p, 'compact' => true]); ?></li>
             <?php endforeach; ?>
         </ul>
     </div>

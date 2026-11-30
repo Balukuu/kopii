@@ -1084,6 +1084,14 @@ function upload_image(array $file, string $subdir, int $maxBytes = 6291456): ?st
         }
     }
 
+    // Responsive WebP + JPEG copies (320-1600px) so phones download a photo the size of their screen.
+    // A failure here only costs bandwidth: pages fall back to the thumbnail or the photo itself.
+    try {
+        ImageProcessor::variants($destPath);
+    } catch (Throwable $e) {
+        report_exception($e);
+    }
+
     return 'uploads/' . $subdir . '/' . $filename;
 }
 
@@ -1117,6 +1125,73 @@ function thumb_url(?string $path): string
 }
 
 /**
+ * The responsive copies that exist for an uploaded photo (see ImageProcessor::variants()).
+ *
+ * @return array{webp: array<int, string>, jpg: array<int, string>} width => URL, smallest first
+ */
+function image_variants(?string $path): array
+{
+    static $cache = [];
+    $path = (string) $path;
+    $out  = ['webp' => [], 'jpg' => []];
+    if ($path === '' || !str_starts_with($path, 'uploads/') || str_contains($path, '..')) {
+        return $out;
+    }
+    if (isset($cache[$path])) {
+        return $cache[$path];
+    }
+    $dir  = dirname($path) . '/v/';
+    $name = pathinfo($path, PATHINFO_FILENAME);
+    foreach (glob(KOPII_ROOT . '/' . $dir . $name . '-*.*') ?: [] as $file) {
+        if (preg_match('/^' . preg_quote($name, '/') . '-(\d+)\.(webp|jpg)$/', basename($file), $m)) {
+            $out[$m[2]][(int) $m[1]] = asset_url($dir . basename($file));
+        }
+    }
+    ksort($out['webp']);
+    ksort($out['jpg']);
+    return $cache[$path] = $out;
+}
+
+/**
+ * A photo as <picture>: WebP for browsers that read it, JPEG otherwise, each in several widths so the
+ * phone picks the smallest that looks sharp ($sizes says how wide it is shown). Width and height are
+ * always set, so nothing jumps while it loads. Data saver offers only the smallest copies.
+ *
+ * Without responsive copies (older uploads, servers without GD) it is a plain <img> of the thumbnail
+ * (or the photo itself when $useThumb is false). Data saver offers only the 320px copies.
+ *
+ * @param array{eager?: bool, class?: string, attrs?: string, useThumb?: bool, maxWidth?: int} $opt
+ */
+function picture(?string $path, string $alt, string $sizes, int $width, int $height, array $opt = []): string
+{
+    $eager = !empty($opt['eager']);
+    $load  = $eager ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"';
+    $class = !empty($opt['class']) ? ' class="' . e($opt['class']) . '"' : '';
+    $attrs = isset($opt['attrs']) ? ' ' . $opt['attrs'] : '';
+    $v     = image_variants($path);
+
+    $limit = data_saver_on() ? 320 : (int) ($opt['maxWidth'] ?? 1600);
+    $pick  = static fn(array $set): array => array_filter($set, static fn(int $w): bool => $w <= $limit, ARRAY_FILTER_USE_KEY) ?: array_slice($set, 0, 1, true);
+    $webp  = $pick($v['webp']);
+    $jpg   = $pick($v['jpg']);
+
+    if ($webp === []) {
+        $src = ($opt['useThumb'] ?? true) ? thumb_url($path) : asset_url((string) $path);
+        return '<img' . $class . ' src="' . e($src) . '" alt="' . e($alt) . '" width="' . $width . '" height="' . $height . '" ' . $load . $attrs . '>';
+    }
+
+    $set = static fn(array $urls): string => implode(', ', array_map(static fn(int $w, string $u): string => $u . ' ' . $w . 'w', array_keys($urls), $urls));
+    // Fallback src: a middle size, or the original (PNG sources have no JPEG copies).
+    $fallback = $jpg !== [] ? (string) ($jpg[640] ?? end($jpg)) : asset_url((string) $path);
+    $html  = '<picture>';
+    $html .= '<source type="image/webp" srcset="' . e($set($webp)) . '" sizes="' . e($sizes) . '">';
+    $html .= '<img' . $class . ' src="' . e($fallback) . '"'
+        . ($jpg !== [] ? ' srcset="' . e($set($jpg)) . '" sizes="' . e($sizes) . '"' : '')
+        . ' alt="' . e($alt) . '" width="' . $width . '" height="' . $height . '" ' . $load . $attrs . '>';
+    return $html . '</picture>';
+}
+
+/**
  * The photo to show when a page is shared (WhatsApp, Facebook, X): the small thumbnail when there is one,
  * because a 1,920 px cover makes a link preview slow to appear. Returns a path relative to the site,
  * or null when the page has no photo of its own (the layout then uses the Kopii logo).
@@ -1147,7 +1222,14 @@ function delete_upload(?string $path): void
         return;
     }
 
-    foreach ([$path, thumb_path($path)] as $relative) {
+    $relatives = [$path, thumb_path($path)];
+    foreach (glob(KOPII_ROOT . '/' . dirname($path) . '/v/' . pathinfo($path, PATHINFO_FILENAME) . '-*.*') ?: [] as $variant) {
+        if (!preg_match('/^' . preg_quote(pathinfo($path, PATHINFO_FILENAME), '/') . '-\d+\.(webp|jpg)$/', basename($variant))) {
+            continue;
+        }
+        $relatives[] = dirname($path) . '/v/' . basename($variant);
+    }
+    foreach ($relatives as $relative) {
         $real = realpath(KOPII_ROOT . '/' . $relative);
         if ($real !== false && str_starts_with($real, $uploadsRoot . DIRECTORY_SEPARATOR) && is_file($real)) {
             @unlink($real);

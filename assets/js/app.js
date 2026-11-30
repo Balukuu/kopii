@@ -373,6 +373,10 @@
       thumbs.forEach((thumb) => {
         thumb.addEventListener('click', () => {
           main.setAttribute('src', thumb.getAttribute('data-src') || '');
+          // With responsive copies the <picture>'s sources decide what loads, so they change too.
+          if (thumb.getAttribute('data-srcset')) main.setAttribute('srcset', thumb.getAttribute('data-srcset')); else main.removeAttribute('srcset');
+          const webp = main.parentElement?.tagName === 'PICTURE' ? main.parentElement.querySelector('source[type="image/webp"]') : null;
+          if (webp) { if (thumb.getAttribute('data-webp')) webp.setAttribute('srcset', thumb.getAttribute('data-webp')); else webp.remove(); }
           thumbs.forEach((other) => other.removeAttribute('aria-current'));
           thumb.setAttribute('aria-current', 'true');
         });
