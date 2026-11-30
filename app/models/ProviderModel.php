@@ -156,6 +156,27 @@ class ProviderModel
         return (int) $stmt->fetchColumn();
     }
 
+    /**
+     * "Popular searches": category + town pairs that really have live listings, busiest first, so a
+     * link never leads to an empty page. A subcategory's listings count towards its top-level category.
+     *
+     * @return list<array{slug: string, name: string, city: string, n: int}>
+     */
+    public static function popularSearches(int $limit = 12): array
+    {
+        $rows = Database::connection()->query("
+            SELECT COALESCE(cp.slug, c.slug) AS slug, COALESCE(cp.name, c.name) AS name, p.city AS city, COUNT(*) AS n
+            FROM providers p
+            INNER JOIN categories c ON c.id = p.category_id
+            LEFT JOIN categories cp ON cp.id = c.parent_id
+            WHERE p.status = 'active'
+            GROUP BY COALESCE(cp.slug, c.slug), COALESCE(cp.name, c.name), p.city
+            ORDER BY n DESC, name ASC
+            LIMIT " . max(1, $limit)
+        )->fetchAll();
+        return array_map(static fn(array $r): array => ['slug' => (string) $r['slug'], 'name' => (string) $r['name'], 'city' => (string) $r['city'], 'n' => (int) $r['n']], $rows);
+    }
+
     /** Keep the rows whose opening hours say the business is open at this moment (Kampala time). */
     private static function filterOpenNow(array $rows): array
     {

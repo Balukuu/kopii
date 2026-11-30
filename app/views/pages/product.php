@@ -49,6 +49,7 @@ $descLines = (string) ($product['description'] ?? '');
             </div>
         <?php endif; ?>
 
+        <?php if ($isPublic): ?><span hidden data-recent-kind="product" data-recent-id="<?= (int) $product['id'] ?>"></span><?php endif; ?>
         <div class="product-head">
                 <h1 class="product-title"><?= e($product['name']) ?></h1>
                 <div class="card-badges">

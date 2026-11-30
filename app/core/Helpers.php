@@ -391,6 +391,39 @@ function versioned_asset_url(string $path): string
 }
 
 /**
+ * The stylesheet and script to serve: the minified copy (bin/build-assets.php) when it exists and is
+ * newer than the source, otherwise the source itself. A developer editing app.css sees the change at
+ * once; the live site gets the smaller file after each build.
+ */
+function built_asset_path(string $source, string $minified): string
+{
+    $src = KOPII_ROOT . '/' . $source;
+    $min = KOPII_ROOT . '/' . $minified;
+    return is_file($min) && (!is_file($src) || filemtime($min) >= filemtime($src)) ? $minified : $source;
+}
+
+function css_asset_path(): string
+{
+    return built_asset_path('assets/css/app.css', 'assets/css/app.min.css');
+}
+
+function js_asset_path(): string
+{
+    return built_asset_path('assets/js/app.js', 'assets/js/app.min.js');
+}
+
+/** The header logo: the small SVG or WebP when there is one, otherwise the PNG. */
+function logo_asset_path(): string
+{
+    foreach (['assets/images/logo-wordmark.svg', 'assets/images/logo-wordmark.webp'] as $candidate) {
+        if (is_file(KOPII_ROOT . '/' . $candidate)) {
+            return $candidate;
+        }
+    }
+    return 'assets/images/logo-wordmark.png';
+}
+
+/**
  * Build a static asset or uploaded media URL.
  */
 function asset_url(string $path): string
@@ -838,6 +871,68 @@ function refresh_session_user(): void
     $_SESSION['user']['role']      = (string) $row['role'];
     $_SESSION['user']['full_name'] = (string) $row['full_name'];
     $_SESSION['user']['email']     = (string) $row['email'];
+}
+
+/**
+ * Kopii's own support contacts, set in app/config/env.php ('support_whatsapp', 'support_email').
+ * Used by the Help button, the contact page and system emails. Empty when not set.
+ */
+function support_whatsapp(): string
+{
+    $raw = trim((string) app_config('support_whatsapp', ''));
+    return $raw !== '' && phone_digit_count($raw) >= 9 ? $raw : '';
+}
+
+function support_email(): string
+{
+    $raw = trim((string) app_config('support_email', ''));
+    return filter_var($raw, FILTER_VALIDATE_EMAIL) ? $raw : '';
+}
+
+/** The signed-in business's listing id, looked up once per request (null for everyone else). */
+function current_provider_id(): ?int
+{
+    static $id = false;
+    if ($id === false) {
+        $id = null;
+        $user = current_user();
+        if ($user !== null && ($user['role'] ?? '') === 'provider') {
+            try {
+                $row = ProviderModel::findByUserId((int) $user['id']);
+                $id  = $row !== null ? (int) $row['id'] : null;
+            } catch (Throwable $e) {
+                report_exception($e);
+            }
+        }
+    }
+    return $id;
+}
+
+/** New customer requests waiting for the signed-in business (the dot on Dashboard). */
+function new_request_count(): int
+{
+    static $n = null;
+    if ($n === null) {
+        $n = 0;
+        $pid = current_provider_id();
+        if ($pid !== null) {
+            try {
+                $n = (int) (InquiryModel::countsForProvider($pid)['new'] ?? 0);
+            } catch (Throwable $e) {
+                report_exception($e);
+            }
+        }
+    }
+    return $n;
+}
+
+/**
+ * Data saver: the visitor asked for smaller photos and no animation (a cookie, so it also works
+ * without JavaScript and is known before the page is built).
+ */
+function data_saver_on(): bool
+{
+    return ($_COOKIE['kopii_data_saver'] ?? '') === '1';
 }
 
 /** The current admin page (path + query, without the site's base path), for "come back here" form fields. */

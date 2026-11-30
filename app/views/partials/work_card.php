@@ -12,14 +12,15 @@ $creatorLabel = !empty($w['business_name']) ? ('By ' . $w['business_name'] . ' (
         class="work-thumb-btn"
         data-lightbox-src="<?= e($imgUrl) ?>"
         data-lightbox-title="<?= e($w['title']) ?>"
+        data-lightbox-alt="<?= e(work_alt($w)) ?>"
         data-lightbox-tag="<?= e($w['project_tag'] ?? '') ?>"
         data-lightbox-desc="<?= e($w['description'] ?? '') ?>"
         data-lightbox-loc="<?= e($w['client_location'] ?? '') ?>"
-        data-lightbox-creator="<?= e(!empty($w['business_name']) ? 'View ' . $w['business_name'] : '') ?>"
+        data-lightbox-creator="<?= e($w['business_name'] ?? '') ?>"
         data-lightbox-creator-url="<?= e($creatorUrl) ?>"
-        aria-label="Inspect showcase work: <?= e($w['title']) ?>"
+        aria-label="Open photo: <?= e($w['title']) ?>"
     >
-        <img src="<?= e($thumbUrl) ?>" alt="<?= e($w['title']) ?>" width="640" height="480" loading="lazy">
+        <img src="<?= e($thumbUrl) ?>" alt="<?= e(work_alt($w)) ?>" width="640" height="480" loading="lazy">
         <?php if (!empty($w['project_tag'])): ?>
             <span class="work-tag-pill"><?= e($w['project_tag']) ?></span>
         <?php endif; ?>

@@ -10,6 +10,11 @@ CREATE TABLE IF NOT EXISTS users (
     role TEXT NOT NULL DEFAULT 'provider',
     avatar_path TEXT DEFAULT NULL,
     email_verified_at TEXT DEFAULT NULL,
+    phone_verified_at TEXT DEFAULT NULL,
+    notify_email INTEGER NOT NULL DEFAULT 1,
+    notify_sms INTEGER NOT NULL DEFAULT 1,
+    language TEXT DEFAULT NULL,
+    must_change_password INTEGER NOT NULL DEFAULT 0,
     suspended_at TEXT DEFAULT NULL,
     created_at TEXT NOT NULL
 );
@@ -112,6 +117,8 @@ CREATE TABLE IF NOT EXISTS inquiries (
     provider_notes TEXT DEFAULT NULL,
     product_id INTEGER DEFAULT NULL,
     product_name TEXT DEFAULT NULL,
+    seen_at TEXT DEFAULT NULL,
+    replied_at TEXT DEFAULT NULL,
     created_at TEXT NOT NULL,
     FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE
 );
@@ -316,3 +323,42 @@ CREATE TABLE IF NOT EXISTS platform_settings (
     setting_value TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL
 );
+
+-- Saved businesses and products of signed-in people (visitors keep theirs on the phone).
+CREATE TABLE IF NOT EXISTS saved_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    item_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (user_id, kind, item_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- One-time SMS codes (phone sign-up, phone log-in, password reset). Only a hash of the code is kept.
+CREATE TABLE IF NOT EXISTS sms_codes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    phone TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT DEFAULT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sms_codes_lookup ON sms_codes (phone, purpose, created_at);
+
+-- In-app notifications (the bell). Email and SMS copies are sent through the Mailer and SmsProvider.
+CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    link TEXT NOT NULL DEFAULT '',
+    read_at TEXT DEFAULT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, read_at, created_at);
+CREATE INDEX IF NOT EXISTS idx_users_phone ON users (phone);

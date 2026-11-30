@@ -5834,3 +5834,902 @@ dialog.modal-box[open]:not(:modal) {
 .product-head .card-badges {
   margin: 0;
 }
+
+/* --- Home page (A3). Phones: short sections and sideways swipe rows. */
+.home-section {
+  padding-block: var(--space-6);
+}
+@media (min-width: 48rem) {
+  .home-section {
+    padding-block: clamp(3rem, 5vw, 4.5rem);
+  }
+}
+.home-section .section-head {
+  align-items: center;
+  margin-block-end: var(--space-4);
+}
+.home-section .section-head h2 {
+  font-size: clamp(1.25rem, 1rem + 1.2vw, 2rem);
+}
+@media (max-width: 47.99rem) {
+  .home-section .section-head p {
+    display: none;
+  }
+  .home-section .section-head {
+    flex-wrap: nowrap;
+  }
+}
+.see-all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: 44px;
+  flex: none;
+  font-weight: 700;
+  text-decoration: none;
+}
+.see-all:hover {
+  text-decoration: underline;
+}
+
+/* Things only wider screens get */
+@media (max-width: 47.99rem) {
+  .desktop-only {
+    display: none !important;
+  }
+}
+
+/* Segmented control: the hero's Services / Products / Freelancers and the "How it works" tabs */
+.hero-intent {
+  border: 0;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  min-inline-size: 0;
+}
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface-alt);
+}
+@media (min-width: 48rem) {
+  .hero-intent .segmented {
+    display: inline-grid;
+  }
+}
+.segmented-option {
+  position: relative;
+  display: flex;
+}
+.segmented-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segmented-option > span,
+button.segmented-option {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius-card) - 4px);
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink-2);
+  text-align: center;
+  cursor: pointer;
+}
+.segmented-option input:checked + span,
+button.segmented-option[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.segmented-option input:focus-visible + span {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+@media (max-width: 47.99rem) {
+  .home-hero .home-hero-eyebrow {
+    margin-block-end: var(--space-1);
+  }
+  .home-hero h1 {
+    font-size: 1.75rem;
+  }
+  .home-hero-lead {
+    font-size: var(--text-md);
+    margin-block-end: var(--space-4);
+  }
+}
+
+/* Popular categories: two columns of icon tiles on a phone */
+.cat-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 48rem) {
+  .cat-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.cat-tile {
+  display: grid;
+  gap: var(--space-1);
+  block-size: 100%;
+  min-block-size: 44px;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--dur-fast) ease;
+}
+.cat-tile:hover {
+  border-color: var(--accent);
+}
+.cat-tile-icon {
+  display: inline-grid;
+  place-content: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.cat-tile-name {
+  font-weight: 700;
+  line-height: 1.3;
+}
+.cat-tile-count {
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+/* Swipe rows: one line of cards you swipe sideways on a phone; a grid on wider screens */
+.swipe-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(72vw, 17rem);
+  gap: var(--space-3);
+  margin: 0 -1.25rem;
+  padding: 2px 1.25rem var(--space-2);
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1.25rem;
+  overscroll-behavior-x: contain;
+}
+.swipe-row.is-wide {
+  grid-auto-columns: min(84vw, 21rem);
+}
+.swipe-row > li {
+  display: flex;
+  min-inline-size: 0;
+  scroll-snap-align: start;
+}
+.swipe-row > li > * {
+  flex: 1;
+}
+.swipe-row .provider-card {
+  grid-template-rows: auto auto 1fr auto;
+}
+@media (min-width: 48rem) {
+  .swipe-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+    grid-auto-columns: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    gap: var(--space-5);
+  }
+  .swipe-row.is-wide {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21.5rem), 1fr));
+  }
+}
+.home-inline-cta {
+  margin: var(--space-4) 0 0;
+}
+.home-inline-cta a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-weight: 700;
+}
+
+/* How it works: two tabs on a phone (with JavaScript); side by side on wider screens */
+.how-tablist {
+  margin-block-end: var(--space-4);
+}
+.how-panels {
+  display: grid;
+  gap: var(--space-6);
+}
+.how-panels .how-steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding-inline-start: 1.4rem;
+  list-style: decimal;
+  grid-template-columns: none;
+}
+.how-panels .how-steps li::marker {
+  font-weight: 700;
+  color: var(--accent);
+}
+@media (min-width: 48rem) {
+  .how-tablist {
+    display: none !important;
+  }
+  .how-panels {
+    grid-template-columns: 1fr 1fr;
+  }
+  .how-panels [role="tabpanel"][hidden] {
+    display: block !important;
+  }
+}
+@media (max-width: 47.99rem) {
+  .js .how-panels .how-audience {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The Verified badge in three lines */
+.verified-explainer h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  font-size: clamp(1.25rem, 1rem + 1.2vw, 2rem);
+  color: #fff;
+}
+.verified-explainer ul {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.verified-explainer li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  color: #fff;
+  font-size: var(--text-lg);
+}
+.verified-explainer li svg {
+  flex: none;
+  margin-block-start: 3px;
+  color: var(--status-live);
+}
+.verified-explainer p {
+  margin: 0;
+  color: #d5defa;
+}
+.verified-explainer a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: #fff;
+  font-weight: 700;
+}
+
+.popular-searches {
+  columns: 3 16rem;
+  column-gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.popular-searches li {
+  break-inside: avoid;
+}
+.popular-searches a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+
+/* --- A4: everything you tap is at least 44px tall, with room between targets.
+   Links inside a sentence are the one exception WCAG 2.2 allows (the text sets their size). */
+.btn,
+.btn-sm,
+.btn-nav,
+.site-header.is-wide .nav-link,
+.site-header .menu-button {
+  min-block-size: 44px;
+}
+.btn-sm {
+  padding-block: var(--space-2);
+}
+.site-logo {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+.breadcrumb-bar {
+  padding-block: 0;
+}
+.breadcrumb-list a,
+.breadcrumb-list li[aria-current] {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+.footer-links {
+  display: grid;
+  gap: 0;
+}
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+.footer-legal a,
+.footer-legal .footer-link-button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: var(--space-1);
+}
+.checkbox-row {
+  min-block-size: 44px;
+  align-items: center;
+}
+.checkbox-row input[type="checkbox"] {
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+}
+.provider-card a.card-link,
+.product-card a.card-link,
+.opp-card a.card-link {
+  display: inline-block;
+  padding-block: 0.15rem;
+}
+details > summary {
+  min-block-size: 44px;
+}
+.flash-stack {
+  margin-block-start: var(--space-4);
+}
+
+/* --- Main menu: five main links; the rest behind "More" on wide screens, listed in the phone menu */
+.nav-more-btn {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.site-header:not(.is-wide) .nav-more-item {
+  display: none;
+}
+.site-header.is-wide .nav-secondary {
+  display: none;
+}
+.site-header.is-wide .nav-more-btn {
+  anchor-name: --more-button;
+}
+.site-header.is-wide .nav-more-btn svg {
+  transform: rotate(90deg);
+}
+.more-menu {
+  position: fixed;
+  inset: auto;
+  inset-block-start: anchor(--more-button bottom);
+  inset-inline-start: anchor(--more-button left);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2);
+  min-inline-size: 14rem;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.more-menu a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.more-menu a:hover {
+  background: var(--surface-alt);
+}
+.nav-bell {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: var(--space-2);
+}
+.site-header.is-wide .nav-bell > span:not(.nav-badge) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.site-header .btn-nav-cta {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.site-header .btn-nav-cta:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+/* --- Bottom navigation on phones */
+.bottom-nav {
+  display: none;
+}
+@media (max-width: 47.99rem) {
+  .bottom-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 44;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    background: var(--surface);
+    border-block-start: 1px solid var(--line);
+  }
+  .bottom-nav a {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-block-size: 56px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .bottom-nav a[aria-current="page"] {
+    color: var(--accent);
+  }
+  .bottom-nav a[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 25%;
+    border-block-start: 3px solid var(--accent);
+    border-radius: 0 0 3px 3px;
+  }
+  .bottom-nav-count {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-start: calc(50% + 6px);
+    min-inline-size: 1.1rem;
+    padding: 0 0.3rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.6875rem;
+    line-height: 1.1rem;
+    text-align: center;
+  }
+  .bottom-nav-dot {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-start: calc(50% + 8px);
+    inline-size: 0.65rem;
+    block-size: 0.65rem;
+    border-radius: 50%;
+    background: var(--danger);
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  body {
+    padding-block-end: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+  /* On a listing or product page the contact bar takes its place: contacting is the point of the page. */
+  body:has(.contact-bar) .bottom-nav,
+  body.kb-open .bottom-nav,
+  body:has(dialog:modal) .bottom-nav {
+    display: none;
+  }
+  /* The compare tray would cover the bottom bar on a phone: the Saved page does that job there. */
+  .shortlist-tray {
+    display: none !important;
+  }
+}
+
+/* --- Footer */
+.site-footer h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: #fff;
+}
+.footer-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-7);
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid rgba(255, 255, 255, 0.14);
+}
+.footer-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: #d5defa;
+}
+.footer-setting .hint {
+  color: #b8c3e6;
+}
+.footer-setting label {
+  font-weight: 600;
+}
+.footer-setting select {
+  inline-size: auto;
+  min-inline-size: 9rem;
+}
+.footer-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+.footer-toggle-track {
+  position: relative;
+  inline-size: 2.5rem;
+  block-size: 1.4rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.25);
+}
+.footer-toggle-track::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.15rem;
+  inset-inline-start: 0.15rem;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform var(--dur-fast) ease;
+}
+.footer-toggle[aria-pressed="true"] .footer-toggle-track {
+  background: var(--status-live);
+}
+.footer-toggle[aria-pressed="true"] .footer-toggle-track::after {
+  transform: translateX(1.1rem);
+}
+
+/* --- Help button (wider screens) */
+.help-fab-wrap {
+  position: fixed;
+  inset-block-end: var(--space-5);
+  inset-inline-end: var(--space-5);
+  z-index: 35;
+}
+.help-fab {
+  anchor-name: --help-fab;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 48px;
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--navy);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+}
+.help-fab > span {
+  display: inline-grid;
+  place-content: center;
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--navy);
+}
+.help-panel {
+  position: fixed;
+  inset: auto;
+  inset-block-end: calc(anchor(--help-fab top) + var(--space-2));
+  inset-inline-end: anchor(--help-fab right);
+  inset-block-end: 5rem;
+  inset-inline-end: var(--space-5);
+  margin: 0;
+  inline-size: 18rem;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.help-panel:popover-open {
+  display: grid;
+  gap: var(--space-2);
+}
+.help-panel-title {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+  color: var(--ink);
+}
+/* Keep the floating Help button clear of the compare tray. */
+body:has(#shortlist-tray:not([hidden])) .help-fab-wrap {
+  inset-block-end: 6rem;
+}
+
+/* --- Photo viewer */
+.lightbox-tag {
+  margin-inline-end: var(--space-2);
+}
+.lightbox-tag:empty {
+  display: none;
+}
+.lightbox-title {
+  display: inline;
+}
+.lightbox-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+}
+.lightbox-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.lightbox-desc {
+  margin: 0;
+  color: #ebeced;
+}
+.lightbox-location {
+  margin: 0;
+  color: #00cc83;
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+.lightbox-actions {
+  display: grid;
+  gap: var(--space-3);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* --- Product cards: a heart to save, and a tidy picture when there is no photo */
+.product-media {
+  position: relative;
+}
+.card-heart {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(15, 37, 110, 0.18);
+  cursor: pointer;
+}
+.card-heart[aria-pressed="true"] {
+  color: var(--danger);
+}
+.card-heart[aria-pressed="true"] .heart {
+  fill: currentColor;
+}
+.product-media-empty.is-illustrated {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  block-size: 100%;
+  min-block-size: 10rem;
+  aspect-ratio: 4 / 3;
+  background: linear-gradient(135deg, var(--accent-tint), #f6f1e3);
+  text-align: center;
+}
+.product-media-icon {
+  display: grid;
+  place-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+}
+.product-media-name {
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.product-media-cat {
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+}
+
+/* --- Saved page and the categories page */
+.saved-group {
+  margin-block-start: var(--space-6);
+}
+.saved-group .section-head {
+  align-items: center;
+  margin-block-end: var(--space-3);
+}
+.saved-group h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.saved-empty {
+  margin: 0;
+  color: var(--ink-2);
+}
+.cat-tiles-full {
+  margin-block-start: var(--space-4);
+}
+@media (min-width: 48rem) {
+  .cat-tiles-full {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.cat-tile-desc {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+@media (max-width: 47.99rem) {
+  .cat-tile-desc {
+    display: none;
+  }
+}
+.cat-subs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-2);
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.cat-subs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+.cat-empty-title {
+  margin-block: var(--space-7) var(--space-2);
+  font-size: var(--text-xl);
+}
+.cat-empty-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --- Data saver: no animation and no smooth scrolling */
+html.data-saver *,
+html.data-saver *::before,
+html.data-saver *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* --- Footer columns fold on phones (app.js closes them there; without JavaScript they stay open). */
+.footer-col > summary {
+  list-style: none;
+  cursor: default;
+  min-block-size: 0;
+}
+.footer-col > summary::-webkit-details-marker {
+  display: none;
+}
+@media (max-width: 47.99rem) {
+  .footer-grid {
+    gap: 0;
+  }
+  .footer-col {
+    border-block-end: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .footer-col > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: 48px;
+    cursor: pointer;
+  }
+  .footer-col > summary h2 {
+    margin: 0;
+  }
+  .footer-col > summary::after {
+    content: "+";
+    font-size: 1.4rem;
+    line-height: 1;
+    color: #fff;
+  }
+  .footer-col[open] > summary::after {
+    content: "\2212";
+  }
+  .footer-col .footer-links {
+    padding-block-end: var(--space-3);
+  }
+  .site-footer {
+    padding-block-start: var(--space-5);
+  }
+  .footer-settings {
+    margin-block-start: var(--space-4);
+  }
+  .footer-brand-bar {
+    margin-block-start: var(--space-4);
+  }
+}
+
+/* --- Remaining small targets (A4) */
+.footer-links a,
+.footer-legal a,
+.breadcrumb-list a {
+  min-inline-size: 44px;
+}
+.work-creator-row a,
+.profile-kind a,
+.product-seller-line a,
+.product-facts a,
+.facts a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+.star-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+}
+.star-choice input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+.hero-work-tile,
+.trust-case-link {
+  min-block-size: 44px;
+}

@@ -66,6 +66,7 @@ error_reporting(E_ALL);
 // Helpers load before the session starts so the cookie's `secure` flag can use request_is_https(),
 // which also recognises HTTPS terminated by a proxy / CDN (X-Forwarded-Proto, Cloudflare).
 require_once KOPII_ROOT . '/app/core/Helpers.php';
+require_once KOPII_ROOT . '/app/core/Lang.php';
 app_config_store($config);
 send_security_headers();
 
@@ -107,6 +108,7 @@ require_once KOPII_ROOT . '/app/models/PasswordResetModel.php';
 require_once KOPII_ROOT . '/app/models/EmailVerificationModel.php';
 require_once KOPII_ROOT . '/app/models/AdminLogModel.php';
 require_once KOPII_ROOT . '/app/models/AdminModel.php';
+require_once KOPII_ROOT . '/app/models/SavedModel.php';
 
 require_once KOPII_ROOT . '/app/controllers/MarketplaceController.php';
 require_once KOPII_ROOT . '/app/controllers/AuthController.php';
@@ -117,6 +119,8 @@ require_once KOPII_ROOT . '/app/controllers/OpportunityController.php';
 require_once KOPII_ROOT . '/app/controllers/PageController.php';
 require_once KOPII_ROOT . '/app/controllers/AccountController.php';
 require_once KOPII_ROOT . '/app/controllers/AdminController.php';
+require_once KOPII_ROOT . '/app/controllers/SettingsController.php';
+require_once KOPII_ROOT . '/app/controllers/SavedController.php';
 
 // Anything uncaught ends here: log the details, show visitors a plain apology. Only a developer's
 // local copy shows what actually went wrong.
@@ -154,6 +158,7 @@ $router->get('/', [MarketplaceController::class, 'home']);
 $router->get('/hire', [MarketplaceController::class, 'hireWizard']);
 $router->post('/hire/brief', [MarketplaceController::class, 'submitHireBrief']);
 $router->get('/explore', [MarketplaceController::class, 'explore']);
+$router->get('/categories', [MarketplaceController::class, 'categories']);
 $router->get('/category/{slug}', [MarketplaceController::class, 'category']);
 $router->get('/search', [MarketplaceController::class, 'search']);
 $router->get('/about', [MarketplaceController::class, 'about']);
@@ -170,6 +175,11 @@ $router->get('/listing-rules', [PageController::class, 'listingRules']);
 $router->get('/contact', [PageController::class, 'contact']);
 $router->post('/contact', [PageController::class, 'contactSend']);
 $router->post('/report', [PageController::class, 'report']);
+// Saved items and visitor settings (data saver, language)
+$router->get('/saved', [SavedController::class, 'index']);
+$router->post('/saved/sync', [SavedController::class, 'sync']);
+$router->post('/settings/data-saver', [SettingsController::class, 'dataSaver']);
+$router->post('/settings/language', [SettingsController::class, 'language']);
 $router->get('/robots.txt', [PageController::class, 'robots']);
 $router->get('/sitemap.xml', [PageController::class, 'sitemap']);
 

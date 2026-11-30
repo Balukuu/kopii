@@ -6,37 +6,11 @@ class MarketplaceController
     public function home(): void
     {
         $uganda = require KOPII_ROOT . '/app/config/uganda.php';
-        // The home page shows top-level categories; their counts include their subcategories.
-        $categories = CategoryModel::topLevel(CategoryModel::allWithCounts());
+        // "Popular" means categories with live listings, busiest first (never an empty page).
+        $popularCategories = CategoryModel::popular(8);
         $featuredProviders = ProviderModel::search(['sort' => 'featured'], 6);
         $showcaseWork = ProviderModel::portfolioShowcaseFeed([], 6);
         $stats = ProviderModel::marketplaceStats();
-
-        // Build the category tabs for the home page (All + the busiest categories)
-        $verticalTabs = [
-            [
-                'id'        => 'all-talent',
-                'label'     => 'All Talent',
-                'slug'      => '',
-                'icon'      => 'sparkles',
-                'providers' => $featuredProviders,
-            ],
-        ];
-        foreach ($categories as $cat) {
-            if ((int) ($cat['provider_count'] ?? 0) > 0 && count($verticalTabs) < 6) {
-                $verticalTabs[] = [
-                    'id'        => 'cat-' . $cat['slug'],
-                    'label'     => $cat['name'],
-                    'slug'      => $cat['slug'],
-                    'icon'      => $cat['icon'],
-                    'providers' => ProviderModel::search(['category' => $cat['slug'], 'sort' => 'featured'], 6),
-                ];
-            }
-        }
-
-        // Hero popular chips: the categories people have actually joined, busiest first.
-        $heroCategories = array_values(array_filter($categories, static fn($c) => (int) ($c['provider_count'] ?? 0) > 0));
-        usort($heroCategories, static fn($a, $b) => (int) $b['provider_count'] <=> (int) $a['provider_count']);
 
         View::render('pages/home', [
             'pageTitle'         => 'Kopii — Where Customers Meet Businesses in Uganda',
@@ -64,15 +38,15 @@ class MarketplaceController
             'currentRoute'      => '/',
             'cities'            => $uganda['cities'],
             'areaSuggestions'   => $uganda['kampala_areas'],
-            'categories'        => $categories,
+            'popularCategories' => $popularCategories,
+            'popularSearches'   => ProviderModel::popularSearches(12),
             'featuredProviders' => $featuredProviders,
             'heroWork'          => self::heroWork(),
-            'heroCategories'    => array_slice($heroCategories, 0, 5),
-            'verticalTabs'      => $verticalTabs,
+            'heroCategories'    => array_slice($popularCategories, 0, 5),
             'showcaseWork'      => $showcaseWork,
             'stats'             => $stats,
-            'latestProducts'      => ProductModel::latest(4),
-            'latestOpportunities' => OpportunityModel::latest(3),
+            'latestProducts'      => ProductModel::latest(6),
+            'latestOpportunities' => OpportunityModel::latest(6),
             'opportunityKinds'    => $uganda['opportunity_kinds'],
         ]);
     }
@@ -293,6 +267,26 @@ class MarketplaceController
         redirect_to('/explore', [
             'category' => trim((string) ($_POST['category'] ?? '')),
             'city'     => trim((string) ($_POST['city'] ?? '')),
+        ]);
+    }
+
+    /** /categories: every service category with how many businesses it has. */
+    public function categories(): void
+    {
+        $all = CategoryModel::allWithCounts();
+        $top = CategoryModel::topLevel($all);
+        $withListings = array_values(array_filter($top, static fn(array $c): bool => (int) $c['provider_count'] > 0));
+        usort($withListings, static fn(array $a, array $b): int => (int) $b['provider_count'] <=> (int) $a['provider_count']);
+        $empty = array_values(array_filter($top, static fn(array $c): bool => (int) $c['provider_count'] === 0));
+
+        View::render('pages/categories', [
+            'pageTitle'       => 'All categories — Kopii',
+            'metaDescription' => 'Every kind of business on Kopii, from photographers and caterers to plumbers and electricians, across Uganda.',
+            'structuredData'  => [structured_breadcrumbs([['Kopii', '/'], ['Categories', '/categories']])],
+            'currentRoute'    => '/categories',
+            'all'             => $all,
+            'withListings'    => $withListings,
+            'empty'           => $empty,
         ]);
     }
 

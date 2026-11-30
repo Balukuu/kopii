@@ -141,6 +141,7 @@ if (!empty($hours) || $address !== '') {
         </div>
     </div>
 
+    <?php if ($isActive): ?><span hidden data-recent-kind="business" data-recent-id="<?= (int) $provider['id'] ?>"></span><?php endif; ?>
     <nav class="jump-nav" aria-label="On this page">
         <ul role="list">
             <?php foreach ($jumpLinks as [$anchor, $text]): ?>

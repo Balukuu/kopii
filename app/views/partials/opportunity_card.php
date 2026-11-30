@@ -19,7 +19,7 @@ $count   = (int) ($o['response_count'] ?? 0);
         <?php endif; ?>
     </div>
     <h3><a class="card-link" href="<?= e(route_url('/opportunities/' . (int) $o['id'])) ?>"><?= e($o['title']) ?></a></h3>
-    <p><?= e(text_excerpt((string) $o['description'], 200)) ?></p>
+    <p><?= e(text_excerpt((string) $o['description'], !empty($compact) ? 110 : 200)) ?></p>
     <div class="opp-meta">
         <span class="opp-budget tnum"><?= e(budget_range($o['budget_min_ugx'], $o['budget_max_ugx'])) ?></span>
         <span><?= svg_icon('map-pin', 16) ?> <?= e($o['city']) ?></span>

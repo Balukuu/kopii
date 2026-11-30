@@ -13,7 +13,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
  */
 final class Migrator
 {
-    private const VERSION = 8;
+    private const VERSION = 9;
 
     public static function run(PDO $pdo): void
     {
@@ -225,6 +225,38 @@ final class Migrator
                 : 'ALTER TABLE `portfolio_items` ADD COLUMN `alt_text` VARCHAR(255) DEFAULT NULL');
         }
 
+        // v9: phone accounts, notifications and request status. New tables (saved_items, sms_codes,
+        // notifications) are `CREATE TABLE IF NOT EXISTS` in the schema file, run below; only the columns
+        // added to existing tables are spelled out here.
+        $v9Columns = [
+            'users' => [
+                'phone_verified_at'    => ['TEXT DEFAULT NULL', 'DATETIME DEFAULT NULL'],
+                'notify_email'         => ['INTEGER NOT NULL DEFAULT 1', 'TINYINT(1) NOT NULL DEFAULT 1'],
+                'notify_sms'           => ['INTEGER NOT NULL DEFAULT 1', 'TINYINT(1) NOT NULL DEFAULT 1'],
+                'language'             => ['TEXT DEFAULT NULL', 'VARCHAR(5) DEFAULT NULL'],
+                'must_change_password' => ['INTEGER NOT NULL DEFAULT 0', 'TINYINT(1) NOT NULL DEFAULT 0'],
+            ],
+            'inquiries' => [
+                'seen_at'    => ['TEXT DEFAULT NULL', 'DATETIME DEFAULT NULL'],
+                'replied_at' => ['TEXT DEFAULT NULL', 'DATETIME DEFAULT NULL'],
+            ],
+        ];
+        foreach ($v9Columns as $table => $columns) {
+            foreach ($columns as $column => [$sqliteType, $mysqlType]) {
+                if (!self::hasColumn($pdo, $table, $column)) {
+                    $pdo->exec($sqlite
+                        ? 'ALTER TABLE ' . $table . ' ADD COLUMN ' . $column . ' ' . $sqliteType
+                        : 'ALTER TABLE `' . $table . '` ADD COLUMN `' . $column . '` ' . $mysqlType);
+                }
+            }
+        }
+        if (!$sqlite && !self::hasIndex($pdo, 'users', 'idx_users_phone')) {
+            $pdo->exec('ALTER TABLE `users` ADD KEY `idx_users_phone` (`phone`)');
+        }
+        // Requests a business already answered count as seen and replied, so old ones do not look ignored.
+        $pdo->exec("UPDATE inquiries SET seen_at = created_at WHERE seen_at IS NULL AND status <> 'new'");
+        $pdo->exec("UPDATE inquiries SET replied_at = created_at WHERE replied_at IS NULL AND status IN ('contacted', 'booked')");
+
         // v4: support_messages (the contact form and "report this listing"). Like v3's tables it is
         // `CREATE TABLE IF NOT EXISTS` in the schema file, which is executed below, so there is no
         // separate step for it here.
@@ -315,6 +347,16 @@ final class Migrator
             $statements[] = $statement;
         }
         return $statements;
+    }
+
+    /** MySQL only: whether a table has an index of this name. */
+    private static function hasIndex(PDO $pdo, string $table, string $index): bool
+    {
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :table AND INDEX_NAME = :index'
+        );
+        $stmt->execute([':table' => $table, ':index' => $index]);
+        return (int) $stmt->fetchColumn() > 0;
     }
 
     private static function hasColumn(PDO $pdo, string $table, string $column): bool

@@ -13,11 +13,17 @@ CREATE TABLE IF NOT EXISTS `users` (
     `role` VARCHAR(20) NOT NULL DEFAULT 'provider',
     `avatar_path` VARCHAR(255) DEFAULT NULL,
     `email_verified_at` DATETIME DEFAULT NULL,
+    `phone_verified_at` DATETIME DEFAULT NULL,
+    `notify_email` TINYINT(1) NOT NULL DEFAULT 1,
+    `notify_sms` TINYINT(1) NOT NULL DEFAULT 1,
+    `language` VARCHAR(5) DEFAULT NULL,
+    `must_change_password` TINYINT(1) NOT NULL DEFAULT 0,
     `suspended_at` DATETIME DEFAULT NULL,
     `created_at` DATETIME NOT NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_users_email` (`email`),
-    KEY `idx_users_role` (`role`)
+    KEY `idx_users_role` (`role`),
+    KEY `idx_users_phone` (`phone`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `categories` (
@@ -133,6 +139,8 @@ CREATE TABLE IF NOT EXISTS `inquiries` (
     `provider_notes` TEXT DEFAULT NULL,
     `product_id` INT UNSIGNED DEFAULT NULL,
     `product_name` VARCHAR(160) DEFAULT NULL,
+    `seen_at` DATETIME DEFAULT NULL,
+    `replied_at` DATETIME DEFAULT NULL,
     `created_at` DATETIME NOT NULL,
     PRIMARY KEY (`id`),
     KEY `idx_inquiries_provider_status` (`provider_id`, `status`, `created_at`),
@@ -349,6 +357,47 @@ CREATE TABLE IF NOT EXISTS `platform_settings` (
     `setting_value` VARCHAR(255) NOT NULL DEFAULT '',
     `updated_at` DATETIME NOT NULL,
     PRIMARY KEY (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Saved businesses and products of signed-in people (visitors keep theirs on the phone).
+CREATE TABLE IF NOT EXISTS `saved_items` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `user_id` INT UNSIGNED NOT NULL,
+    `kind` VARCHAR(20) NOT NULL,
+    `item_id` INT UNSIGNED NOT NULL,
+    `created_at` DATETIME NOT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_saved_items` (`user_id`, `kind`, `item_id`),
+    CONSTRAINT `fk_saved_items_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One-time SMS codes (phone sign-up, phone log-in, password reset). Only a hash of the code is kept.
+CREATE TABLE IF NOT EXISTS `sms_codes` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `phone` VARCHAR(20) NOT NULL,
+    `purpose` VARCHAR(20) NOT NULL,
+    `code_hash` CHAR(64) NOT NULL,
+    `attempts` INT UNSIGNED NOT NULL DEFAULT 0,
+    `created_at` DATETIME NOT NULL,
+    `expires_at` DATETIME NOT NULL,
+    `used_at` DATETIME DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_sms_codes_lookup` (`phone`, `purpose`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- In-app notifications (the bell). Email and SMS copies are sent through the Mailer and SmsProvider.
+CREATE TABLE IF NOT EXISTS `notifications` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `user_id` INT UNSIGNED NOT NULL,
+    `kind` VARCHAR(40) NOT NULL,
+    `title` VARCHAR(190) NOT NULL,
+    `body` VARCHAR(500) NOT NULL DEFAULT '',
+    `link` VARCHAR(255) NOT NULL DEFAULT '',
+    `read_at` DATETIME DEFAULT NULL,
+    `created_at` DATETIME NOT NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_notifications_user` (`user_id`, `read_at`, `created_at`),
+    CONSTRAINT `fk_notifications_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

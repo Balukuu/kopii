@@ -150,6 +150,21 @@ final class ProductModel
             $params[':exclude_id'] = (int) $f['exclude_id'];
         }
 
+        // A given list of products (the Saved page). An empty list matches nothing.
+        if (isset($f['ids']) && is_array($f['ids'])) {
+            $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', $f['ids']), static fn(int $v): bool => $v > 0))), 0, 100);
+            if (empty($ids)) {
+                $where[] = '1 = 0';
+            } else {
+                $holders = [];
+                foreach ($ids as $i => $id) {
+                    $holders[] = ':pid' . $i;
+                    $params[':pid' . $i] = $id;
+                }
+                $where[] = 'p.id IN (' . implode(', ', $holders) . ')';
+            }
+        }
+
         return implode(' AND ', $where);
     }
 

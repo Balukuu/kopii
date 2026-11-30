@@ -407,7 +407,7 @@
 
       if (imgEl) {
         const nextSrc = btn.getAttribute('data-lightbox-src') || '';
-        imgEl.alt = btn.getAttribute('data-lightbox-title') || 'Portfolio showcase photo';
+        imgEl.alt = btn.getAttribute('data-lightbox-alt') || btn.getAttribute('data-lightbox-title') || 'Photo of work';
         if (imgEl.getAttribute('src') !== nextSrc) {
           // Dim the previous photo until the new one has loaded (full-size files can be slow on mobile data).
           imgEl.classList.add('is-loading');
@@ -531,6 +531,84 @@
     document.dispatchEvent(new CustomEvent('kopii:saved', { detail: { kind } }));
   };
 
+  // A signed-in person's saved items are also kept on their account: each change is sent, and once
+  // per visit after logging in the phone's lists are merged in and the account's lists come back.
+  const signedIn = document.body.hasAttribute('data-signed-in');
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+  const syncSaved = async (fields) => {
+    if (!signedIn || !csrf) return null;
+    try {
+      const res = await fetch((document.querySelector('meta[name="base-path"]')?.content || '') + '/saved/sync', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ csrf_token: csrf, ...fields }),
+      });
+      return res.ok ? await res.json() : null;
+    } catch {
+      return null;
+    }
+  };
+  const initSavedSync = async () => {
+    if (!signedIn) return;
+    try { if (sessionStorage.getItem('kopii_saved_synced') === '1') return; } catch {}
+    const data = await syncSaved({ op: 'merge', business: readSaved('business').join(','), product: readSaved('product').join(',') });
+    if (!data?.ok) return;
+    writeSaved('business', data.business || []);
+    writeSaved('product', data.product || []);
+    try { sessionStorage.setItem('kopii_saved_synced', '1'); } catch {}
+  };
+
+  // Recently viewed businesses and products (the Saved page shows them). Kept on this phone only.
+  const RECENT_KEY = 'kopii_recent_v1';
+  const readRecent = () => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed.filter((x) => /^[bp]:\d+$/.test(x)) : [];
+    } catch {
+      return [];
+    }
+  };
+  const initRecent = () => {
+    const mark = document.querySelector('[data-recent-kind][data-recent-id]');
+    if (!mark) return;
+    const entry = `${mark.getAttribute('data-recent-kind') === 'product' ? 'p' : 'b'}:${Number(mark.getAttribute('data-recent-id'))}`;
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify([entry, ...readRecent().filter((x) => x !== entry)].slice(0, 12)));
+    } catch {}
+  };
+
+  // The Saved page: what is saved on this phone (and recently viewed) is sent in the address so the
+  // server can show those cards, then swapped into the page.
+  const initSavedPage = async () => {
+    const region = document.querySelector('[data-saved-page]');
+    if (!region) return;
+    await initSavedSync();
+    const recent = readRecent();
+    const params = new URLSearchParams();
+    const add = (key, ids) => { if (ids.length) params.set(key, ids.join(',')); };
+    add('b', readSaved('business'));
+    add('p', readSaved('product'));
+    add('rb', recent.filter((x) => x.startsWith('b:')).map((x) => x.slice(2)));
+    add('rp', recent.filter((x) => x.startsWith('p:')).map((x) => x.slice(2)));
+    if ([...params.keys()].length) {
+      try {
+        const res = await fetch(`${window.location.pathname}?${params}`, { headers: { 'X-Kopii-Partial': '1' }, credentials: 'same-origin' });
+        if (res.ok) {
+          const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+          const fresh = doc.querySelector('[data-saved-page]');
+          if (fresh) region.replaceWith(fresh);
+          document.dispatchEvent(new CustomEvent('kopii:content'));
+        }
+      } catch {}
+    }
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest?.('[data-clear-recent]')) return;
+      try { localStorage.removeItem(RECENT_KEY); } catch {}
+      event.target.closest('.saved-group')?.remove();
+    });
+  };
+
   const initShortlist = () => {
     const tray = document.getElementById('shortlist-tray');
     const countEl = document.getElementById('shortlist-count');
@@ -571,10 +649,13 @@
     document.addEventListener('click', (event) => {
       const btn = event.target.closest?.('.shortlist-btn[data-provider-id], [data-save-kind][data-save-id]');
       if (!btn) return;
+      event.preventDefault();
       const { kind, id } = target(btn);
       if (!id || !SAVE_KEYS[kind]) return;
       const ids = readSaved(kind);
-      writeSaved(kind, ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+      const on = !ids.includes(id);
+      writeSaved(kind, on ? [id, ...ids] : ids.filter((x) => x !== id));
+      syncSaved({ op: on ? 'add' : 'remove', kind, id: String(id) });
     });
 
     clearBtn?.addEventListener('click', () => writeSaved('business', []));
@@ -1021,8 +1102,45 @@
     });
   };
 
+  // Simple tabs ([data-tabs] with role="tablist"): without JavaScript every panel shows, one after the
+  // other. Arrow keys, Home and End move between tabs (the WAI-ARIA tabs pattern).
+  const initTabs = () => {
+    document.querySelectorAll('[data-tabs]').forEach((shell) => {
+      const tabs = [...shell.querySelectorAll('[role="tab"]')];
+      if (!tabs.length) return;
+      const select = (tab, focus = false) => {
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+          t.tabIndex = on ? 0 : -1;
+          const panel = document.getElementById(t.getAttribute('aria-controls') || '');
+          if (panel) panel.hidden = !on;
+        });
+        if (focus) tab.focus();
+      };
+      tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => select(tab));
+        tab.addEventListener('keydown', (e) => {
+          const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+          if (next === undefined) return;
+          e.preventDefault();
+          select(tabs[(next + tabs.length) % tabs.length], true);
+        });
+      });
+      select(tabs.find((t) => t.getAttribute('aria-selected') === 'true') || tabs[0]);
+    });
+  };
+
+  // Footer columns fold on phones so the page ends quickly; they stay open on wider screens.
+  const initFooter = () => {
+    if (!window.matchMedia('(max-width: 47.99rem)').matches) return;
+    document.querySelectorAll('details.footer-col[open]').forEach((d) => d.removeAttribute('open'));
+  };
+
   initAnalyticsConsent();
   initNavbar();
+  initFooter();
+  initTabs();
   initHeroSearch();
   initVerticalTabs();
   initHireWizard();
@@ -1031,6 +1149,8 @@
   initPortfolioLightbox();
   initAuthEnhancements();
   initShortlist();
+  initRecent();
+  if (document.querySelector('[data-saved-page]')) initSavedPage(); else initSavedSync();
   initLiveFilters();
   initNearMe();
   initKeyboardAware();
