@@ -57,7 +57,6 @@ $contactLine = $supportEmail !== ''
 
             <h2>4. Other companies involved</h2>
             <ul>
-                <li><strong>Fonts.</strong> The page font (Plus Jakarta Sans) is loaded from Google Fonts, so Google receives your IP address and browser details when a page loads.</li>
                 <li><strong>WhatsApp.</strong> If you tap "Chat on WhatsApp" you leave Kopii and WhatsApp's own terms and privacy policy apply.</li>
                 <li><strong>Email.</strong> Emails (confirmation links, password resets, new-request alerts) are sent through our web host's mail system.</li>
                 <li><strong>Hosting.</strong> The site and its database run on a web hosting company's servers.</li>

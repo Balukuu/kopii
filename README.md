@@ -57,7 +57,7 @@
 
 All styling lives in `assets/css/app.css`; the rules are written at the top of the file.
 
-- **One font, one outside host.** Pages use Plus Jakarta Sans (weights 300 to 700), loaded from Google Fonts: the only third-party host the site talks to, and the only one the Content-Security-Policy allows for fonts and styles. There is no Adobe Fonts / Typekit kit to license or keep alive. Self-hosting the font files later would remove even that.
+- **One font, no outside host.** Pages use DM Sans, self-hosted: `assets/fonts/dm-sans-latin.woff2` and `dm-sans-latin-ext.woff2`, one variable file per subset covering weights 300 to 700, with the SIL Open Font License in `assets/fonts/OFL.txt`. The `@font-face` rules are at the top of `app.css`, the Latin file is preloaded in the layout, and the Content-Security-Policy allows fonts and styles from the site itself only. `font-display: swap` is set; until DM Sans arrives a "DM Sans Fallback" face shows: Arial resized to DM Sans' width and line metrics, so the page doesn't jump. The stack is `"DM Sans", "DM Sans Fallback", system-ui, -apple-system, sans-serif` (`--font-sans`).
 - **One accent.** Brand blue (`--accent`) is the colour of every primary action, link and focus ring, and there is one primary button per screen. Green means status only (verified, available, success).
 - **Scales, not one-off values.** Spacing `--space-1…9` (4px base), type `--text-xs…3xl`, radii `--radius-control` (6px) and `--radius-card` (12px), icons 16 / 20 / 24px. `svg_icon()` snaps any size to that scale and draws every icon with the same 1.5px line.
 - **Nested corners:** inner radius = outer radius − padding (see `.hero-search`, `.mode-tabs`). Use `max(2px, calc(var(--r-outer) - var(--inset)))`.

@@ -59,4 +59,11 @@ Options -Indexes
     ExpiresByType image/svg+xml "access plus 30 days"
     ExpiresByType text/css "access plus 7 days"
     ExpiresByType application/javascript "access plus 7 days"
+    # Font files never change in place (a new version gets a new file name), so keep them a year.
+    ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+# Some servers don't know the .woff2 type yet; without it browsers may refuse the font.
+<IfModule mod_mime.c>
+    AddType font/woff2 .woff2
 </IfModule>

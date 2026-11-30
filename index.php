@@ -153,6 +153,7 @@ $router->get('/', [MarketplaceController::class, 'home']);
 $router->get('/hire', [MarketplaceController::class, 'hireWizard']);
 $router->post('/hire/brief', [MarketplaceController::class, 'submitHireBrief']);
 $router->get('/explore', [MarketplaceController::class, 'explore']);
+$router->get('/search', [MarketplaceController::class, 'search']);
 $router->get('/about', [MarketplaceController::class, 'about']);
 $router->get('/provider/{slug}', [MarketplaceController::class, 'showProvider']);
 $router->post('/provider/{slug}/inquire', [MarketplaceController::class, 'submitInquiry']);

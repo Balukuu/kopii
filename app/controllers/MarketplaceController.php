@@ -33,14 +33,20 @@ class MarketplaceController
             }
         }
 
+        // Hero popular chips: the categories people have actually joined, busiest first.
+        $heroCategories = array_values(array_filter($categories, static fn($c) => (int) ($c['provider_count'] ?? 0) > 0));
+        usort($heroCategories, static fn($a, $b) => (int) $b['provider_count'] <=> (int) $a['provider_count']);
+
         View::render('pages/home', [
             'pageTitle'         => 'Kopii — Hire Photographers, Creatives & Businesses in Uganda',
             'metaDescription'   => 'Find a real, verified provider in Uganda for the work you need: repairs, solar, cleaning, events, design, photography and more. See their past work and UGX prices, then talk on WhatsApp.',
             'currentRoute'      => '/',
             'cities'            => $uganda['cities'],
+            'areaSuggestions'   => $uganda['kampala_areas'],
             'categories'        => $categories,
             'featuredProviders' => $featuredProviders,
-            'heroSpotlight'     => array_slice($featuredProviders, 0, 5),
+            'heroWork'          => self::heroWork(),
+            'heroCategories'    => array_slice($heroCategories, 0, 5),
             'verticalTabs'      => $verticalTabs,
             'showcaseWork'      => $showcaseWork,
             'stats'             => $stats,
@@ -48,6 +54,68 @@ class MarketplaceController
             'latestOpportunities' => OpportunityModel::latest(3),
             'opportunityKinds'    => $uganda['opportunity_kinds'],
         ]);
+    }
+
+    /**
+     * Up to three real portfolio photos for the home hero, each from a different provider,
+     * verified providers first. Every photo links to the listing it came from.
+     */
+    private static function heroWork(): array
+    {
+        $picked = [];
+        $seen   = [];
+        $feed   = ProviderModel::portfolioShowcaseFeed([], 40);
+        // Stable sort: verified providers first, otherwise keep the feed's featured / newest order.
+        usort($feed, static fn($a, $b) => (int) $b['is_verified'] <=> (int) $a['is_verified']);
+        foreach ($feed as $item) {
+            $pid = (int) $item['provider_id'];
+            if (isset($seen[$pid]) || (string) $item['image_path'] === '') {
+                continue;
+            }
+            $seen[$pid] = true;
+            $picked[]   = $item;
+            if (count($picked) === 3) {
+                break;
+            }
+        }
+        return $picked;
+    }
+
+    /**
+     * The home hero's search form ("I'm looking for ..."). One form serves several destinations, so
+     * it works without JavaScript: Talent and Business & Services go to /explore filtered by provider
+     * type (there "area" also matches the city), Products to /shop and Opportunities to
+     * /opportunities, which filter by city only.
+     */
+    public function search(): void
+    {
+        $cut   = static fn(string $s, int $max): string => function_exists('mb_substr') ? mb_substr($s, 0, $max, 'UTF-8') : substr($s, 0, $max);
+        $find  = (string) ($_GET['find'] ?? '');
+        $q     = $cut(trim((string) ($_GET['q'] ?? '')), 80);
+        $where = $cut(trim((string) ($_GET['where'] ?? '')), 60);
+
+        if ($find !== 'products' && $find !== 'opportunities') {
+            $type = match ($find) {
+                'talent'   => 'freelancer',
+                'business' => 'business',
+                default    => '',
+            };
+            redirect_to('/explore', array_filter(['q' => $q, 'area' => $where, 'type' => $type], 'strlen'));
+        }
+
+        // The shop and the board know cities, not neighbourhoods: keep the place only if it is a city.
+        $city = '';
+        if ($where !== '') {
+            $uganda = require KOPII_ROOT . '/app/config/uganda.php';
+            foreach ($uganda['cities'] as $known) {
+                if (strcasecmp($known, $where) === 0) {
+                    $city = $known;
+                    break;
+                }
+            }
+        }
+
+        redirect_to($find === 'products' ? '/shop' : '/opportunities', array_filter(['q' => $q, 'city' => $city], 'strlen'));
     }
 
     public function hireWizard(): void

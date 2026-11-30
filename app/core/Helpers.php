@@ -131,7 +131,8 @@ function request_is_https(): bool
  *
  * The CSP is what limits the damage of an injection bug: scripts may only come from this site, so
  * injected markup cannot run code or load code from elsewhere. Styles still allow inline `style=""`
- * attributes (the views use them) plus Google Fonts, the one third-party host the layout loads (the page font, Plus Jakarta Sans).
+ * attributes (the views use them). The page font (DM Sans) is self-hosted in assets/fonts, so pages
+ * load nothing from other hosts and fonts and styles are limited to this site too.
  *
  * Optional env.php switches:
  *   'csp'           => true (default, enforce) | 'report-only' (log violations in the browser console
@@ -151,8 +152,8 @@ function send_security_headers(): void
         $directives = [
             "default-src 'self'",
             "script-src 'self'",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-            "font-src 'self' https://fonts.gstatic.com",
+            "style-src 'self' 'unsafe-inline'",
+            "font-src 'self'",
             "img-src 'self' data:",
             "connect-src 'self'",
             "object-src 'none'",
@@ -185,8 +186,8 @@ function base_path(): string
     if ($base !== null) {
         return $base;
     }
-    $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
-    $dir = rtrim(dirname($scriptName), '/');
+    // Normalise after dirname(): on Windows dirname('/index.php') returns '\', not '/'.
+    $dir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/');
     $base = ($dir === '' || $dir === '.') ? '' : $dir;
     return $base;
 }

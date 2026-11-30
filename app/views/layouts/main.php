@@ -35,18 +35,23 @@ $seoNoindex     = !empty($noindex) || request_is_private_area();
     <meta name="twitter:description" content="<?= e($seoDescription) ?>">
     <meta name="twitter:image" content="<?= e($seoImage) ?>">
     <link rel="icon" href="<?= e(asset_url('assets/images/favicon.png')) ?>" type="image/png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap">
+    <?php /* The page font is self-hosted (assets/fonts). Preloading the Latin file starts it with the CSS
+             instead of after it; the Latin Extended file only loads if a page uses those letters. */ ?>
+    <link rel="preload" href="<?= e(asset_url('assets/fonts/dm-sans-latin.woff2')) ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= e(versioned_asset_url('assets/css/app.css')) ?>">
 </head>
 <body class="<?= $curRoute === '/' ? 'is-home' : '' ?>">
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
+    <?php
+    // Which primary link is "this page". Explore's work tab is the gallery; everything else on /explore is services.
+    $exploreTab = $curRoute === '/explore' ? (($_GET['tab'] ?? '') === 'work' ? 'work' : 'services') : '';
+    $navCurrent = static fn(bool $isCurrent): string => $isCurrent ? ' aria-current="page"' : '';
+    ?>
     <header class="site-header">
         <div class="container header-inner">
             <a class="site-logo" href="<?= e(route_url('/')) ?>">
-                <img src="<?= e(asset_url('assets/images/logo-header.png')) ?>" alt="Kopii — Talent &amp; Studios in Uganda" width="220" height="103">
+                <img src="<?= e(versioned_asset_url('assets/images/logo-wordmark.png')) ?>" alt="Kopii home" width="433" height="144">
             </a>
 
             <nav class="site-nav" aria-label="Primary">
@@ -62,24 +67,11 @@ $seoNoindex     = !empty($noindex) || request_is_private_area();
                 </button>
 
                 <ul id="site-menu" class="site-menu" popover="auto">
-                    <li>
-                        <a class="nav-link" href="<?= e(route_url('/explore')) ?>"<?= ($curRoute === '/explore' && ($_GET['tab'] ?? '') !== 'work' && ($_GET['type'] ?? '') !== 'business') ? ' aria-current="page"' : '' ?>>Hire Talent</a>
-                    </li>
-                    <li>
-                        <a class="nav-link" href="<?= e(route_url('/explore', ['type' => 'business'])) ?>"<?= ($curRoute === '/explore' && ($_GET['type'] ?? '') === 'business') ? ' aria-current="page"' : '' ?>>Business &amp; Services</a>
-                    </li>
-                    <li>
-                        <a class="nav-link" href="<?= e(route_url('/explore', ['tab' => 'work'])) ?>"<?= ($curRoute === '/explore' && ($_GET['tab'] ?? '') === 'work') ? ' aria-current="page"' : '' ?>>Clients</a>
-                    </li>
-                    <li>
-                        <a class="nav-link" href="<?= e(route_url('/shop')) ?>"<?= $curRoute === '/shop' ? ' aria-current="page"' : '' ?>>Shop</a>
-                    </li>
-                    <li>
-                        <a class="nav-link" href="<?= e(route_url('/opportunities')) ?>"<?= $curRoute === '/opportunities' ? ' aria-current="page"' : '' ?>>Opportunities</a>
-                    </li>
-                    <li>
-                        <a class="nav-link" href="<?= e(route_url('/about')) ?>"<?= $curRoute === '/about' ? ' aria-current="page"' : '' ?>>About Us</a>
-                    </li>
+                    <li><a class="nav-link" href="<?= e(route_url('/explore')) ?>"<?= $navCurrent($exploreTab === 'services' || str_starts_with($curRoute, '/provider/')) ?>><span class="nav-label">Find services</span><span class="nav-hint">Photographers, caterers, repairs and more</span></a></li>
+                    <li><a class="nav-link" href="<?= e(route_url('/explore', ['tab' => 'work'])) ?>"<?= $navCurrent($exploreTab === 'work') ?>><span class="nav-label">Work gallery</span><span class="nav-hint">Real photos of past work</span></a></li>
+                    <li><a class="nav-link" href="<?= e(route_url('/shop')) ?>"<?= $navCurrent($curRoute === '/shop' || str_starts_with($curRoute, '/product/')) ?>><span class="nav-label">Shop</span><span class="nav-hint">Products from Ugandan businesses</span></a></li>
+                    <li><a class="nav-link" href="<?= e(route_url('/opportunities')) ?>"<?= $navCurrent($curRoute === '/opportunities' || str_starts_with($curRoute, '/opportunities/')) ?>><span class="nav-label">Opportunities</span><span class="nav-hint">Jobs, projects and tenders</span></a></li>
+                    <li><a class="nav-link" href="<?= e(route_url('/hire')) ?>"<?= $navCurrent($curRoute === '/hire') ?>><span class="nav-label">Get matched</span><span class="nav-hint">Answer a few questions, see who fits</span></a></li>
 
                     <li class="nav-divider" aria-hidden="true"></li>
 
@@ -87,43 +79,23 @@ $seoNoindex     = !empty($noindex) || request_is_private_area();
                         <?php if (($authUser['role'] ?? '') === 'admin'): ?>
                             <?php $adminTodo = admin_attention_total(); ?>
                             <li>
-                                <a class="nav-link" href="<?= e(route_url('/admin')) ?>"<?= str_starts_with($curRoute, '/admin') ? ' aria-current="page"' : '' ?>>
+                                <a class="nav-link" href="<?= e(route_url('/admin')) ?>"<?= $navCurrent(str_starts_with($curRoute, '/admin')) ?>>
                                     Admin<?php if ($adminTodo > 0): ?><span class="nav-badge tnum" role="img" aria-label="<?= (int) $adminTodo ?> items need attention"><?= $adminTodo > 99 ? '99+' : (int) $adminTodo ?></span><?php endif; ?>
                                 </a>
                             </li>
                         <?php endif; ?>
-                        <li>
-                            <a class="nav-link" href="<?= e(route_url('/dashboard')) ?>"<?= $curRoute === '/dashboard' ? ' aria-current="page"' : '' ?>>
-                                Studio Dashboard
-                            </a>
-                        </li>
-                        <li>
-                            <a class="nav-link" href="<?= e(route_url('/account')) ?>"<?= $curRoute === '/account' ? ' aria-current="page"' : '' ?>>Account</a>
-                        </li>
-                        <li class="nav-cta-item">
-                            <a class="btn btn-primary btn-nav" href="<?= e(route_url('/hire')) ?>"<?= $curRoute === '/hire' ? ' aria-current="page"' : '' ?>>
-                                Get matched
-                            </a>
-                        </li>
+                        <li><a class="nav-link" href="<?= e(route_url('/dashboard')) ?>"<?= $navCurrent(str_starts_with($curRoute, '/dashboard')) ?>>Dashboard</a></li>
+                        <li><a class="nav-link" href="<?= e(route_url('/account')) ?>"<?= $navCurrent($curRoute === '/account') ?>>Account</a></li>
                         <li class="nav-cta-item">
                             <form method="POST" action="<?= e(route_url('/logout')) ?>" class="inline-logout-form">
                                 <?= csrf_field() ?>
-                                <button type="submit" class="btn btn-outline btn-nav">Log Out</button>
+                                <button type="submit" class="btn btn-outline btn-nav">Log out</button>
                             </form>
                         </li>
                     <?php else: ?>
-                        <li>
-                            <a class="nav-link" href="<?= e(route_url('/register')) ?>"<?= $curRoute === '/register' ? ' aria-current="page"' : '' ?>>
-                                Apply as a Freelancer
-                            </a>
-                        </li>
+                        <li><a class="nav-link" href="<?= e(route_url('/login')) ?>"<?= $navCurrent($curRoute === '/login') ?>>Log in</a></li>
                         <li class="nav-cta-item">
-                            <a class="btn btn-primary btn-nav" href="<?= e(route_url('/hire')) ?>"<?= $curRoute === '/hire' ? ' aria-current="page"' : '' ?>>
-                                Get matched
-                            </a>
-                        </li>
-                        <li>
-                            <a class="nav-link" href="<?= e(route_url('/login')) ?>"<?= $curRoute === '/login' ? ' aria-current="page"' : '' ?>>Log In</a>
+                            <a class="btn btn-outline btn-nav btn-nav-cta" href="<?= e(route_url('/register')) ?>"<?= $navCurrent($curRoute === '/register') ?>>List your business</a>
                         </li>
                     <?php endif; ?>
                 </ul>
