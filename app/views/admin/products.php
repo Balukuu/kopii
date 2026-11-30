@@ -80,7 +80,7 @@ $activeFilters = array_filter($filters, static fn($v) => $v !== '');
                                         <?php endif; ?>
                                     </div>
                                 </td>
-                                <td><span class="tnum"><?= (int) $p['views_count'] ?></span> views &middot; <span class="tnum"><?= (int) $p['enquiry_count'] ?></span> enquiries</td>
+                                <td><span class="tnum"><?= (int) $p['views_count'] ?></span> views &middot; <span class="tnum"><?= (int) $p['enquiry_count'] ?></span> requests</td>
                                 <td>
                                     <form method="POST" action="<?= e(route_url('/admin/products/moderate')) ?>" class="cell-actions">
                                         <?= csrf_field() ?>

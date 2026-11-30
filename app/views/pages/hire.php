@@ -13,7 +13,7 @@ $timelines = [
         <ol class="breadcrumb-list">
             <li><a href="<?= e(route_url('/')) ?>">Kopii</a></li>
             <li aria-hidden="true">/</li>
-            <li aria-current="page">Get matched (Guided Matcher)</li>
+            <li aria-current="page">Get matched</li>
         </ol>
     </div>
 </nav>
@@ -26,16 +26,16 @@ $timelines = [
             </h1>
             <p>
                 <?= $isMatched
-                    ? 'Based on your project scope, Kopii scored the providers on the platform and listed your closest matches below.'
-                    : 'Answer two quick steps to see the best-matching specialists and send one project brief to your top picks.' ?>
+                    ? 'These businesses fit what you told us best. Pick a few and send them one request.'
+                    : 'Answer two quick questions. We show the businesses that fit, and you can send one request to several of them.' ?>
             </p>
         </div>
 
         <div class="wizard-shell">
             <div class="wizard-progress-head">
-                <span id="wizard-progress-label">Kopii Talent Matching Intake</span>
+                <span id="wizard-progress-label">Get matched</span>
                 <span id="wizard-step-status" role="status" aria-live="polite">
-                    <?= $isMatched ? 'Diagnostic Complete (Step 2 of 2)' : 'Step 1 of 2: Select Discipline & Specialist Type' ?>
+                    <?= $isMatched ? 'Step 2 of 2: done' : 'Step 1 of 2: What do you need?' ?>
                 </span>
             </div>
             <progress
@@ -48,53 +48,71 @@ $timelines = [
             <form action="<?= e(route_url('/hire')) ?>#match-results" method="GET" class="stack-form" data-hire-wizard style="margin-block-start:1.5rem;">
                 <input type="hidden" name="matched" value="1">
 
-                <!-- Step 1: Discipline & Specialist Structure -->
+                <!-- Step 1: what kind of business -->
                 <div data-wizard-step="1"<?= $isMatched ? ' hidden' : '' ?>>
                     <div class="stack-form">
                         <fieldset class="form-fieldset">
-                            <legend>1. What type of talent or business are you hiring?</legend>
+                            <legend>1. What kind of business do you need?</legend>
                             <div class="wizard-role-grid">
                                 <label class="choice-card">
                                     <input type="radio" name="category" value=""<?= $criteria['category'] === '' ? ' checked' : '' ?>>
                                     <div>
-                                        <strong class="label-strong">All Disciplines</strong>
-                                        <span class="hint">Match across every discipline on Kopii</span>
+                                        <strong class="label-strong">Any kind</strong>
+                                        <span class="hint">Show me the best matches in every category</span>
                                     </div>
                                 </label>
-                                <?php foreach ($categories as $cat): ?>
+                                <?php
+                                // Categories nobody has joined yet would only lead to "no matches": they wait
+                                // behind "Show all categories" (a native toggle, no JavaScript needed).
+                                $withListings = array_filter($categories, static fn(array $c): bool => (int) $c['provider_count'] > 0);
+                                $noListings   = array_filter($categories, static fn(array $c): bool => (int) $c['provider_count'] === 0);
+                                $catCard = static function (array $cat) use ($criteria): void { ?>
                                     <label class="choice-card">
                                         <input type="radio" name="category" value="<?= e($cat['slug']) ?>"<?= $criteria['category'] === $cat['slug'] ? ' checked' : '' ?>>
                                         <div>
                                             <strong class="label-strong"><?= e($cat['name']) ?></strong>
-                                            <span class="hint"><?= (int) $cat['provider_count'] ?> active <?= (int) $cat['provider_count'] === 1 ? 'specialist' : 'specialists' ?></span>
+                                            <span class="hint"><?= (int) $cat['provider_count'] > 0 ? e(count_noun((int) $cat['provider_count'], 'business', 'businesses')) : 'Nobody listed yet' ?></span>
                                         </div>
                                     </label>
-                                <?php endforeach; ?>
+                                <?php };
+                                foreach ($withListings as $cat) {
+                                    $catCard($cat);
+                                }
+                                ?>
                             </div>
+                            <?php if (!empty($noListings)): ?>
+                                <?php $pickedEmpty = in_array($criteria['category'], array_column($noListings, 'slug'), true); ?>
+                                <details class="more-cats"<?= $pickedEmpty ? ' open' : '' ?>>
+                                    <summary>Show all categories (<?= count($noListings) ?> more, nobody listed yet)</summary>
+                                    <div class="wizard-role-grid">
+                                        <?php foreach ($noListings as $cat) { $catCard($cat); } ?>
+                                    </div>
+                                </details>
+                            <?php endif; ?>
                         </fieldset>
 
                         <fieldset class="form-fieldset">
-                            <legend>2. Preferred engagement structure</legend>
+                            <legend>2. Who would you like to work with?</legend>
                             <div class="choice-grid">
                                 <label class="choice-card">
                                     <input type="radio" name="type" value=""<?= $criteria['type'] === '' ? ' checked' : '' ?>>
                                     <div>
-                                        <strong class="label-strong">Open to Either</strong>
-                                        <span class="hint">Independent freelancers &amp; full studios</span>
+                                        <strong class="label-strong">Either is fine</strong>
+                                        <span class="hint">Freelancers and businesses</span>
                                     </div>
                                 </label>
                                 <label class="choice-card">
                                     <input type="radio" name="type" value="freelancer"<?= $criteria['type'] === 'freelancer' ? ' checked' : '' ?>>
                                     <div>
-                                        <strong class="label-strong">Independent Freelancer</strong>
-                                        <span class="hint">Agile solo creator or specialist</span>
+                                        <strong class="label-strong">A freelancer</strong>
+                                        <span class="hint">One person working alone</span>
                                     </div>
                                 </label>
                                 <label class="choice-card">
                                     <input type="radio" name="type" value="business"<?= $criteria['type'] === 'business' ? ' checked' : '' ?>>
                                     <div>
-                                        <strong class="label-strong">Registered Studio / Business</strong>
-                                        <span class="hint">Multi-person crew for larger productions</span>
+                                        <strong class="label-strong">A business with a team</strong>
+                                        <span class="hint">Better for bigger jobs</span>
                                     </div>
                                 </label>
                             </div>
@@ -102,24 +120,24 @@ $timelines = [
 
                         <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
                             <button type="button" class="btn btn-primary btn-lg" data-wizard-next enterkeyhint="next">
-                                Next: Location &amp; UGX Budget <?= svg_icon('arrow-right', 20) ?>
+                                Next: where and how much <?= svg_icon('arrow-right', 20) ?>
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Step 2: Ugandan Location, Timeline, UGX Budget & Specific Skills -->
+                <!-- Step 2: where, when, budget -->
                 <div data-wizard-step="2"<?= !$isMatched ? ' hidden' : '' ?>>
                     <div class="stack-form">
                         <h2 id="wizard-step2-heading" tabindex="-1" style="margin:0; font-size:1.2rem; color:var(--slate-950);">
-                            Refine Location, Timeline &amp; Target UGX Budget
+                            Where, when and how much?
                         </h2>
 
                         <div class="form-row-2">
                             <div class="field">
-                                <label for="w-city">Event or Project City in Uganda</label>
+                                <label for="w-city">Town</label>
                                 <select id="w-city" name="city">
-                                    <option value="">Anywhere in Uganda / Remote</option>
+                                    <option value="">Anywhere in Uganda</option>
                                     <?php foreach ($cities as $c): ?>
                                         <option value="<?= e($c) ?>"<?= strcasecmp((string) $criteria['city'], $c) === 0 ? ' selected' : '' ?>><?= e($c) ?></option>
                                     <?php endforeach; ?>
@@ -127,9 +145,9 @@ $timelines = [
                             </div>
 
                             <div class="field">
-                                <label for="w-price">Target Starting Rate / Budget (UGX)</label>
+                                <label for="w-price">Your budget</label>
                                 <select id="w-price" name="max_price">
-                                    <option value="0">Flexible / Show Best Matches</option>
+                                    <option value="0">Not sure yet</option>
                                     <?php foreach ([350000 => 'Up to UGX 350,000', 600000 => 'Up to UGX 600,000', 1200000 => 'Up to UGX 1,200,000', 2500000 => 'Up to UGX 2,500,000'] as $val => $lbl): ?>
                                         <option value="<?= $val ?>"<?= (int) $criteria['max_price'] === $val ? ' selected' : '' ?>><?= e($lbl) ?></option>
                                     <?php endforeach; ?>
@@ -138,7 +156,7 @@ $timelines = [
                         </div>
 
                         <fieldset class="form-fieldset">
-                            <legend>How soon do you need to start or book?</legend>
+                            <legend>When do you need it?</legend>
                             <div class="choice-grid">
                                 <?php foreach ($timelines as $tl): ?>
                                     <label class="choice-card">
@@ -150,48 +168,49 @@ $timelines = [
                         </fieldset>
 
                         <div class="field">
-                            <label for="w-q">Specific deliverables or style keywords (Optional)</label>
+                            <label for="w-q">Anything special? (optional)</label>
                             <input
                                 type="search"
                                 id="w-q"
                                 name="q"
                                 value="<?= e($criteria['q']) ?>"
-                                placeholder="e.g. Drone video, Kwanjula introduction, corporate headshots, 3-piece suit..."
+                                aria-describedby="w-q-hint"
                                 spellcheck="false"
                                 autocorrect="off"
                             >
+                            <span class="hint" id="w-q-hint">e.g. drone video, Kwanjula, 3-piece suit</span>
                         </div>
 
                         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.75rem;">
                             <button type="button" class="btn btn-outline" data-wizard-prev enterkeyhint="previous">
-                                <?= svg_icon('chevron-left', 16) ?> Back to Discipline
+                                <?= svg_icon('chevron-left', 16) ?> Back
                             </button>
                             <button type="submit" class="btn btn-primary btn-lg">
-                                <?= svg_icon('sparkles', 20) ?> Match Me With Talent
+                                <?= svg_icon('sparkles', 20) ?> Show my matches
                             </button>
                         </div>
                     </div>
                 </div>
             </form>
             <p class="text-muted" style="margin:1.25rem 0 0; font-size:0.9rem;">
-                Rather have providers come to you? <a href="<?= e(route_url('/opportunities/new')) ?>">Post it as a public opportunity</a> and compare their proposals.
+                Rather have businesses come to you? <a href="<?= e(route_url('/opportunities/new')) ?>">Post a request</a> and compare their offers.
             </p>
         </div>
     </div>
 </section>
 
-<!-- Ranked Matches + Multi-Specialist Direct Brief Dispatch -->
+<!-- Matches, and one request to several of them -->
 <section id="match-results" class="section-pad">
     <div class="container">
         <div class="section-head">
             <div>
                 <h2>
-                    <?= $selectedCat ? 'Best ' . e($selectedCat['name']) . ' matches for your brief' : 'Best matches for your brief' ?>
+                    <?= $selectedCat ? 'Best ' . e($selectedCat['name']) . ' matches' : 'Your best matches' ?>
                 </h2>
-                <p>Each specialist below is scored on verification status, Ugandan location alignment, UGX budget fit, and portfolio depth.</p>
+                <p>Sorted by: Verified first, then town, budget and how much work they show.</p>
             </div>
             <a href="<?= e(route_url('/explore', array_filter(['category' => $criteria['category'], 'city' => $criteria['city']]))) ?>" class="btn btn-outline btn-sm">
-                Browse all providers
+                See all businesses
             </a>
         </div>
 
@@ -204,10 +223,10 @@ $timelines = [
 
             <aside class="sticky-hire-card" aria-labelledby="brief-dispatch-heading">
                 <h3 id="brief-dispatch-heading" style="margin:0 0 0.4rem; font-size:1.25rem; color:var(--slate-950);">
-                    Send One Brief to Your Top Matches
+                    Send one request to several
                 </h3>
                 <p class="text-muted" style="margin:0 0 1.1rem; font-size:0.88rem;">
-                    Select up to 5 matched specialists below to deliver your project brief straight into their Kopii Leads Inbox simultaneously.
+                    Tick up to 5 businesses. Each gets your request and can reply by phone or WhatsApp.
                 </p>
 
                 <form method="POST" action="<?= e(route_url('/hire/brief')) ?>" class="stack-form" aria-labelledby="brief-dispatch-heading">
@@ -223,7 +242,7 @@ $timelines = [
                     </div>
 
                     <fieldset class="form-fieldset" style="padding:0.95rem;">
-                        <legend>Matched recipients (1–5) *</legend>
+                        <legend>Send to (1 to 5) *</legend>
                         <div style="display:grid; grid-template-columns:minmax(0, 1fr); gap:0.5rem;">
                             <?php foreach (array_slice($matches, 0, 5) as $idx => $m): ?>
                                 <label class="match-select-row">
@@ -246,7 +265,7 @@ $timelines = [
                     </fieldset>
 
                     <div class="field">
-                        <label for="b-name">Your Full Name *</label>
+                        <label for="b-name">Your name *</label>
                         <input
                             type="text"
                             id="b-name"
@@ -256,27 +275,29 @@ $timelines = [
                             data-error="b-name-err"
                             required
                         >
-                        <div id="b-name-err" class="error-msg">Please enter your full name.</div>
+                        <div id="b-name-err" class="error-msg">Enter your name.</div>
                     </div>
 
                     <div class="form-row-2">
                         <div class="field">
-                            <label for="b-phone">Phone / WhatsApp *</label>
+                            <label for="b-phone">Phone or WhatsApp *</label>
                             <input
                                 type="tel"
                                 id="b-phone"
                                 name="client_phone"
                                 value="<?= e(old('client_phone')) ?>"
-                                placeholder="+256 77..."
+                                inputmode="tel"
                                 autocomplete="tel"
+                                aria-describedby="b-phone-hint"
                                 data-error="b-phone-err"
                                 required
                             >
-                            <div id="b-phone-err" class="error-msg">Enter your phone or WhatsApp number.</div>
+                            <span class="hint" id="b-phone-hint">e.g. 0772 123 456</span>
+                            <div id="b-phone-err" class="error-msg">Enter a phone number like 0772 123 456.</div>
                         </div>
 
                         <div class="field">
-                            <label for="b-email">Email (Optional)</label>
+                            <label for="b-email">Email (optional)</label>
                             <input
                                 type="email"
                                 id="b-email"
@@ -288,30 +309,30 @@ $timelines = [
                                 spellcheck="false"
                                 data-error="b-email-err"
                             >
-                            <div id="b-email-err" class="error-msg">That email address does not look right. Fix it, or leave it blank.</div>
+                            <div id="b-email-err" class="error-msg">Check the email address, or leave it empty.</div>
                         </div>
                     </div>
 
                     <div class="form-row-2">
                         <div class="field">
-                            <label for="b-date">Target Date (Optional)</label>
+                            <label for="b-date">When? (optional)</label>
                             <input type="date" id="b-date" name="event_date" value="<?= e(old('event_date')) ?>">
                         </div>
                         <div class="field">
-                            <label for="b-budget">Budget in UGX (Optional)</label>
+                            <label for="b-budget">Budget in UGX (optional)</label>
                             <input
                                 type="text"
                                 inputmode="numeric"
                                 id="b-budget"
                                 name="budget_ugx"
                                 value="<?= e(old('budget_ugx', $criteria['max_price'] > 0 ? (string) $criteria['max_price'] : '')) ?>"
-                                placeholder="e.g. 900000"
+                                placeholder="e.g. 900k"
                             >
                         </div>
                     </div>
 
                     <div class="field">
-                        <label for="b-loc">Venue or Ugandan City (Optional)</label>
+                        <label for="b-loc">Where? (optional)</label>
                         <input
                             type="text"
                             id="b-loc"
@@ -322,27 +343,28 @@ $timelines = [
                     </div>
 
                     <div class="field">
-                        <label for="b-details">Project Scope &amp; Deliverables *</label>
+                        <label for="b-details">What do you need? *</label>
                         <textarea
                             id="b-details"
                             name="project_details"
                             minlength="8"
                             data-error="b-details-err"
                             required
-                            placeholder="Describe your event or project, key deliverables, hours/days needed, and any style references..."
+                            aria-describedby="b-details-hint"
                         ><?= e(old('project_details')) ?></textarea>
-                        <div id="b-details-err" class="error-msg">Please describe your project (at least 8 characters).</div>
+                        <span class="hint" id="b-details-hint">e.g. &ldquo;Photos for a Kwanjula in Mukono on 3 May, about 200 guests&rdquo;</span>
+                        <div id="b-details-err" class="error-msg">Write a few words about what you need (at least 8 letters).</div>
                     </div>
 
-                    <p class="hint form-privacy">Your details go to the providers you selected so they can reply. See our <a href="<?= e(route_url('/privacy')) ?>">Privacy Policy</a>.</p>
+                    <p class="hint form-privacy">Your name, phone and message go to the businesses you ticked so they can reply. See our <a href="<?= e(route_url('/privacy')) ?>">Privacy Policy</a>.</p>
 
                     <button type="submit" class="btn btn-primary btn-lg btn-block">
-                        <?= svg_icon('mail', 20) ?> Dispatch Brief to Selected Talent
+                        <?= svg_icon('mail', 20) ?> Send request
                     </button>
 
                     <div class="risk-free-box" style="margin-block-start:0.25rem;">
                         <?= svg_icon('shield', 20) ?>
-                        <span><strong>Direct hire:</strong> Free to inquire. Specialists reply directly to your WhatsApp, phone, or email with tailored UGX quotes.</span>
+                        <span><strong>Free to ask.</strong> Kopii doesn&rsquo;t take payments yet. Agree the price in writing and don&rsquo;t pay everything upfront. <a href="<?= e(route_url('/safety')) ?>">Safety tips</a></span>
                     </div>
                 </form>
             </aside>

@@ -70,14 +70,14 @@ defined('KOPII_APP') or exit('Direct access denied.');
 
             <h2>If you are buying or selling products</h2>
             <ul>
-                <li><strong>Buyers:</strong> meet in a busy public place in daytime and bring someone with you. Check the item (switch on a phone or a TV, look at the serial number, test it) before you pay. Be wary of a seller who wants payment first and promises delivery later.</li>
+                <li><strong>Customers buying something:</strong> meet in a busy public place in daytime and bring someone with you. Check the item (switch on a phone or a TV, look at the serial number, test it) before you pay. Be wary of a seller who wants payment first and promises delivery later.</li>
                 <li><strong>Sellers:</strong> hand over the item only after the money has reached your own account.</li>
                 <li>For delivery by a courier or boda boda, pay the courier for the delivery, and pay the seller when you have the item in your hands.</li>
             </ul>
 
             <h2>If you are answering a job or tender</h2>
             <ul>
-                <li>A real employer or buyer never asks you to pay to apply, to be shortlisted or to "release" a contract.</li>
+                <li>A real employer or customer never asks you to pay to apply, to be shortlisted or to "release" a contract.</li>
                 <li>Find out who the organisation is before you share documents. Keep your ID numbers private until you are sure.</li>
             </ul>
 

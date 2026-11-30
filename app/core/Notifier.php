@@ -55,9 +55,9 @@ final class Notifier
             if ($whatsapp !== '#') {
                 $lines[] = 'Reply on WhatsApp: ' . $whatsapp;
             }
-            $lines[] = 'Open your Kopii inbox: ' . absolute_url('/dashboard', ['tab' => 'inquiries']);
+            $lines[] = 'See it in Customer requests: ' . absolute_url('/dashboard', ['tab' => 'inquiries']);
             $lines[] = '';
-            $lines[] = 'You can also just reply to this email to reach the client directly.';
+            $lines[] = 'You can also reply to this email to reach the customer directly.';
 
             Mailer::send(
                 (string) $target['email'],
@@ -193,7 +193,7 @@ final class Notifier
             $body = implode("\n", [
                 'Hi ' . self::firstName((string) ($provider['owner_name'] ?? '')) . ',',
                 '',
-                $provider['business_name'] . ' is live on Kopii again. Clients can find it in search and send you quote requests.',
+                $provider['business_name'] . ' is live on Kopii again. Customers can find it in search and send you requests.',
                 absolute_url('/provider/' . $provider['slug']),
             ]);
             Mailer::send((string) $provider['owner_email'], 'Your Kopii listing is live again', $body);
@@ -251,7 +251,7 @@ final class Notifier
                 'Your public page: ' . absolute_url('/provider/' . $provider['slug']),
                 'Your dashboard: ' . absolute_url('/dashboard'),
                 '',
-                'Tip: listings with at least 3 photos of real work and clear prices get more enquiries, and can earn the Verified badge.',
+                'Tip: listings with at least 3 photos of real work and clear prices get more requests, and can earn the Verified badge.',
             ]);
             Mailer::send((string) $provider['owner_email'], 'Your Kopii listing is live', $body);
         } catch (Throwable $e) {
@@ -305,7 +305,7 @@ final class Notifier
                 'Hi ' . self::firstName((string) ($lead['client_name'] ?? '')) . ',',
                 '',
                 $productName !== ''
-                    ? 'Your enquiry about "' . self::limit($productName, 120) . '" was sent to ' . $names[0] . ' on Kopii.'
+                    ? 'Your message about "' . self::limit($productName, 120) . '" was sent to ' . $names[0] . ' on Kopii.'
                     : 'Your request was sent to ' . (count($names) === 1 ? $names[0] : count($names) . ' businesses on Kopii:') . (count($names) === 1 ? ' on Kopii.' : ''),
             ];
             if (count($names) > 1) {
@@ -324,7 +324,7 @@ final class Notifier
             $lines[] = '';
             $lines[] = "If you didn't send this, you can ignore this email.";
 
-            Mailer::send($email, ($productName !== '' ? 'Your enquiry was sent' : 'Your request was sent') . ' — Kopii', implode("\n", $lines));
+            Mailer::send($email, ($productName !== '' ? 'Your message was sent' : 'Your request was sent') . ' — Kopii', implode("\n", $lines));
         } catch (Throwable $e) {
             error_log('[Kopii] lead confirmation failed: ' . $e->getMessage());
         }
@@ -609,7 +609,7 @@ final class Notifier
             return Mailer::send($to, 'Kopii test email', implode("\n", [
                 'This is a test email from your Kopii site (' . absolute_url('/') . ').',
                 '',
-                'If you can read this in your inbox, lead alerts, password resets and confirmation links can reach people.',
+                'If you can read this in your inbox, request alerts, password resets and confirmation links can reach people.',
                 'If it landed in spam, set up SPF and DKIM for your domain in cPanel (Email Deliverability).',
             ]));
         } catch (Throwable $e) {

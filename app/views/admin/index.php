@@ -98,7 +98,7 @@ $levelLabel  = [SiteHealth::OK => 'Fine', SiteHealth::WARN => 'Review', SiteHeal
             <form method="POST" action="<?= e(route_url('/admin/health/test-email')) ?>">
                 <?= csrf_field() ?>
                 <button type="submit" class="btn btn-outline btn-sm"><?= svg_icon('mail', 16) ?> Send a test email to me</button>
-                <span class="hint">Proves that lead alerts, password resets and confirmation links can reach an inbox.</span>
+                <span class="hint">Proves that request alerts, password resets and confirmation links can reach an inbox.</span>
             </form>
         </div>
         <?php endif; ?>
@@ -126,7 +126,7 @@ $levelLabel  = [SiteHealth::OK => 'Fine', SiteHealth::WARN => 'Review', SiteHeal
                 <strong class="tnum"><?= (int) $week['proposals'] ?></strong>
             </div>
             <div class="kpi-card">
-                <span>Quote requests &amp; enquiries</span>
+                <span>Customer requests</span>
                 <strong class="tnum"><?= (int) $week['inquiries'] ?></strong>
             </div>
             <div class="kpi-card">

@@ -6,7 +6,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
         <div class="section-head">
             <div>
                 <h1 style="margin:0; font-size:1.85rem; color:var(--navy-900);">Hello, <?= e($user['full_name']) ?></h1>
-                <p class="text-muted">Track your sent quote requests or launch a Freelancer / Business Showcase profile anytime.</p>
+                <p class="text-muted">See the requests you sent. Run a business? You can list it any time.</p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
                 <a href="<?= e(route_url('/explore')) ?>" class="btn btn-outline">Browse providers</a>
@@ -50,7 +50,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
             <div class="content-panel">
                 <h2>Your Sent Quote Requests (<?= count($sentInquiries) ?>)</h2>
                 <?php if (empty($sentInquiries)): ?>
-                    <p class="text-muted">You haven't sent any quote inquiries yet. Browse photographers and businesses on Kopii to get started!</p>
+                    <p class="text-muted">You have not sent any requests yet. Find a business and tap Get a quote.</p>
                 <?php else: ?>
                     <?php foreach ($sentInquiries as $inq): ?>
                         <article class="lead-card">
@@ -69,7 +69,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
                                 </p>
                             <?php endif; ?>
                             <p style="margin:0 0 0.5rem; font-size:0.92rem;"><?= e($inq['project_details']) ?></p>
-                            <a href="<?= e(whatsapp_url((string) $inq['provider_whatsapp'], 'Hi ' . $inq['business_name'] . ', following up on my Kopii inquiry!')) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">
+                            <a href="<?= e(whatsapp_url((string) $inq['provider_whatsapp'], 'Hi ' . $inq['business_name'] . ', I am following up on my request on Kopii.')) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">
                                 <?= svg_icon('whatsapp', 16) ?> Chat on WhatsApp
                             </a>
                         </article>
@@ -78,8 +78,8 @@ defined('KOPII_APP') or exit('Direct access denied.');
             </div>
 
             <aside class="content-panel">
-                <h2>Want to Showcase Your Own Work?</h2>
-                <p class="text-muted" style="font-size:0.9rem;">Activate a free Freelancer or Business Showcase profile on your account in seconds.</p>
+                <h2>Run a business?</h2>
+                <p class="text-muted" style="font-size:0.9rem;">List it free on this account. It takes a few minutes.</p>
                 <form method="POST" action="<?= e(route_url('/dashboard/become-provider')) ?>" class="stack-form">
                     <?= csrf_field() ?>
                     <div class="field">
@@ -104,7 +104,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
                         <label for="bp-phone">Phone / WhatsApp (+256) *</label>
                         <input type="tel" id="bp-phone" name="phone" placeholder="+256 77..." required>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block">Activate My Showcase</button>
+                    <button type="submit" class="btn btn-primary btn-block">List my business free</button>
                 </form>
             </aside>
         </div>

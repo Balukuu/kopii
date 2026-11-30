@@ -6733,3 +6733,17 @@ html.data-saver *::after {
 .trust-case-link {
   min-block-size: 44px;
 }
+
+.more-cats {
+  margin-block-start: var(--space-3);
+}
+.more-cats > summary {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+}
+.more-cats[open] > summary {
+  margin-block-end: var(--space-3);
+}

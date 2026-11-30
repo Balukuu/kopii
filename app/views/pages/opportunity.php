@@ -64,15 +64,15 @@ $statusNote = match (true) {
                         <p class="text-muted m-0">This opportunity is not taking proposals any more. <a href="<?= e(route_url('/opportunities')) ?>">See what is open</a>.</p>
 
                     <?php elseif (!$authUser): ?>
-                        <p class="text-muted">Log in or create a free account to send a proposal. Your showcase profile is what the person who posted this will look at.</p>
+                        <p class="text-muted">Log in or create a free account to send a proposal. Your listing is what the person who posted this will look at.</p>
                         <div style="display:flex; flex-wrap:wrap; gap:0.65rem;">
                             <a class="btn btn-primary" href="<?= e(route_url('/login')) ?>">Log in</a>
                             <a class="btn btn-outline" href="<?= e(route_url('/register')) ?>">Create an account</a>
                         </div>
 
                     <?php elseif ($provider === null): ?>
-                        <p class="text-muted">To send a proposal you need a showcase profile, so the person who posted this can see who you are and how to reach you. It is free and takes a minute.</p>
-                        <a class="btn btn-primary" href="<?= e(route_url('/dashboard')) ?>">Create my showcase profile</a>
+                        <p class="text-muted">To send an offer you need a listing, so the person who posted this can see who you are and how to reach you. It is free and takes a minute.</p>
+                        <a class="btn btn-primary" href="<?= e(route_url('/dashboard')) ?>">Create my listing</a>
 
                     <?php elseif ($provider['status'] !== 'active'): ?>
                         <p class="text-muted m-0">Your listing is hidden right now, so you cannot send proposals. Check your email for the reason.</p>

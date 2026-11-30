@@ -65,7 +65,7 @@ $activeFilters = array_filter($filters, static fn($v) => $v !== '');
                         <tr>
                             <th scope="col">Listing</th>
                             <th scope="col">Category &amp; city</th>
-                            <th scope="col">Work / leads</th>
+                            <th scope="col">Work photos / requests</th>
                             <th scope="col">Status</th>
                             <th scope="col">Joined</th>
                             <th scope="col"><span class="visually-hidden">Actions</span></th>

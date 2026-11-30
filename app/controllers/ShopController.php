@@ -170,7 +170,7 @@ class ShopController
         [$clean, $problems] = MarketplaceController::cleanLead($_POST);
         if (!empty($problems)) {
             set_old_input($_POST);
-            flash('error', 'Please check: ' . implode('; ', $problems) . '.');
+            flash('error', 'Nothing was sent yet. ' . implode(' ', $problems));
             redirect_to('/product/' . $slug);
         }
 

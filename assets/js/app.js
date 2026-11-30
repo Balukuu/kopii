@@ -192,7 +192,7 @@
       step1.hidden = true;
       step2.hidden = false;
       if (progressEl) progressEl.value = 100;
-      if (statusEl) statusEl.textContent = 'Step 2 of 2: Location, Timeline & UGX Budget';
+      if (statusEl) statusEl.textContent = 'Step 2 of 2: Where, when and how much?';
       step2Heading?.focus();
     });
 
@@ -200,7 +200,7 @@
       step2.hidden = true;
       step1.hidden = false;
       if (progressEl) progressEl.value = 50;
-      if (statusEl) statusEl.textContent = 'Step 1 of 2: Select Discipline & Specialist Type';
+      if (statusEl) statusEl.textContent = 'Step 1 of 2: What do you need?';
       const checkedRadio = step1.querySelector('input[type="radio"]:checked') || step1.querySelector('input');
       checkedRadio?.focus();
     });

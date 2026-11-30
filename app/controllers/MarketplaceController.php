@@ -165,23 +165,23 @@ class MarketplaceController
 
         $problems = [];
         if (text_length($clean['name']) < 2 || text_length($clean['name']) > 100) {
-            $problems[] = 'your name';
+            $problems[] = 'Enter your name.';
         }
         // Optional: most people here reach each other by phone or WhatsApp. If one is given it must be real.
         if ($clean['email'] !== '' && (!filter_var($clean['email'], FILTER_VALIDATE_EMAIL) || strlen($clean['email']) > 190)) {
-            $problems[] = 'a valid email address, or leave it blank';
+            $problems[] = 'Check the email address, or leave it empty.';
         }
         $digits = phone_digit_count($clean['phone']);
         if ($digits < 9 || $digits > 15) {
-            $problems[] = 'a valid phone / WhatsApp number';
+            $problems[] = 'Enter a phone number like 0772 123 456.';
         }
         if (text_length($clean['details']) < 8) {
-            $problems[] = 'a short description of what you need';
+            $problems[] = 'Write a few words about what you need.';
         } elseif (text_length($clean['details']) > 3000) {
-            $problems[] = 'a shorter description (3,000 characters at most)';
+            $problems[] = 'Make your message shorter (3,000 letters at most).';
         }
         if (text_length($clean['event_date']) > 40 || text_length($clean['location']) > 150) {
-            $problems[] = 'a shorter date and location';
+            $problems[] = 'Make the date and place shorter.';
         }
 
         return [$clean, $problems];
@@ -219,15 +219,15 @@ class MarketplaceController
 
         [$clean, $problems] = self::cleanLead($_POST);
         if (empty($providerIds)) {
-            array_unshift($problems, 'at least one available provider');
+            array_unshift($problems, 'Tick at least one business to send it to.');
         }
         if (text_length($timeline) > 60) {
-            $problems[] = 'a shorter timeline';
+            $problems[] = 'Make the time shorter.';
         }
 
         if (!empty($problems)) {
             set_old_input($_POST);
-            flash('error', 'Please check: ' . implode('; ', $problems) . '.');
+            flash('error', 'Nothing was sent yet. ' . implode(' ', $problems));
             redirect_to('/hire', $backTo);
         }
 
@@ -529,7 +529,7 @@ class MarketplaceController
         [$clean, $problems] = self::cleanLead($_POST);
         if (!empty($problems)) {
             set_old_input($_POST);
-            flash('error', 'Please check: ' . implode('; ', $problems) . '.');
+            flash('error', 'Nothing was sent yet. ' . implode(' ', $problems));
             redirect_to('/provider/' . $slug);
         }
 

@@ -29,7 +29,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
                 <ul class="deliverables-list">
                     <li><?= svg_icon('check', 16) ?> <span>A business page with photos, prices and hours</span></li>
                     <li><?= svg_icon('check', 16) ?> <span>Sell products in the Kopii shop</span></li>
-                    <li><?= svg_icon('check', 16) ?> <span>Enquiries to your dashboard, email and WhatsApp</span></li>
+                    <li><?= svg_icon('check', 16) ?> <span>Customer requests to your dashboard, email and WhatsApp</span></li>
                 </ul>
                 <span class="btn btn-primary btn-block">List my business</span>
                 <span class="hint">Free at launch. Each new listing is checked before it goes live.</span>

@@ -72,7 +72,7 @@ $quick  = [
                     <tr>
                         <th scope="col">Category</th>
                         <th scope="col">Live listings now</th>
-                        <th scope="col">Quote requests and enquiries in this period</th>
+                        <th scope="col">Customer requests in this period</th>
                     </tr>
                 </thead>
                 <tbody>

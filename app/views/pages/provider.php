@@ -151,9 +151,9 @@ if (!empty($hours) || $address !== '') {
     </nav>
 
     <div class="profile-layout">
-        <!-- Main Left Column: Portfolio Showcase, Service Packages, Bio, Reviews -->
+        <!-- Main column: work photos, prices, shop, about, reviews -->
         <div>
-            <!-- 1. Portfolio Work Showcase -->
+            <!-- 1. Work photos -->
             <section class="content-panel" id="work" aria-labelledby="portfolio-heading">
                 <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-block-end:1.1rem;">
                     <h2 id="portfolio-heading" class="m-0">Photos of their work (<?= count($portfolio) ?>)</h2>
@@ -251,7 +251,7 @@ if (!empty($hours) || $address !== '') {
                 <?php endif; ?>
             </section>
 
-            <!-- 4. Client Reviews & Leave a Review -->
+            <!-- 4. Reviews and writing one -->
             <section class="content-panel" id="reviews" aria-labelledby="reviews-heading">
                 <h2 id="reviews-heading">Reviews (<?= count($reviews) ?>)</h2>
 

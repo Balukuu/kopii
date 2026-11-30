@@ -8,7 +8,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem;">
             <div>
                 <div class="card-badges" style="margin-block-end:0.4rem;">
-                    <span class="badge badge-featured">Provider Studio</span>
+                    <span class="badge badge-featured">Your business</span>
                     <?php if (!empty($provider['is_verified'])): ?>
                         <span class="badge badge-verified"><?= svg_icon('verified', 16) ?> Verified</span>
                     <?php endif; ?>
@@ -21,16 +21,16 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                 </p>
             </div>
             <a href="<?= e($publicUrl) ?>" class="btn btn-outline btn-sm">
-                <?= svg_icon('globe', 16) ?> View Public Showcase
+                <?= svg_icon('globe', 16) ?> See my listing
             </a>
         </div>
 
-        <nav class="dash-tabs" aria-label="Studio dashboard sections">
+        <nav class="dash-tabs" aria-label="Dashboard sections">
             <a class="dash-tab" href="<?= e(route_url('/dashboard', ['tab' => 'overview'])) ?>"<?= $tab === 'overview' ? ' aria-current="page"' : '' ?>>
                 Overview
             </a>
             <a class="dash-tab" href="<?= e(route_url('/dashboard', ['tab' => 'inquiries'])) ?>"<?= $tab === 'inquiries' ? ' aria-current="page"' : '' ?>>
-                <?= svg_icon('inbox', 16) ?> Client Leads (<?= (int) $inquiryCounts['new'] ?> new)
+                <?= svg_icon('inbox', 16) ?> Customer requests (<?= (int) $inquiryCounts['new'] ?> new)
             </a>
             <a class="dash-tab" href="<?= e(route_url('/dashboard', ['tab' => 'portfolio'])) ?>"<?= $tab === 'portfolio' ? ' aria-current="page"' : '' ?>>
                 <?= svg_icon('image', 16) ?> Portfolio Work (<?= count($portfolio) ?>)
@@ -73,7 +73,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
             </div>
         <?php elseif ($listingStatus !== 'active'): ?>
             <div class="alert alert-warning" role="status">
-                Your listing is paused by the Kopii team, so it is hidden from search and clients cannot send you quote requests.
+                Your listing is paused by the Kopii team, so it is hidden from search and customers cannot send you requests.
                 Check your email for the reason, or contact the Kopii team to have it made live again.
             </div>
         <?php endif; ?>
@@ -85,15 +85,15 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                     <strong class="tnum"><?= number_format((int) $provider['views_count']) ?></strong>
                 </div>
                 <div class="kpi-card">
-                    <span>New Quote Leads</span>
+                    <span>New requests</span>
                     <strong class="tnum"><?= (int) $inquiryCounts['new'] ?></strong>
                 </div>
                 <div class="kpi-card">
-                    <span>Portfolio Showcases</span>
+                    <span>Work photos</span>
                     <strong><?= count($portfolio) ?></strong>
                 </div>
                 <div class="kpi-card">
-                    <span>Client Rating</span>
+                    <span>Customer rating</span>
                     <strong class="tnum"><?= (int) $provider['review_count'] > 0 ? number_format((float) $provider['avg_rating'], 1) . ' ★' : 'New' ?></strong>
                 </div>
             </div>
@@ -146,11 +146,11 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
 
                     <div class="content-panel">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-block-end:1rem;">
-                            <h2 class="m-0">Recent Client Inquiries</h2>
-                            <a href="<?= e(route_url('/dashboard', ['tab' => 'inquiries'])) ?>" class="btn btn-outline btn-sm">Open Full Inbox</a>
+                            <h2 class="m-0">Recent customer requests</h2>
+                            <a href="<?= e(route_url('/dashboard', ['tab' => 'inquiries'])) ?>" class="btn btn-outline btn-sm">See all requests</a>
                         </div>
                         <?php if (empty($inquiries)): ?>
-                            <p class="text-muted m-0">No direct inquiries yet. Keep uploading portfolio photos and packages so clients can discover your work!</p>
+                            <p class="text-muted m-0">No requests yet. Add photos of your work and your prices so customers can find you.</p>
                         <?php else: ?>
                             <?php foreach (array_slice($inquiries, 0, 3) as $inq): ?>
                                 <div class="lead-card<?= $inq['status'] === 'new' ? ' is-new' : '' ?>">
@@ -195,7 +195,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
         <?php elseif ($tab === 'inquiries'): ?>
             <div class="content-panel">
                 <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem; margin-block-end:1.25rem;">
-                    <h2 class="m-0">Client Quote &amp; Booking Leads (<?= (int) $inquiryCounts['all'] ?>)</h2>
+                    <h2 class="m-0">Customer requests (<?= (int) $inquiryCounts['all'] ?>)</h2>
                     <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
                         <?php foreach (['' => 'All (' . $inquiryCounts['all'] . ')', 'new' => 'New (' . $inquiryCounts['new'] . ')', 'contacted' => 'Contacted (' . $inquiryCounts['contacted'] . ')', 'booked' => 'Booked (' . $inquiryCounts['booked'] . ')'] as $stKey => $stLabel): ?>
                             <a
@@ -209,7 +209,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                 </div>
 
                 <?php if (empty($inquiries)): ?>
-                    <p class="text-muted">No leads in this view yet.</p>
+                    <p class="text-muted">No requests here yet.</p>
                 <?php else: ?>
                     <?php foreach ($inquiries as $inq): ?>
                         <?php
@@ -233,7 +233,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
 
                                 <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
                                     <a href="<?= e(whatsapp_url((string) $inq['client_phone'], $replyText)) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">
-                                        <?= svg_icon('whatsapp', 16) ?> WhatsApp Client
+                                        <?= svg_icon('whatsapp', 16) ?> WhatsApp customer
                                     </a>
                                     <a href="<?= e(tel_url((string) $inq['client_phone'])) ?>" class="btn btn-outline btn-sm">
                                         <?= svg_icon('phone', 16) ?> Call
@@ -255,7 +255,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                                     <span class="tag-chip"><?= !empty($inq['product_name']) ? 'Deliver to' : 'Location' ?>: <?= e($inq['event_location']) ?></span>
                                 <?php endif; ?>
                                 <?php if (!empty($inq['budget_ugx'])): ?>
-                                    <span class="tag-chip">Client Budget: <?= e(format_ugx($inq['budget_ugx'])) ?></span>
+                                    <span class="tag-chip">Budget: <?= e(format_ugx($inq['budget_ugx'])) ?></span>
                                 <?php endif; ?>
                             </div>
 
@@ -266,7 +266,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                             <form method="POST" action="<?= e(route_url('/dashboard/inquiries/status')) ?>" style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem;">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="inquiry_id" value="<?= (int) $inq['id'] ?>">
-                                <label for="st-<?= (int) $inq['id'] ?>" style="font-size:0.85rem; font-weight:700;">Lead Status:</label>
+                                <label for="st-<?= (int) $inq['id'] ?>" style="font-size:0.85rem; font-weight:700;">Status:</label>
                                 <select id="st-<?= (int) $inq['id'] ?>" name="status" style="inline-size:auto; min-block-size:40px; padding:0.35rem 0.7rem;">
                                     <?php foreach (['new' => 'New', 'contacted' => 'Contacted', 'booked' => 'Booked / Won', 'archived' => 'Archived'] as $k => $v): ?>
                                         <option value="<?= $k ?>"<?= $inq['status'] === $k ? ' selected' : '' ?>><?= e($v) ?></option>
@@ -350,7 +350,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                         </div>
                         <div class="field">
                             <label for="p-desc">Short Story / Details (Optional)</label>
-                            <textarea id="p-desc" name="description" maxlength="1000" placeholder="Lighting, brief, or what you delivered for this client..."><?= e($ei['description'] ?? '') ?></textarea>
+                            <textarea id="p-desc" name="description" maxlength="1000" placeholder="Lighting, brief, or what you did for this customer..."><?= e($ei['description'] ?? '') ?></textarea>
                         </div>
                         <div class="checkbox-row">
                             <input type="checkbox" id="p-feat" name="is_featured" value="1"<?= $ei === null || !empty($ei['is_featured']) ? ' checked' : '' ?>>
@@ -472,7 +472,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                         </div>
                         <p class="hint" style="margin-block-start:0;">Your <?= e($plan['name']) ?> plan allows up to <?= (int) $productLimit ?> products.</p>
                         <?php if (empty($products)): ?>
-                            <p class="text-muted m-0">List what you sell: photos, a price in UGX and a short description. Buyers message you straight from the product page, and their messages land in your Client Leads inbox.</p>
+                            <p class="text-muted m-0">List what you sell: photos, a price in UGX and a short description. Customers message you from the product page, and their messages land in Customer requests.</p>
                         <?php else: ?>
                             <?php foreach ($products as $prod): ?>
                                 <?php
@@ -498,7 +498,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                                             <?= (int) $prod['price_ugx'] > 0 && $prod['price_unit'] !== 'each' ? ' ' . e($prod['price_unit']) : '' ?>
                                             &middot; <?= e($prod['category_name']) ?>
                                             &middot; <?= (int) $prod['views_count'] ?> views
-                                            &middot; <?= (int) $prod['enquiry_count'] ?> <?= (int) $prod['enquiry_count'] === 1 ? 'enquiry' : 'enquiries' ?>
+                                            &middot; <?= (int) $prod['enquiry_count'] ?> <?= (int) $prod['enquiry_count'] === 1 ? 'request' : 'requests' ?>
                                         </div>
                                         <div class="product-row-actions">
                                             <a class="btn btn-outline btn-sm" href="<?= e(route_url('/dashboard', ['tab' => 'products', 'edit' => (string) (int) $prod['id']])) ?>">Edit</a>
@@ -613,7 +613,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
 
         <?php elseif ($tab === 'profile'): ?>
             <div class="content-panel" style="max-inline-size:52rem;">
-                <h2>Edit Public Showcase &amp; Contact Settings</h2>
+                <h2>Edit your listing and contact details</h2>
                 <form method="POST" action="<?= e(route_url('/dashboard/profile')) ?>" enctype="multipart/form-data" class="stack-form">
                     <?= csrf_field() ?>
 
@@ -634,8 +634,8 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                         <div class="field">
                             <label for="ed-type">Provider Type</label>
                             <select id="ed-type" name="provider_type">
-                                <option value="freelancer"<?= $provider['provider_type'] === 'freelancer' ? ' selected' : '' ?>>Independent Freelancer</option>
-                                <option value="business"<?= $provider['provider_type'] === 'business' ? ' selected' : '' ?>>Business / Studio / Agency</option>
+                                <option value="freelancer"<?= $provider['provider_type'] === 'freelancer' ? ' selected' : '' ?>>Freelancer (I work alone)</option>
+                                <option value="business"<?= $provider['provider_type'] === 'business' ? ' selected' : '' ?>>Business with a team</option>
                             </select>
                         </div>
                         <div class="field">

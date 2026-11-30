@@ -756,6 +756,18 @@ class AdminController
         if (text_length($description) > 255) {
             $problems[] = 'Keep the description to 255 characters or fewer.';
         }
+        // Search keywords: tidied to "word, word, two words" (lower case, no repeats).
+        $keywords = '';
+        if ($kind === 'service') {
+            $parts = array_unique(array_filter(array_map(
+                static fn(string $k): string => trim((string) preg_replace('/\s+/u', ' ', function_exists('mb_strtolower') ? mb_strtolower($k, 'UTF-8') : strtolower($k))),
+                preg_split('/[,;\n]+/u', (string) ($_POST['keywords'] ?? '')) ?: []
+            ), static fn(string $k): bool => $k !== ''));
+            $keywords = implode(', ', $parts);
+            if (text_length($keywords) > 500) {
+                $problems[] = 'Keep the search keywords to 500 characters or fewer.';
+            }
+        }
 
         // One level of subcategories: a parent must itself be top-level, and a category that already
         // has subcategories cannot be moved under another one.
@@ -776,7 +788,7 @@ class AdminController
             admin_redirect_back($id > 0 ? $back . '&edit=' . $id : $back);
         }
 
-        $data = ['name' => $name, 'icon' => $icon, 'sort_order' => $sort, 'description' => $description, 'parent_id' => $parentId > 0 ? $parentId : null];
+        $data = ['name' => $name, 'icon' => $icon, 'sort_order' => $sort, 'description' => $description, 'keywords' => $keywords, 'parent_id' => $parentId > 0 ? $parentId : null];
         try {
             if ($existing === null) {
                 $newId = CategoryModel::adminCreate($kind, $data);

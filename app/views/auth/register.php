@@ -67,7 +67,7 @@ $selectedType = old('provider_type', 'business');
 
                         <div class="field">
                             <label for="reg-email">Email *</label>
-                            <span id="reg-email-hint" class="hint"><?= $isBusiness ? 'You sign in with it, and customer enquiries are emailed to it' : 'You sign in with it. We never show it publicly' ?></span>
+                            <span id="reg-email-hint" class="hint"><?= $isBusiness ? 'You sign in with it, and customer requests are emailed to it' : 'You sign in with it. We never show it publicly' ?></span>
                             <input
                                 type="email"
                                 id="reg-email"
@@ -133,7 +133,7 @@ $selectedType = old('provider_type', 'business');
                             <label class="choice-card">
                                 <input type="radio" name="provider_type" value="freelancer"<?= $selectedType === 'freelancer' ? ' checked' : '' ?>>
                                 <div>
-                                    <strong class="label-strong">Self-employed / freelancer</strong>
+                                    <strong class="label-strong">Freelancer (I work alone)</strong>
                                     <span class="hint">An individual offering a service: technician, designer, tutor, photographer...</span>
                                 </div>
                             </label>
@@ -264,8 +264,8 @@ $selectedType = old('provider_type', 'business');
                     <li>
                         <?= svg_icon('check', 16) ?>
                         <div>
-                            <strong class="label-strong on-dark">Enquiries straight to you</strong>
-                            <span class="on-dark-sm">Quote requests and product enquiries arrive in your dashboard and by email, with WhatsApp one tap away.</span>
+                            <strong class="label-strong on-dark">Requests come straight to you</strong>
+                            <span class="on-dark-sm">Customer requests arrive in your dashboard and by email, with WhatsApp one tap away.</span>
                         </div>
                     </li>
                     <li>
@@ -303,7 +303,7 @@ $selectedType = old('provider_type', 'business');
                         <?= svg_icon('check', 16) ?>
                         <div>
                             <strong class="label-strong on-dark">All your requests in one place</strong>
-                            <span class="on-dark-sm">See every quote request and enquiry you have sent, and to whom.</span>
+                            <span class="on-dark-sm">See every request you have sent, and to whom.</span>
                         </div>
                     </li>
                     <li>

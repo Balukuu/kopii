@@ -7,7 +7,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
             <div class="auth-head">
                 <h1 class="auth-title">Log in</h1>
                 <p class="auth-lede">
-                    Manage your portfolio, packages, and quote requests.
+                    Log in to manage your listing or see your saved businesses and requests.
                 </p>
             </div>
 
@@ -85,7 +85,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
                         data-demo-email="pearl@kopii.online"
                         data-demo-pass="KopiiDemo2026!"
                     >
-                        Photographer Studio
+                        Business (photographer)
                     </button>
                     <button
                         type="button"
@@ -93,7 +93,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
                         data-demo-email="client@kopii.online"
                         data-demo-pass="KopiiDemo2026!"
                     >
-                        Client
+                        Customer
                     </button>
                     <button
                         type="button"

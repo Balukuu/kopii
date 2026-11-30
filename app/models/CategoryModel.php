@@ -296,8 +296,8 @@ class CategoryModel
             $pdo->prepare('INSERT INTO product_categories (name, slug, icon, description, sort_order) VALUES (:name, :slug, :icon, :desc, :sort)')
                 ->execute([':name' => $d['name'], ':slug' => $slug, ':icon' => $d['icon'], ':desc' => $d['description'] ?? '', ':sort' => (int) $d['sort_order']]);
         } else {
-            $pdo->prepare('INSERT INTO categories (name, slug, icon, description, parent_id, sort_order) VALUES (:name, :slug, :icon, :desc, :parent, :sort)')
-                ->execute([':name' => $d['name'], ':slug' => $slug, ':icon' => $d['icon'], ':desc' => $d['description'] ?? '', ':parent' => $d['parent_id'] ?? null, ':sort' => (int) $d['sort_order']]);
+            $pdo->prepare('INSERT INTO categories (name, slug, icon, description, keywords, parent_id, sort_order) VALUES (:name, :slug, :icon, :desc, :kw, :parent, :sort)')
+                ->execute([':name' => $d['name'], ':slug' => $slug, ':icon' => $d['icon'], ':desc' => $d['description'] ?? '', ':kw' => $d['keywords'] ?? '', ':parent' => $d['parent_id'] ?? null, ':sort' => (int) $d['sort_order']]);
         }
         return (int) $pdo->lastInsertId();
     }
@@ -309,8 +309,8 @@ class CategoryModel
             $pdo->prepare('UPDATE product_categories SET name = :name, icon = :icon, description = :desc, sort_order = :sort WHERE id = :id')
                 ->execute([':name' => $d['name'], ':icon' => $d['icon'], ':desc' => $d['description'] ?? '', ':sort' => (int) $d['sort_order'], ':id' => $id]);
         } else {
-            $pdo->prepare('UPDATE categories SET name = :name, icon = :icon, description = :desc, parent_id = :parent, sort_order = :sort WHERE id = :id')
-                ->execute([':name' => $d['name'], ':icon' => $d['icon'], ':desc' => $d['description'] ?? '', ':parent' => $d['parent_id'] ?? null, ':sort' => (int) $d['sort_order'], ':id' => $id]);
+            $pdo->prepare('UPDATE categories SET name = :name, icon = :icon, description = :desc, keywords = :kw, parent_id = :parent, sort_order = :sort WHERE id = :id')
+                ->execute([':name' => $d['name'], ':icon' => $d['icon'], ':desc' => $d['description'] ?? '', ':kw' => $d['keywords'] ?? '', ':parent' => $d['parent_id'] ?? null, ':sort' => (int) $d['sort_order'], ':id' => $id]);
         }
     }
 

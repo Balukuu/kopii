@@ -55,6 +55,13 @@ $e         = $editing;
                     <span class="hint">Shown to visitors at the top of the category's public page, and to search engines. Up to 255 characters.</span>
                 </div>
                 <?php if (!$isProduct): ?>
+                    <div class="field">
+                        <label for="cat-keywords">Search keywords</label>
+                        <textarea id="cat-keywords" name="keywords" rows="2" maxlength="500" aria-describedby="cat-keywords-hint"><?= e($e['keywords'] ?? '') ?></textarea>
+                        <span class="hint" id="cat-keywords-hint">Words people search for that should find this category, separated by commas. Include everyday words and common misspellings, e.g. <em>plumber, fundi, leaking pipe</em> or <em>salon, saloon, braids</em>. A subcategory also matches its parent's keywords.</span>
+                    </div>
+                <?php endif; ?>
+                <?php if (!$isProduct): ?>
                     <?php $parents = array_values(array_filter($rows, static fn(array $r): bool => (int) ($r['depth'] ?? 0) === 0 && (int) $r['id'] !== (int) ($e['id'] ?? 0))); ?>
                     <div class="field">
                         <label for="cat-parent">Parent category</label>
@@ -117,6 +124,9 @@ $e         = $editing;
                                     <?php endif; ?>
                                     <?php if (trim((string) ($row['description'] ?? '')) === ''): ?>
                                         <span class="cell-sub">No description yet</span>
+                                    <?php endif; ?>
+                                    <?php if (!$isProduct): ?>
+                                        <span class="cell-sub"><?= trim((string) ($row['keywords'] ?? '')) !== '' ? 'Keywords: ' . e(text_excerpt((string) $row['keywords'], 80)) : 'No search keywords yet' ?></span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="tnum"><?= $uses ?></td>
