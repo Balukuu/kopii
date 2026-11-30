@@ -130,7 +130,7 @@ class DashboardController
             'whatsapp'           => trim((string) ($post['whatsapp'] ?? ($current['whatsapp'] ?? ''))),
             'public_email'       => trim((string) ($post['public_email'] ?? ($current['public_email'] ?? ''))),
             'instagram'          => trim((string) ($post['instagram'] ?? ($current['instagram'] ?? ''))),
-            'starting_price_ugx' => (int) preg_replace('/\D+/', '', (string) ($post['starting_price_ugx'] ?? ($current['starting_price_ugx'] ?? '0'))),
+            'starting_price_ugx' => (int) (parse_ugx($post['starting_price_ugx'] ?? ($current['starting_price_ugx'] ?? '')) ?? 0),
             'years_experience'   => (int) ($post['years_experience'] ?? ($current['years_experience'] ?? 1)),
             'response_time'      => trim((string) ($post['response_time'] ?? ($current['response_time'] ?? 'Within 2 hours'))),
             'specialties'        => trim((string) ($post['specialties'] ?? ($current['specialties'] ?? ''))),
@@ -535,7 +535,7 @@ class DashboardController
     {
         $c = [
             'name'         => trim((string) ($post['name'] ?? '')),
-            'price_ugx'    => (int) preg_replace('/\D+/', '', (string) ($post['price_ugx'] ?? '0')),
+            'price_ugx'    => (int) (parse_ugx($post['price_ugx'] ?? '') ?? 0),
             'price_unit'   => trim((string) ($post['price_unit'] ?? 'per session')),
             'turnaround'   => trim((string) ($post['turnaround'] ?? '')),
             'description'  => trim((string) ($post['description'] ?? '')),

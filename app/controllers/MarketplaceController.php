@@ -185,7 +185,7 @@ class MarketplaceController
             'event_date' => trim((string) ($post['event_date'] ?? '')),
             'location'   => trim((string) ($post['event_location'] ?? '')),
             'budget'     => !empty($post['budget_ugx'])
-                ? min((int) preg_replace('/\D+/', '', (string) $post['budget_ugx']), 1000000000)
+                ? min((int) (parse_ugx($post['budget_ugx']) ?? 0), 1000000000)
                 : null,
         ];
 

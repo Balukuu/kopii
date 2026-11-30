@@ -14,7 +14,11 @@ $images    = $product['images'];
 [$stockLabel, $stockClass] = stock_badge((string) $product['stock_status']);
 $canAsk    = $isPublic && !$isOwner && $product['stock_status'] !== 'out_of_stock';
 $sellerUrl = route_url('/provider/' . $product['provider_slug']);
-$waMessage = 'Hi ' . $product['business_name'] . ', I found "' . $product['name'] . '" on Kopii. Is it available?';
+$waMessage = wa_text_product((string) $product['business_name'], (string) $product['name']);
+$productPath = '/product/' . $product['slug'];
+// "Message seller" works without JavaScript: the link reloads the page with the form shown in place.
+$messageHref = route_url($productPath, ['message' => 'open']) . '#product-modal';
+$messageOpen = ($_GET['message'] ?? '') === 'open' || old('client_name') !== '';
 $descLines = (string) ($product['description'] ?? '');
 ?>
 <nav class="breadcrumb-bar" aria-label="Breadcrumb">
@@ -44,6 +48,41 @@ $descLines = (string) ($product['description'] ?? '');
                 <?php endif; ?>
             </div>
         <?php endif; ?>
+
+        <div class="product-head">
+                <h1 class="product-title"><?= e($product['name']) ?></h1>
+                <div class="card-badges">
+                    <span class="badge <?= e($stockClass) ?>"><?= e($stockLabel) ?></span>
+                    <?php if ($product['item_condition'] !== 'new'): ?>
+                        <span class="badge badge-type"><?= e($conditions[$product['item_condition']] ?? '') ?></span>
+                    <?php endif; ?>
+                </div>
+
+                <div class="price-line">
+                    <strong class="tnum"><?= e(product_price($product['price_ugx'])) ?></strong>
+                    <?php if ((int) $product['price_ugx'] > 0 && $product['price_unit'] !== 'each'): ?>
+                        <span><?= e($product['price_unit']) ?></span>
+                    <?php endif; ?>
+                </div>
+
+                <p class="product-seller-line">
+                    Sold by <a href="<?= e($sellerUrl) ?>"><?= e($product['business_name']) ?></a>
+                    <?php if (!empty($product['is_verified'])): ?>
+                        <?php View::partial('verified_badge', ['compact' => true]); ?>
+                    <?php endif; ?>
+                    <span class="text-muted">&middot; <?= e($product['city']) ?></span>
+                </p>
+
+                <?php if ($isPublic): ?>
+                    <?php View::partial('save_share', [
+                        'saveId'    => (int) $product['id'],
+                        'saveKind'  => 'product',
+                        'saveName'  => (string) $product['name'],
+                        'shareUrl'  => absolute_url($productPath),
+                        'shareText' => $product['name'] . ' on Kopii',
+                    ]); ?>
+                <?php endif; ?>
+        </div>
 
         <div class="profile-layout" style="margin-block-start:0;">
             <div>
@@ -115,20 +154,6 @@ $descLines = (string) ($product['description'] ?? '');
             </div>
 
             <aside class="sticky-hire-card" aria-label="Buy <?= e($product['name']) ?>">
-                <h1 style="margin:0 0 0.5rem; font-size:var(--text-xl); line-height:1.25; text-wrap:balance;"><?= e($product['name']) ?></h1>
-                <div class="card-badges">
-                    <span class="badge <?= e($stockClass) ?>"><?= e($stockLabel) ?></span>
-                    <?php if ($product['item_condition'] !== 'new'): ?>
-                        <span class="badge badge-type"><?= e($conditions[$product['item_condition']] ?? '') ?></span>
-                    <?php endif; ?>
-                </div>
-
-                <div class="price-line">
-                    <strong class="tnum"><?= e(product_price($product['price_ugx'])) ?></strong>
-                    <?php if ((int) $product['price_ugx'] > 0 && $product['price_unit'] !== 'each'): ?>
-                        <span><?= e($product['price_unit']) ?></span>
-                    <?php endif; ?>
-                </div>
 
                 <?php if ($isOwner): ?>
                     <div class="cta-stack">
@@ -136,9 +161,9 @@ $descLines = (string) ($product['description'] ?? '');
                     </div>
                 <?php elseif ($canAsk): ?>
                     <div class="cta-stack">
-                        <button type="button" class="btn btn-primary btn-lg btn-block" data-open-modal="product-modal">
+                        <a href="<?= e($messageHref) ?>" class="btn btn-primary btn-lg btn-block" data-open-modal="product-modal">
                             <?= svg_icon('mail', 20) ?> Message the seller
-                        </button>
+                        </a>
                         <a href="<?= e(whatsapp_url((string) $product['provider_whatsapp'], $waMessage)) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp-outline btn-lg btn-block">
                             <?= svg_icon('whatsapp', 20) ?> Chat on WhatsApp
                         </a>
@@ -186,18 +211,18 @@ $descLines = (string) ($product['description'] ?? '');
 </section>
 
 <?php if ($canAsk): ?>
-    <dialog id="product-modal" class="modal-box" closedby="any" aria-labelledby="product-modal-title"<?= old('client_name') !== '' ? ' data-autoopen' : '' ?>>
+    <dialog id="product-modal" class="modal-box" closedby="any" aria-labelledby="product-modal-title"<?= $messageOpen ? ' open data-server-open' : '' ?>>
         <div class="modal-head">
             <h2 id="product-modal-title">Message <?= e($product['business_name']) ?></h2>
-            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close message dialog">
+            <a href="<?= e(route_url($productPath)) ?>" class="btn btn-ghost" data-close-modal aria-label="Close">
                 <?= svg_icon('close', 20) ?>
-            </button>
+            </a>
         </div>
         <div class="modal-body">
             <p class="text-muted" style="margin-block:0 1rem; font-size:0.9rem;">
                 About <strong><?= e($product['name']) ?></strong>. Your message goes into the seller's Kopii inbox with your contact details.
             </p>
-            <form method="POST" action="<?= e(route_url('/product/' . $product['slug'] . '/inquire')) ?>" class="stack-form">
+            <form method="POST" action="<?= e(route_url('/product/' . $product['slug'] . '/inquire')) ?>" class="stack-form" data-validate>
                 <?= csrf_field() ?>
                 <div class="visually-hidden" aria-hidden="true">
                     <label for="website_confirm_hp">Leave empty</label>
@@ -207,11 +232,14 @@ $descLines = (string) ($product['description'] ?? '');
                 <div class="form-row-2">
                     <div class="field">
                         <label for="pq-name">Your name *</label>
-                        <input type="text" id="pq-name" name="client_name" value="<?= e(old('client_name', $authUser['full_name'] ?? '')) ?>" autocomplete="name" required>
+                        <input type="text" id="pq-name" name="client_name" value="<?= e(old('client_name', $authUser['full_name'] ?? '')) ?>" autocomplete="name" maxlength="100" data-error="pq-name-err" required>
+                        <div id="pq-name-err" class="error-msg">Enter your name.</div>
                     </div>
                     <div class="field">
                         <label for="pq-phone">Phone / WhatsApp *</label>
-                        <input type="tel" id="pq-phone" name="client_phone" value="<?= e(old('client_phone')) ?>" placeholder="+256 77..." autocomplete="tel" required>
+                        <input type="tel" id="pq-phone" name="client_phone" value="<?= e(old('client_phone')) ?>" inputmode="tel" autocomplete="tel" maxlength="20" pattern="[0-9+ ()\-]{9,20}" aria-describedby="pq-phone-hint" data-error="pq-phone-err" required>
+                        <span class="hint" id="pq-phone-hint">e.g. 0772 123 456</span>
+                        <div id="pq-phone-err" class="error-msg">Enter a phone number like 0772 123 456.</div>
                     </div>
                 </div>
                 <div class="field">
@@ -228,10 +256,22 @@ $descLines = (string) ($product['description'] ?? '');
                 </div>
                 <p class="hint form-privacy">Your details go to the seller so they can reply. See our <a href="<?= e(route_url('/privacy')) ?>">Privacy Policy</a>.</p>
                 <div style="display:flex; justify-content:flex-end; gap:0.65rem;">
-                    <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
-                    <button type="submit" class="btn btn-primary">Send message</button>
+                    <a href="<?= e(route_url($productPath)) ?>" class="btn btn-outline" data-close-modal>Cancel</a>
+                    <button type="submit" class="btn btn-primary btn-lg">Send message</button>
                 </div>
             </form>
         </div>
     </dialog>
+<?php endif; ?>
+
+<?php if ($canAsk): ?>
+    <?php View::partial('contact_bar', [
+        'label'      => 'Contact the seller of ' . $product['name'],
+        'phone'      => (string) $product['provider_phone'],
+        'whatsapp'   => (string) $product['provider_whatsapp'],
+        'waText'     => $waMessage,
+        'thirdLabel' => 'Message seller',
+        'thirdHref'  => $messageHref,
+        'modalId'    => 'product-modal',
+    ]); ?>
 <?php endif; ?>

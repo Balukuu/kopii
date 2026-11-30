@@ -5440,3 +5440,397 @@ input[type="tel"] {
     gap: var(--space-2) var(--space-5);
   }
 }
+
+/* --- Things that need JavaScript are hidden when it is not running (e.g. Save keeps items on the phone). */
+html:not(.js) .needs-js {
+  display: none !important;
+}
+
+/* --- Listing page: the facts that decide, above the fold on a phone */
+@media (max-width: 47.99rem) {
+  .profile-cover-media {
+    block-size: 6.5rem;
+  }
+  .profile-banner > div {
+    block-size: 4.5rem !important;
+  }
+  .profile-header-card {
+    margin-block-start: -2rem;
+    padding: var(--space-4);
+  }
+  .profile-identity {
+    gap: var(--space-3);
+  }
+  .profile-identity > div:first-child {
+    gap: var(--space-3) !important;
+  }
+  .profile-avatar-lg {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    font-size: 1.1rem;
+  }
+  .profile-name {
+    font-size: 1.45rem;
+  }
+  .profile-headline {
+    font-size: var(--text-md);
+  }
+  .profile-meta {
+    display: none;
+  }
+  .profile-actions {
+    inline-size: 100%;
+  }
+  /* "Get a quote" is in the bar at the bottom on phones. */
+  .profile-actions > .btn-primary {
+    display: none;
+  }
+}
+.profile-kind {
+  margin-block-end: var(--space-2);
+}
+.profile-quickfacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.profile-quickfacts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.profile-quickfacts svg {
+  color: var(--ink-3);
+}
+.profile-quickfacts .rating-pill svg {
+  color: var(--gold);
+}
+
+/* --- Section jump menu: sticks under the site header while the page scrolls */
+.jump-nav {
+  position: sticky;
+  inset-block-start: 4.25rem;
+  z-index: 20;
+  margin-block-start: var(--space-3);
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  background: var(--surface);
+  border-block-end: 1px solid var(--line);
+}
+.jump-nav ul {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.jump-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+  border-block-end: 2px solid transparent;
+}
+.jump-nav a:hover,
+.jump-nav a:focus-visible {
+  color: var(--accent);
+  border-block-end-color: var(--accent);
+}
+/* Headings reached from the jump menu are not hidden under the two sticky bars. */
+#work, #prices, #shop, #about, #reviews, #location {
+  scroll-margin-block-start: 8rem;
+}
+@media (min-width: 48rem) {
+  .jump-nav {
+    margin-inline: 0;
+    padding-inline: 0;
+    background: transparent;
+  }
+}
+
+/* --- Verified badge with its explanation (a native popover: tap, keyboard or hover) */
+.verified-wrap {
+  display: inline-flex;
+  position: relative;
+}
+.verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-block-size: 32px;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--success-line);
+  border-radius: var(--radius-pill);
+  background: var(--success-tint);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--success);
+  cursor: help;
+}
+/* The visible badge is 32px, but the tappable area reaches 44px. */
+.verified-badge::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+.verified-badge.is-compact {
+  min-block-size: 28px;
+  font-size: var(--text-xs);
+}
+.verified-tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-inline-size: min(20rem, calc(100vw - 2rem));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  font-size: var(--text-sm);
+  color: var(--ink);
+  /* Placed next to its badge where anchor positioning is supported, otherwise centred. */
+  position-area: block-end span-inline-end;
+  position-try-fallbacks: flip-block, flip-inline;
+}
+.verified-tip a {
+  display: inline-block;
+  margin-block-start: var(--space-1);
+  padding-block: var(--space-2);
+}
+
+/* --- Save and Share */
+.save-share {
+  display: flex;
+  gap: var(--space-2);
+  position: relative;
+}
+.save-btn .heart {
+  transition: fill var(--dur-fast) ease;
+}
+.save-btn[aria-pressed="true"] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.save-btn[aria-pressed="true"] .heart {
+  fill: currentColor;
+}
+.share-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  inline-size: min(18rem, calc(100vw - 2rem));
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  position-area: block-end span-inline-start;
+  position-try-fallbacks: flip-block, flip-inline;
+}
+.share-panel:popover-open {
+  display: grid;
+  gap: var(--space-2);
+}
+.share-panel input {
+  font-size: var(--text-sm);
+}
+.share-panel .hint:empty {
+  display: none;
+}
+
+/* --- Location, hours and the map that loads only on tap */
+.visit-title {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.visit-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+.map-slot iframe {
+  inline-size: 100%;
+  block-size: 15rem;
+  border: 0;
+  border-radius: var(--radius-control);
+}
+.open-status {
+  margin: 0;
+}
+.last-updated {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+/* --- The money line, everywhere prices are discussed */
+.safety-line {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--warning-tint);
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.safety-line svg {
+  flex: none;
+  color: var(--warning);
+}
+
+/* --- Forms in dialogs: optional fields fold away; a dialog opened without JavaScript sits in the page */
+.more-fields {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 0 var(--space-3);
+}
+.more-fields > summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.more-fields[open] {
+  padding-block-end: var(--space-3);
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+dialog.modal-box[open]:not(:modal) {
+  position: static;
+  margin: var(--space-5) auto;
+  inline-size: min(100% - 2.5rem, 38rem);
+  max-block-size: none;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+@media (max-width: 47.99rem) {
+  /* Phones: dialogs fill the screen, so the form has room and the keyboard does not hide it. */
+  dialog.modal-box:modal {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    block-size: 100%;
+    max-block-size: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+  .form-actions {
+    position: sticky;
+    inset-block-end: 0;
+    padding-block: var(--space-3);
+    background: var(--surface);
+  }
+  .form-actions .btn {
+    flex: 1;
+  }
+}
+
+/* --- Product page */
+.product-seller-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+.product-seller-line a {
+  font-weight: 600;
+}
+
+/* --- The contact bar fixed to the bottom of a phone screen (listing and product pages) */
+.contact-bar {
+  display: none;
+}
+@media (max-width: 47.99rem) {
+  .contact-bar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 45;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+    background: var(--surface);
+    border-block-start: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(15, 37, 110, 0.08);
+  }
+  .contact-bar-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-block-size: 52px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .contact-bar-btn.is-whatsapp {
+    border-color: var(--whatsapp);
+    color: var(--whatsapp);
+  }
+  .contact-bar-btn.is-primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+  body:has(.contact-bar) {
+    padding-block-end: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  /* Out of the way while a dialog is open or the keyboard is up. */
+  body:has(dialog:modal) .contact-bar,
+  body.kb-open .contact-bar {
+    display: none;
+  }
+}
+@media (max-width: 47.99rem) {
+  .profile-identity > div:first-child {
+    flex-wrap: nowrap !important;
+    min-inline-size: 0 !important;
+  }
+  .profile-identity > div:first-child > div:last-child {
+    min-inline-size: 0 !important;
+  }
+}
+
+.product-head {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-end: var(--space-4);
+}
+.product-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 1.1rem + 1.2vw, 2rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.product-head .price-line,
+.product-head .product-seller-line,
+.product-head .card-badges {
+  margin: 0;
+}

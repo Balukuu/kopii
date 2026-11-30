@@ -112,7 +112,7 @@ class AuthController
             $serviceAreas = normalize_area_list((string) ($_POST['service_areas'] ?? ''));
             $specialties  = trim((string) ($_POST['specialties'] ?? ''));
             $whatsapp     = trim((string) ($_POST['whatsapp'] ?? ''));
-            $price        = (int) preg_replace('/\D+/', '', (string) ($_POST['starting_price_ugx'] ?? '0'));
+            $price        = (int) (parse_ugx($_POST['starting_price_ugx'] ?? '') ?? 0);
 
             if (text_length($bizName) < 2 || text_length($bizName) > 120) {
                 $errors[] = 'Please enter your business, studio, or freelance brand name (2–120 characters).';

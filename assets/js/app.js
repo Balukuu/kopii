@@ -233,11 +233,16 @@
       }
     });
 
-    document.querySelectorAll('[data-open-modal]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+    // Openers may be links (they work without JavaScript by reloading the page with the form shown in
+    // place), so the click is caught on the document and the link is not followed.
+    document.addEventListener('click', (event) => {
+        const btn = event.target.closest?.('[data-open-modal]');
+        if (!btn || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
         const id = btn.getAttribute('data-open-modal');
         const dialog = id ? document.getElementById(id) : null;
         if (!dialog || typeof dialog.showModal !== 'function') return;
+        event.preventDefault();
+        if (dialog.open) dialog.close();
 
         const pkgId = btn.getAttribute('data-package-id');
         const pkgPrice = btn.getAttribute('data-package-price');
@@ -246,10 +251,11 @@
         const pkgSelect = dialog.querySelector('select[name="package_id"]');
         if (pkgSelect && pkgId) {
           pkgSelect.value = pkgId;
+          pkgSelect.closest('details')?.setAttribute('open', '');
         }
         const budgetInput = dialog.querySelector('input[name="budget_ugx"]');
         if (budgetInput && pkgPrice && !budgetInput.value) {
-          budgetInput.value = pkgPrice;
+          budgetInput.value = Number(pkgPrice).toLocaleString('en-UG');
         }
         const detailsBox = dialog.querySelector('textarea[name="project_details"]');
         if (detailsBox && workTitle && !detailsBox.value.includes(workTitle)) {
@@ -257,19 +263,103 @@
         }
 
         dialog.showModal();
-      });
     });
 
-    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        btn.closest('dialog')?.close();
-      });
+    // Close buttons may be links too (back to the page without the form, for no-script visitors).
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest?.('[data-close-modal]');
+      const dialog = btn?.closest('dialog');
+      if (!btn || !dialog) return;
+      event.preventDefault();
+      dialog.close();
     });
 
-    // A form that failed validation on the server comes back with its dialog open and filled in.
-    document.querySelectorAll('dialog[data-autoopen]').forEach((dialog) => {
-      if (typeof dialog.showModal === 'function') dialog.showModal();
+    // A form that failed validation on the server, or a no-script "?quote=open" link, comes back with
+    // its dialog already open in the page: show it as a proper dialog instead.
+    document.querySelectorAll('dialog[data-autoopen], dialog.modal-box[data-server-open]').forEach((dialog) => {
+      if (typeof dialog.showModal !== 'function') return;
+      if (dialog.open) dialog.close();
+      dialog.showModal();
     });
+  };
+
+  // Things that sit on top of the page on phones (the contact bar, the bottom navigation) step aside
+  // while the on-screen keyboard is up, so they never cover the field being typed in.
+  const initKeyboardAware = () => {
+    const isTextField = (el) => el?.matches?.('input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"]), textarea, select');
+    document.addEventListener('focusin', (e) => { if (isTextField(e.target)) document.body.classList.add('kb-open'); });
+    document.addEventListener('focusout', (e) => { if (isTextField(e.target)) document.body.classList.remove('kb-open'); });
+  };
+
+  // "Show map": a Google map is loaded only when someone asks for it (it costs data on a phone).
+  const initShowMap = () => {
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest?.('[data-show-map]');
+      if (!link) return;
+      const slot = link.closest('.visit-box')?.querySelector('[data-map-slot]');
+      if (!slot) return;
+      event.preventDefault();
+      if (!slot.hidden) {
+        slot.hidden = true;
+        slot.replaceChildren();
+        link.textContent = 'Show map';
+        return;
+      }
+      const frame = document.createElement('iframe');
+      frame.src = link.getAttribute('data-show-map') || '';
+      frame.title = 'Map';
+      frame.loading = 'lazy';
+      frame.referrerPolicy = 'no-referrer-when-downgrade';
+      slot.replaceChildren(frame);
+      slot.hidden = false;
+      link.textContent = 'Hide map';
+    });
+  };
+
+  // Share: the phone's own share sheet where there is one; otherwise the small panel (WhatsApp link and
+  // Copy link) opens as a native popover. The Verified badge's explanation also opens on hover.
+  const initShare = () => {
+    document.addEventListener('click', async (event) => {
+      const btn = event.target.closest?.('[data-share]');
+      if (btn && navigator.share) {
+        event.preventDefault();
+        try {
+          await navigator.share({ title: btn.getAttribute('data-share-title') || document.title, url: btn.getAttribute('data-share-url') || location.href });
+        } catch { /* closed the share sheet */ }
+        return;
+      }
+      const copy = event.target.closest?.('[data-copy-link]');
+      if (copy) {
+        const status = copy.parentElement?.querySelector('[data-copy-status]');
+        const url = copy.getAttribute('data-copy-link') || location.href;
+        try {
+          await navigator.clipboard.writeText(url);
+          if (status) status.textContent = 'Link copied.';
+        } catch {
+          const input = copy.parentElement?.querySelector('[data-share-input]');
+          input?.select();
+          if (status) status.textContent = 'Press and hold the link above to copy it.';
+        }
+      }
+    });
+
+    if (window.matchMedia('(hover: hover)').matches) {
+      document.addEventListener('mouseover', (event) => {
+        const btn = event.target.closest?.('[data-hover-popover]');
+        const tip = btn ? document.getElementById(btn.getAttribute('popovertarget') || '') : null;
+        if (tip && typeof tip.showPopover === 'function' && !tip.matches(':popover-open')) {
+          try { tip.showPopover(); } catch {}
+          const hide = (e) => {
+            if (btn.contains(e.relatedTarget) || tip.contains(e.relatedTarget)) return;
+            try { tip.hidePopover(); } catch {}
+            btn.removeEventListener('mouseout', hide);
+            tip.removeEventListener('mouseout', hide);
+          };
+          btn.addEventListener('mouseout', hide);
+          tip.addEventListener('mouseout', hide);
+        }
+      });
+    }
   };
 
   // Product photos: a thumbnail swaps the large photo. Without JavaScript the large photo stays
@@ -421,39 +511,56 @@
   };
 
   // 9. Provider Shortlist / Compare Tray (LocalStorage powered)
-  const initShortlist = () => {
-    const STORAGE_KEY = 'kopii_shortlist_v1';
-    const readIds = () => {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-        return Array.isArray(parsed) ? parsed.map(Number).filter(Boolean) : [];
-      } catch {
-        return [];
-      }
-    };
-    const writeIds = (ids) => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify([...new Set(ids)]));
-      } catch {}
-    };
+  // Saved businesses and products, kept on this phone (localStorage) so they work without an account.
+  // Businesses use the key the old "Compare" shortlist used, so lists people already made are kept, and
+  // the Saved page can still compare them side by side. Stored inside try/catch: private browsing and
+  // full storage must never break the page.
+  const SAVE_KEYS = { business: 'kopii_shortlist_v1', product: 'kopii_saved_products_v1' };
+  const readSaved = (kind) => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(SAVE_KEYS[kind] || '') || '[]');
+      return Array.isArray(parsed) ? parsed.map(Number).filter(Boolean) : [];
+    } catch {
+      return [];
+    }
+  };
+  const writeSaved = (kind, ids) => {
+    try {
+      localStorage.setItem(SAVE_KEYS[kind], JSON.stringify([...new Set(ids.map(Number).filter(Boolean))]));
+    } catch {}
+    document.dispatchEvent(new CustomEvent('kopii:saved', { detail: { kind } }));
+  };
 
+  const initShortlist = () => {
     const tray = document.getElementById('shortlist-tray');
     const countEl = document.getElementById('shortlist-count');
     const compareLink = document.getElementById('shortlist-compare-link');
     const clearBtn = document.getElementById('shortlist-clear-btn');
 
+    // Older cards use .shortlist-btn[data-provider-id]; newer buttons say what they save.
+    const target = (btn) => ({
+      kind: btn.getAttribute('data-save-kind') || 'business',
+      id: Number(btn.getAttribute('data-save-id') || btn.getAttribute('data-provider-id')),
+    });
+
     const refreshUI = () => {
-      const ids = readIds();
-      document.querySelectorAll('.shortlist-btn[data-provider-id]').forEach((btn) => {
-        const pid = Number(btn.getAttribute('data-provider-id'));
-        const saved = ids.includes(pid);
-        btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
-        const label = btn.querySelector('[data-shortlist-label]');
-        if (label) label.textContent = saved ? (label.dataset.on || 'Saved') : (label.dataset.off || 'Compare');
+      const saved = { business: readSaved('business'), product: readSaved('product') };
+      document.querySelectorAll('.shortlist-btn[data-provider-id], [data-save-kind][data-save-id]').forEach((btn) => {
+        const { kind, id } = target(btn);
+        const on = (saved[kind] || []).includes(id);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        const label = btn.querySelector('[data-shortlist-label], [data-save-label]');
+        if (label) label.textContent = on ? (label.dataset.on || 'Saved') : (label.dataset.off || 'Save');
+      });
+      document.querySelectorAll('[data-saved-count]').forEach((el) => {
+        const n = saved.business.length + saved.product.length;
+        el.textContent = n > 0 ? String(n) : '';
+        el.hidden = n === 0;
       });
 
       if (tray && countEl && compareLink) {
-        tray.hidden = ids.length === 0;
+        const ids = saved.business;
+        tray.hidden = ids.length < 2; // comparing needs at least two
         countEl.textContent = String(ids.length);
         const baseExplore = compareLink.getAttribute('data-explore-url') || '/explore';
         compareLink.href = `${baseExplore}?shortlist=${ids.join(',')}`;
@@ -462,22 +569,19 @@
 
     // Caught on the document, so buttons in results that arrive later work too.
     document.addEventListener('click', (event) => {
-      const btn = event.target.closest?.('.shortlist-btn[data-provider-id]');
+      const btn = event.target.closest?.('.shortlist-btn[data-provider-id], [data-save-kind][data-save-id]');
       if (!btn) return;
-      const pid = Number(btn.getAttribute('data-provider-id'));
-      if (!pid) return;
-      const ids = readIds();
-      const next = ids.includes(pid) ? ids.filter((x) => x !== pid) : [...ids, pid];
-      writeIds(next);
-      refreshUI();
+      const { kind, id } = target(btn);
+      if (!id || !SAVE_KEYS[kind]) return;
+      const ids = readSaved(kind);
+      writeSaved(kind, ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
     });
 
-    clearBtn?.addEventListener('click', () => {
-      writeIds([]);
-      refreshUI();
-    });
+    clearBtn?.addEventListener('click', () => writeSaved('business', []));
 
     document.addEventListener('kopii:content', refreshUI);
+    document.addEventListener('kopii:saved', refreshUI);
+    window.addEventListener('storage', refreshUI); // saved in another tab
     refreshUI();
   };
 
@@ -929,6 +1033,9 @@
   initShortlist();
   initLiveFilters();
   initNearMe();
+  initKeyboardAware();
+  initShowMap();
+  initShare();
   initConfirmForms();
   initDeferredValidation();
   initPlanForm();

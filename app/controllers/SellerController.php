@@ -173,7 +173,7 @@ class SellerController
             'name'           => trim((string) ($post['name'] ?? '')),
             'category_id'    => (int) ($post['category_id'] ?? 0),
             'description'    => trim((string) ($post['description'] ?? '')),
-            'price_ugx'      => (int) preg_replace('/\D+/', '', (string) ($post['price_ugx'] ?? '0')),
+            'price_ugx'      => (int) (parse_ugx($post['price_ugx'] ?? '') ?? 0),
             'price_unit'     => trim((string) ($post['price_unit'] ?? 'each')),
             'item_condition' => trim((string) ($post['item_condition'] ?? 'new')),
             'stock_status'   => trim((string) ($post['stock_status'] ?? 'in_stock')),

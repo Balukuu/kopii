@@ -206,7 +206,7 @@ class OpportunityController
         }
 
         $message  = trim((string) ($_POST['message'] ?? ''));
-        $quote    = (int) preg_replace('/\D+/', '', (string) ($_POST['quote_ugx'] ?? '0'));
+        $quote    = (int) (parse_ugx($_POST['quote_ugx'] ?? '') ?? 0);
         $timeline = trim((string) ($_POST['timeline'] ?? ''));
 
         $problems = [];
@@ -399,7 +399,7 @@ class OpportunityController
      */
     private static function cleanOpportunity(array $post, array $uganda): array
     {
-        $digits = static fn(string $key): int => (int) preg_replace('/\D+/', '', (string) ($post[$key] ?? ''));
+        $digits = static fn(string $key): int => (int) (parse_ugx($post[$key] ?? '') ?? 0);
 
         $c = [
             'kind'           => trim((string) ($post['kind'] ?? '')),

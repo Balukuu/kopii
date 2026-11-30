@@ -211,6 +211,8 @@ function send_security_headers(): void
             "font-src 'self'",
             "img-src 'self' data:" . $extra['img'],
             "connect-src 'self'" . $extra['connect'],
+            // A listing's "Show map" loads Google's map in a frame, only when tapped.
+            "frame-src https://www.google.com",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
@@ -441,6 +443,31 @@ function format_ugx(int|float|string|null $amount): string
     return 'UGX ' . number_format($num, 0, '.', ',');
 }
 
+/**
+ * Read an amount of money the way people type it: "450000", "450,000", "UGX 450,000", "450k",
+ * "1.5m", "1,2m", "2 million". Returns whole shillings, or null when there is no number at all.
+ */
+function parse_ugx(mixed $raw): ?int
+{
+    $text = strtolower(trim((string) $raw));
+    $text = (string) preg_replace('/\b(ugx|ush|shs?|\/=)\b|\/=/', '', $text);
+    $text = trim($text);
+    if ($text === '') {
+        return null;
+    }
+    if (preg_match('/^(\d+(?:[.,]\d+)?)\s*(k|thousand|m|mn|million|b|bn|billion)$/', $text, $m)) {
+        $number = (float) str_replace(',', '.', $m[1]);
+        $factor = match ($m[2]) {
+            'k', 'thousand' => 1000,
+            'm', 'mn', 'million' => 1000000,
+            default => 1000000000,
+        };
+        return (int) round(min($number * $factor, 1000000000000));
+    }
+    $digits = (string) preg_replace('/\D+/', '', $text);
+    return $digits === '' ? null : (int) min((float) $digits, 1000000000000);
+}
+
 /** A product's price. 0 means the seller left it open: "Ask for price" (format_ugx() says "Custom Quote", which suits services). */
 function product_price(int|float|string|null $amount): string
 {
@@ -519,6 +546,18 @@ function whatsapp_url(string $phone, string $message = ''): string
         $url .= '?text=' . rawurlencode($message);
     }
     return $url;
+}
+
+/** The message a customer's WhatsApp opens with when they tap WhatsApp on a business. */
+function wa_text_business(string $businessName): string
+{
+    return 'Hi ' . $businessName . ", I found you on Kopii and I'd like to ask about your services.";
+}
+
+/** The message a customer's WhatsApp opens with when they ask about a product. */
+function wa_text_product(string $businessName, string $productName): string
+{
+    return 'Hi ' . $businessName . ", I found you on Kopii and I'd like to ask about \"" . $productName . '".';
 }
 
 function tel_url(string $phone): string
@@ -1129,6 +1168,63 @@ function open_now_label(array $hours): ?string
         return 'Open now';
     }
     return 'Closed now';
+}
+
+/**
+ * The alt text of a work photo: the description its owner gave ("Describe this photo"), else its title.
+ * What a screen reader says, and what shows when a photo cannot load on a slow connection.
+ */
+function work_alt(array $item): string
+{
+    $alt = trim((string) ($item['alt_text'] ?? ''));
+    return $alt !== '' ? $alt : trim((string) ($item['title'] ?? 'Photo of work'));
+}
+
+/** "18:00" -> "6pm", "08:30" -> "8:30am", "00:00" -> "midnight": how people say times in Uganda. */
+function time_12h(string $hhmm): string
+{
+    if (!preg_match('/^(\d{2}):(\d{2})$/', $hhmm, $m)) {
+        return $hhmm;
+    }
+    $h = (int) $m[1];
+    $min = $m[2];
+    if ($h === 0 && $min === '00') {
+        return 'midnight';
+    }
+    $suffix = $h >= 12 ? 'pm' : 'am';
+    $h12 = $h % 12 === 0 ? 12 : $h % 12;
+    return $h12 . ($min !== '00' ? ':' . $min : '') . $suffix;
+}
+
+/**
+ * Open or closed right now, with the next change: "Open now" + "Closes 6pm", or "Closed" + "Opens 8am
+ * tomorrow" / "Opens 9am Monday". Kampala time.
+ *
+ * @return array{open: bool, label: string, detail: string}
+ */
+function open_status(array $hours, ?int $now = null): array
+{
+    $now ??= time();
+    $day   = strtolower(date('D', $now));
+    $time  = date('H:i', $now);
+    $today = $hours[$day] ?? null;
+
+    if ($today !== null && $time >= $today[0] && ($time < $today[1] || $today[1] === '00:00')) {
+        return ['open' => true, 'label' => 'Open now', 'detail' => 'Closes ' . time_12h($today[1])];
+    }
+    if ($today !== null && $time < $today[0]) {
+        return ['open' => false, 'label' => 'Closed', 'detail' => 'Opens ' . time_12h($today[0]) . ' today'];
+    }
+    $keys = array_keys(WEEK_DAYS);
+    $i    = array_search($day, $keys, true);
+    for ($step = 1; $step <= 7; $step++) {
+        $next = $keys[($i + $step) % 7];
+        if (isset($hours[$next])) {
+            $when = $step === 1 ? 'tomorrow' : WEEK_DAYS[$next][0];
+            return ['open' => false, 'label' => 'Closed', 'detail' => 'Opens ' . time_12h($hours[$next][0]) . ' ' . $when];
+        }
+    }
+    return ['open' => false, 'label' => 'Closed', 'detail' => ''];
 }
 
 /** The path of a category's own page, e.g. /category/home-repairs. Pass it to route_url() or absolute_url(). */

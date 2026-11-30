@@ -5,8 +5,32 @@ $portfolio = $provider['portfolio'] ?? [];
 $packages  = $provider['packages'] ?? [];
 $reviews   = $provider['reviews'] ?? [];
 $tags      = array_filter(array_map('trim', explode(',', (string) ($provider['specialties'] ?? ''))));
-$waMessage = 'Hello ' . $provider['business_name'] . '! I viewed your portfolio on Kopii and would like to ask about your availability and rates.';
+$waMessage = wa_text_business((string) $provider['business_name']);
 $authUser  = current_user();
+$hours     = opening_hours($provider['opening_hours'] ?? null);
+$openLabel = open_now_label($hours);
+$address   = trim((string) ($provider['address'] ?? ''));
+$isActive  = $provider['status'] === 'active';
+
+// "Get a quote" works without JavaScript: the link reloads the page with the form shown in place.
+$profilePath = '/provider/' . $provider['slug'];
+$quoteHref   = static fn(array $extra = []): string => route_url($profilePath, ['quote' => 'open'] + $extra) . '#quote-modal';
+$quoteOpen   = ($_GET['quote'] ?? '') === 'open';
+$pickedPackage = (int) ($_GET['package'] ?? 0);
+
+// The jump menu lists only the sections this listing has.
+$jumpLinks = [['work', 'Work']];
+if (!empty($packages)) {
+    $jumpLinks[] = ['prices', 'Prices'];
+}
+if (!empty($products)) {
+    $jumpLinks[] = ['shop', 'Shop'];
+}
+$jumpLinks[] = ['about', 'About'];
+$jumpLinks[] = ['reviews', 'Reviews'];
+if (!empty($hours) || $address !== '') {
+    $jumpLinks[] = ['location', 'Location'];
+}
 ?>
 <?php if ($provider['status'] !== 'active'): ?>
     <div class="container" style="margin-block-start:1rem;">
@@ -67,58 +91,76 @@ $authUser  = current_user();
 
                     <p class="profile-kind">
                         <a href="<?= e(route_url(category_path($provider['category_slug']))) ?>"><?= e($provider['category_name']) ?></a>
-                        <span><?= $provider['provider_type'] === 'business' ? 'Studio' : 'Freelancer' ?></span>
+                        <span><?= $provider['provider_type'] === 'business' ? 'Business' : 'Freelancer' ?></span>
                         <?php if (!empty($provider['is_verified'])): ?>
-                            <span class="profile-flag"><?= svg_icon('verified', 16) ?> Verified</span>
-                        <?php endif; ?>
-                        <?php if (!empty($provider['is_available'])): ?>
-                            <span class="profile-flag is-available">Available for hire</span>
+                            <?php View::partial('verified_badge', ['verifiedAt' => $provider['verified_at'] ?? null]); ?>
                         <?php endif; ?>
                     </p>
+
+                    <?php /* The facts a customer decides on, in one line that fits above the fold on a phone. */ ?>
+                    <ul class="profile-quickfacts" role="list">
+                        <li><?= svg_icon('map-pin', 16) ?> <?= e($provider['city']) ?><?= !empty($provider['neighborhood']) ? ', ' . e($provider['neighborhood']) : '' ?></li>
+                        <?php if ((int) $provider['review_count'] > 0): ?>
+                            <li class="rating-pill"><?= svg_icon('star', 16) ?> <?= e(number_format((float) $provider['avg_rating'], 1)) ?> <span class="text-muted">(<?= (int) $provider['review_count'] ?>)</span></li>
+                        <?php endif; ?>
+                        <li class="tnum"><strong><?= (int) $provider['starting_price_ugx'] > 0 ? 'From ' . e(format_ugx($provider['starting_price_ugx'])) : 'Price on request' ?></strong></li>
+                        <?php if ($openLabel !== null): ?>
+                            <li><span class="open-now <?= $openLabel === 'Open now' ? 'is-open' : 'is-closed' ?>"><?= e($openLabel) ?></span></li>
+                        <?php endif; ?>
+                    </ul>
 
                     <p class="profile-headline">
                         <?= e($provider['headline']) ?>
                     </p>
 
                     <div class="card-meta-line profile-meta">
-                        <span><?= svg_icon('map-pin', 16) ?> <span><strong><?= e($provider['city']) ?></strong><?= !empty($provider['neighborhood']) ? ', ' . e($provider['neighborhood']) : '' ?><?= !empty($provider['service_areas']) ? ' &middot; also serves ' . e(text_excerpt((string) $provider['service_areas'], 60)) : ', Uganda' ?></span></span>
-                        <span><?= svg_icon('clock', 16) ?> <span>Replies: <?= e($provider['response_time']) ?></span></span>
-                        <span><span><strong class="tnum"><?= (int) $provider['years_experience'] ?>+ yrs</strong> experience</span></span>
-                        <?php if ((int) $provider['review_count'] > 0): ?>
-                            <span class="rating-pill"><?= svg_icon('star', 16) ?> <span><?= e(number_format((float) $provider['avg_rating'], 1)) ?> (<?= (int) $provider['review_count'] ?> client <?= (int) $provider['review_count'] === 1 ? 'review' : 'reviews' ?>)</span></span>
+                        <span><?= svg_icon('clock', 16) ?> <span>Usually replies <?= e(lcfirst((string) $provider['response_time'])) ?></span></span>
+                        <span><span><strong class="tnum"><?= (int) $provider['years_experience'] ?>+ years</strong> working</span></span>
+                        <?php if (!empty($provider['service_areas'])): ?>
+                            <span><span>Also serves <?= e(text_excerpt((string) $provider['service_areas'], 60)) ?></span></span>
+                        <?php endif; ?>
+                        <?php if (!empty($provider['is_available'])): ?>
+                            <span class="profile-flag is-available">Taking new work</span>
                         <?php endif; ?>
                     </div>
                 </div>
             </div>
 
             <div class="profile-actions">
-                <button
-                    type="button"
-                    class="btn btn-outline shortlist-btn"
-                    data-provider-id="<?= (int) $provider['id'] ?>"
-                    aria-pressed="false"
-                >
-                    <span data-shortlist-label>Compare</span>
-                </button>
-                <button type="button" class="btn btn-primary btn-lg" data-open-modal="quote-modal">
-                    Hire <?= e($provider['business_name']) ?>
-                </button>
+                <?php View::partial('save_share', [
+                    'saveId'    => (int) $provider['id'],
+                    'saveKind'  => 'business',
+                    'saveName'  => (string) $provider['business_name'],
+                    'shareUrl'  => absolute_url($profilePath),
+                    'shareText' => $provider['business_name'] . ' on Kopii',
+                ]); ?>
+                <a class="btn btn-primary btn-lg" href="<?= e($quoteHref()) ?>" data-open-modal="quote-modal">
+                    Get a quote
+                </a>
             </div>
         </div>
     </div>
+
+    <nav class="jump-nav" aria-label="On this page">
+        <ul role="list">
+            <?php foreach ($jumpLinks as [$anchor, $text]): ?>
+                <li><a href="#<?= e($anchor) ?>"><?= e($text) ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+    </nav>
 
     <div class="profile-layout">
         <!-- Main Left Column: Portfolio Showcase, Service Packages, Bio, Reviews -->
         <div>
             <!-- 1. Portfolio Work Showcase -->
-            <section class="content-panel" aria-labelledby="portfolio-heading">
+            <section class="content-panel" id="work" aria-labelledby="portfolio-heading">
                 <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-block-end:1.1rem;">
-                    <h2 id="portfolio-heading" class="m-0">Portfolio &amp; Past Work (<?= count($portfolio) ?>)</h2>
-                    <span class="text-muted" style="font-size:0.86rem;">Click any photo to view full-size details</span>
+                    <h2 id="portfolio-heading" class="m-0">Photos of their work (<?= count($portfolio) ?>)</h2>
+                    <span class="text-muted" style="font-size:0.86rem;">Tap a photo to see it bigger</span>
                 </div>
 
                 <?php if (empty($portfolio)): ?>
-                    <p class="text-muted m-0"><?= e($provider['business_name']) ?> hasn't uploaded portfolio photos yet. Reach out directly via Quote Request or WhatsApp to request work samples!</p>
+                    <p class="text-muted m-0"><?= e($provider['business_name']) ?> has not added photos of their work yet. Ask them for photos of past work before you agree anything.</p>
                 <?php else: ?>
                     <div class="work-grid">
                         <?php foreach ($portfolio as $item): ?>
@@ -130,8 +172,8 @@ $authUser  = current_user();
 
             <!-- 2. Service Packages & Transparent UGX Rates -->
             <?php if (!empty($packages)): ?>
-                <section class="content-panel" aria-labelledby="packages-heading">
-                    <h2 id="packages-heading">Service Packages &amp; UGX Pricing</h2>
+                <section class="content-panel" id="prices" aria-labelledby="packages-heading">
+                    <h2 id="packages-heading">Prices</h2>
                     <div class="package-grid">
                         <?php foreach ($packages as $pkg): ?>
                             <?php
@@ -140,7 +182,7 @@ $authUser  = current_user();
                             <div class="package-card<?= !empty($pkg['is_popular']) ? ' is-popular' : '' ?>">
                                 <div>
                                     <?php if (!empty($pkg['is_popular'])): ?>
-                                        <span class="badge badge-verified" style="margin-block-end:0.5rem;">Most Popular Choice</span>
+                                        <span class="badge badge-verified" style="margin-block-end:0.5rem;">Most popular</span>
                                     <?php endif; ?>
                                     <h3 style="margin:0 0 0.35rem; font-size:1.1rem; color:var(--navy-900);"><?= e($pkg['name']) ?></h3>
                                     <div style="margin-block-end:0.5rem;">
@@ -163,15 +205,15 @@ $authUser  = current_user();
                                         </ul>
                                     <?php endif; ?>
                                 </div>
-                                <button
-                                    type="button"
+                                <a
+                                    href="<?= e($quoteHref(['package' => (int) $pkg['id']])) ?>"
                                     class="btn <?= !empty($pkg['is_popular']) ? 'btn-primary' : 'btn-outline' ?> btn-block"
                                     data-open-modal="quote-modal"
                                     data-package-id="<?= (int) $pkg['id'] ?>"
                                     data-package-price="<?= (int) $pkg['price_ugx'] ?>"
                                 >
-                                    Choose This Package
-                                </button>
+                                    Ask about this<span class="visually-hidden">: <?= e($pkg['name']) ?></span>
+                                </a>
                             </div>
                         <?php endforeach; ?>
                     </div>
@@ -180,7 +222,7 @@ $authUser  = current_user();
 
             <!-- 2b. Shop products -->
             <?php if (!empty($products)): ?>
-                <section class="content-panel" aria-labelledby="products-heading">
+                <section class="content-panel" id="shop" aria-labelledby="products-heading">
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-block-end:1.1rem;">
                         <h2 id="products-heading" class="m-0">Shop (<?= count($products) ?>)</h2>
                         <a href="<?= e(route_url('/shop')) ?>" class="btn btn-outline btn-sm">Browse the whole shop</a>
@@ -194,12 +236,12 @@ $authUser  = current_user();
             <?php endif; ?>
 
             <!-- 3. About & Specialties -->
-            <section class="content-panel" aria-labelledby="about-provider-heading">
+            <section class="content-panel" id="about" aria-labelledby="about-provider-heading">
                 <h2 id="about-provider-heading">About <?= e($provider['business_name']) ?></h2>
                 <div style="white-space:pre-line; color:var(--slate-700); margin-block-end:1.25rem;"><?= e($provider['bio']) ?></div>
 
                 <?php if (!empty($tags)): ?>
-                    <h3 style="font-size:0.95rem; margin:0 0 0.6rem; color:var(--navy-900);">Specialties &amp; Services Offered</h3>
+                    <h3 style="font-size:0.95rem; margin:0 0 0.6rem; color:var(--navy-900);">What they do</h3>
                     <div class="tag-row">
                         <?php foreach ($tags as $t): ?>
                             <span class="tag-chip"><?= e($t) ?></span>
@@ -209,11 +251,11 @@ $authUser  = current_user();
             </section>
 
             <!-- 4. Client Reviews & Leave a Review -->
-            <section class="content-panel" aria-labelledby="reviews-heading">
-                <h2 id="reviews-heading">Client Reviews (<?= count($reviews) ?>)</h2>
+            <section class="content-panel" id="reviews" aria-labelledby="reviews-heading">
+                <h2 id="reviews-heading">Reviews (<?= count($reviews) ?>)</h2>
 
                 <?php if (empty($reviews)): ?>
-                    <p class="text-muted">Worked with <?= e($provider['business_name']) ?> recently? Be the first client to share your experience below!</p>
+                    <p class="text-muted">Worked with <?= e($provider['business_name']) ?> recently? Be the first customer to share how it went.</p>
                 <?php else: ?>
                     <div style="display:grid; gap:1rem; margin-block-end:1.75rem;">
                         <?php foreach ($reviews as $rev): ?>
@@ -225,7 +267,7 @@ $authUser  = current_user();
                                             <span class="text-muted" style="font-size:0.85rem;"> &middot; <?= e($rev['reviewer_city']) ?></span>
                                         <?php endif; ?>
                                         <?php if (!empty($rev['verified_request'])): ?>
-                                            <span class="review-proof"><?= svg_icon('check', 16) ?> Requested a quote via Kopii</span>
+                                            <span class="review-proof"><?= svg_icon('check', 16) ?> Sent a request through Kopii</span>
                                         <?php endif; ?>
                                         <?php if (!empty($rev['service_hired'])): ?>
                                             <span class="badge badge-type" style="margin-inline-start:0.4rem;"><?= e($rev['service_hired']) ?></span>
@@ -244,7 +286,7 @@ $authUser  = current_user();
                 <?php endif; ?>
 
                 <details style="border-block-start:1px solid var(--slate-200); padding-block-start:1.1rem;">
-                    <summary style="cursor:pointer; font-weight:700; color:var(--cobalt-700);">Worked with <?= e($provider['business_name']) ?>? Write a Client Review</summary>
+                    <summary style="cursor:pointer; font-weight:700; color:var(--cobalt-700);">Worked with <?= e($provider['business_name']) ?>? Write a review</summary>
                     <form method="POST" action="<?= e(route_url('/provider/' . $provider['slug'] . '/review')) ?>" class="stack-form" style="margin-block-start:1.1rem;">
                         <?= csrf_field() ?>
                         <div class="visually-hidden" aria-hidden="true">
@@ -290,24 +332,24 @@ $authUser  = current_user();
                         </div>
 
                         <div>
-                            <button type="submit" class="btn btn-primary">Publish Review</button>
+                            <button type="submit" class="btn btn-primary">Send review</button>
                         </div>
                     </form>
                 </details>
             </section>
         </div>
 
-        <!-- Sticky Right Sidebar: Direct Hire, Quote & Instant WhatsApp/Phone -->
-        <aside class="sticky-hire-card" aria-label="Connect and hire <?= e($provider['business_name']) ?>">
+        <!-- Sidebar: price, contact, trust and location. On phones the same three contact actions also sit in the bar at the bottom. -->
+        <aside class="sticky-hire-card" aria-label="Contact <?= e($provider['business_name']) ?>">
             <div class="rate-block">
-                <span class="rate-label"><?= (int) $provider['starting_price_ugx'] > 0 ? 'Starting from' : 'Pricing' ?></span>
-                <div class="rate-value tnum"><?= e(format_ugx($provider['starting_price_ugx'])) ?></div>
+                <span class="rate-label"><?= (int) $provider['starting_price_ugx'] > 0 ? 'Prices start from' : 'Price' ?></span>
+                <div class="rate-value tnum"><?= (int) $provider['starting_price_ugx'] > 0 ? e(format_ugx($provider['starting_price_ugx'])) : 'Ask for a price' ?></div>
             </div>
 
             <div class="cta-stack">
-                <button type="button" class="btn btn-primary btn-lg btn-block" data-open-modal="quote-modal">
-                    <?= svg_icon('mail', 20) ?> Request a quote
-                </button>
+                <a href="<?= e($quoteHref()) ?>" class="btn btn-primary btn-lg btn-block" data-open-modal="quote-modal">
+                    <?= svg_icon('mail', 20) ?> Get a quote
+                </a>
 
                 <a
                     href="<?= e(whatsapp_url((string) $provider['whatsapp'], $waMessage)) ?>"
@@ -328,55 +370,61 @@ $authUser  = current_user();
                     <strong><?= svg_icon('verified', 16) ?> Verified by Kopii<?= !empty($provider['verified_at']) ? ' on ' . e(date('j M Y', (int) strtotime((string) $provider['verified_at']))) : '' ?></strong>
                     <ul>
                         <li><?= svg_icon('check', 16) ?> Phone number confirmed</li>
-                        <li><?= svg_icon('check', 16) ?> Portfolio reviewed</li>
-                        <li><?= svg_icon('check', 16) ?> Pricing is clear</li>
+                        <li><?= svg_icon('check', 16) ?> Photos of real work checked</li>
+                        <li><?= svg_icon('check', 16) ?> Prices are clear</li>
                     </ul>
                     <span class="hint">Checked by hand by the Kopii team. It is not a guarantee, so still agree the work in writing.</span>
                 </div>
             <?php else: ?>
                 <div class="trust-box is-pending">
                     <strong>Not verified yet</strong>
-                    <span class="hint">The Kopii team has not checked this provider yet. Ask for photos of their past work before you agree anything.</span>
+                    <span class="hint">The Kopii team has not checked this business yet. Ask for photos of their past work before you agree anything.</span>
                 </div>
             <?php endif; ?>
+            <?php if (!empty($provider['updated_at'])): ?>
+                <p class="last-updated">Listing last updated <?= e(date('j M Y', (int) strtotime((string) $provider['updated_at']))) ?></p>
+            <?php endif; ?>
 
-            <div class="risk-free-box">
-                <?= svg_icon('shield', 20) ?>
-                <span><strong>Before you pay:</strong> ask for photos of past work, agree the scope and price in writing (WhatsApp counts), and never pay in full upfront. Kopii does not currently take or hold payments for jobs. <a href="<?= e(route_url('/safety')) ?>">Read the safety tips</a>.</span>
-            </div>
+            <?php View::partial('safety_line'); ?>
 
-            <?php
-            $hours     = opening_hours($provider['opening_hours'] ?? null);
-            $openLabel = open_now_label($hours);
-            $address   = trim((string) ($provider['address'] ?? ''));
-            $today     = strtolower(date('D'));
-            ?>
+            <?php $today = strtolower(date('D')); ?>
             <?php if (!empty($hours) || $address !== ''): ?>
-                <div class="visit-box">
+                <div class="visit-box" id="location">
+                    <h2 class="visit-title">Location and hours</h2>
                     <?php if ($address !== ''): ?>
+                        <?php $mapQuery = implode(', ', array_filter([$address, (string) ($provider['neighborhood'] ?? ''), (string) $provider['city'], 'Uganda'])); ?>
                         <p class="visit-address">
                             <?= svg_icon('map-pin', 16) ?>
                             <span><?= e($address) ?><br><span class="text-muted"><?= !empty($provider['neighborhood']) ? e($provider['neighborhood']) . ', ' : '' ?><?= e($provider['city']) ?></span></span>
                         </p>
-                        <a class="btn btn-ghost btn-sm btn-block" href="<?= e(map_search_url($address, (string) ($provider['neighborhood'] ?? ''), (string) $provider['city'], 'Uganda')) ?>" target="_blank" rel="noopener noreferrer">
-                            Get directions on Google Maps
-                        </a>
+                        <div class="visit-actions">
+                            <a class="btn btn-outline btn-block" href="<?= e(map_search_url($address, (string) ($provider['neighborhood'] ?? ''), (string) $provider['city'], 'Uganda')) ?>" target="_blank" rel="noopener noreferrer">
+                                <?= svg_icon('map-pin', 20) ?> Get directions
+                            </a>
+                            <?php /* No map loads with the page (it would cost data); "Show map" fetches one only when tapped.
+                                     Without JavaScript it is simply a link to Google Maps. */ ?>
+                            <a class="btn btn-ghost btn-block" href="<?= e(map_search_url($mapQuery)) ?>" target="_blank" rel="noopener noreferrer"
+                               data-show-map="<?= e('https://www.google.com/maps?q=' . rawurlencode($mapQuery) . '&output=embed') ?>">
+                                Show map
+                            </a>
+                        </div>
+                        <div class="map-slot" data-map-slot hidden></div>
                     <?php endif; ?>
                     <?php if (!empty($hours)): ?>
-                        <details class="hours-details"<?= $address === '' ? ' open' : '' ?>>
-                            <summary>
-                                <span class="open-now <?= $openLabel === 'Open now' ? 'is-open' : 'is-closed' ?>"><?= e((string) $openLabel) ?></span>
-                                Opening hours
-                            </summary>
-                            <table class="hours-table">
-                                <?php foreach (WEEK_DAYS as $dayKey => [$dayName]): ?>
-                                    <tr<?= $dayKey === $today ? ' class="is-today"' : '' ?>>
-                                        <th scope="row"><?= e($dayName) ?></th>
-                                        <td class="tnum"><?= isset($hours[$dayKey]) ? e($hours[$dayKey][0] . ' – ' . $hours[$dayKey][1]) : 'Closed' ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </table>
-                        </details>
+                        <?php $status = open_status($hours); ?>
+                        <p class="open-status">
+                            <span class="open-now <?= $status['open'] ? 'is-open' : 'is-closed' ?>"><?= e($status['label']) ?></span>
+                            <?php if ($status['detail'] !== ''): ?><span class="text-muted"> &middot; <?= e($status['detail']) ?></span><?php endif; ?>
+                        </p>
+                        <table class="hours-table">
+                            <caption class="visually-hidden">Opening hours</caption>
+                            <?php foreach (WEEK_DAYS as $dayKey => [$dayName]): ?>
+                                <tr<?= $dayKey === $today ? ' class="is-today"' : '' ?>>
+                                    <th scope="row"><?= e($dayName) ?><?= $dayKey === $today ? ' <span class="visually-hidden">(today)</span>' : '' ?></th>
+                                    <td class="tnum"><?= isset($hours[$dayKey]) ? e(time_12h($hours[$dayKey][0]) . ' – ' . time_12h($hours[$dayKey][1])) : 'Closed' ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </table>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
@@ -428,16 +476,16 @@ $authUser  = current_user();
         </aside>
     </div>
 
-    <!-- Related Providers in Same Category -->
+    <!-- More businesses in the same category -->
     <?php if (!empty($related)): ?>
         <section class="section-pad-sm" style="margin-block-start:1.5rem;">
             <div class="section-head">
                 <div>
-                    <h2>Compare More in <?= e($provider['category_name']) ?></h2>
-                    <p>Explore other professionals on Kopii so you can pick the right fit for your style and budget.</p>
+                    <h2>More in <?= e($provider['category_name']) ?></h2>
+                    <p>Compare a few businesses before you choose.</p>
                 </div>
-                <a href="<?= e(route_url(category_path($provider['category_slug']))) ?>" class="btn btn-outline btn-sm">
-                    View All in <?= e($provider['category_name']) ?>
+                <a href="<?= e(route_url(category_path($provider['category_slug']))) ?>" class="btn btn-outline">
+                    See all<span class="visually-hidden"> in <?= e($provider['category_name']) ?></span>
                 </a>
             </div>
             <div class="provider-grid">
@@ -449,123 +497,126 @@ $authUser  = current_user();
     <?php endif; ?>
 </div>
 
-<!-- Native Modal Dialog for Direct Quote / Booking Request (<dialog closedby="any">) -->
-<dialog id="quote-modal" class="modal-box" closedby="any" aria-labelledby="quote-modal-title">
+<?php
+// The quote form. app.js opens it as a dialog. Without JavaScript, "Get a quote" links to ?quote=open
+// and it is shown in place on the page; a form sent back with a problem also comes back open.
+$serverOpen = $quoteOpen || old('client_name') !== '';
+$selectedPackage = (int) old('package_id', (string) $pickedPackage);
+?>
+<dialog id="quote-modal" class="modal-box" closedby="any" aria-labelledby="quote-modal-title"<?= $serverOpen ? ' open data-server-open' : '' ?>>
     <div class="modal-head">
-        <h2 id="quote-modal-title">Request a Quote from <?= e($provider['business_name']) ?></h2>
-        <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close quote dialog">
+        <h2 id="quote-modal-title">Get a quote from <?= e($provider['business_name']) ?></h2>
+        <a href="<?= e(route_url($profilePath)) ?>" class="btn btn-ghost" data-close-modal aria-label="Close">
             <?= svg_icon('close', 20) ?>
-        </button>
+        </a>
     </div>
     <div class="modal-body">
         <p class="text-muted" style="margin-block:0 1rem; font-size:0.9rem;">
-            Your inquiry goes straight into <?= e($provider['business_name']) ?>'s Kopii inbox with your contact details so they can reply promptly.
+            Tell them what you need. They will reply by phone or WhatsApp.
         </p>
 
-        <form method="POST" action="<?= e(route_url('/provider/' . $provider['slug'] . '/inquire')) ?>" class="stack-form">
+        <form method="POST" action="<?= e(route_url($profilePath . '/inquire')) ?>" class="stack-form" data-validate>
             <?= csrf_field() ?>
             <div class="visually-hidden" aria-hidden="true">
                 <label for="website_confirm_hp">Leave empty</label>
                 <input type="text" id="website_confirm_hp" name="website_confirm_hp" tabindex="-1" autocomplete="off">
             </div>
 
-            <?php if (!empty($packages)): ?>
-                <div class="field">
-                    <label for="q-package">Interested Package (Optional)</label>
-                    <select id="q-package" name="package_id">
-                        <option value="">Custom Quote / Not sure yet</option>
-                        <?php foreach ($packages as $pkg): ?>
-                            <option value="<?= (int) $pkg['id'] ?>">
-                                <?= e($pkg['name']) ?> — <?= e(format_ugx($pkg['price_ugx'])) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-            <?php endif; ?>
-
-            <div class="form-row-2">
-                <div class="field">
-                    <label for="q-name">Your Full Name *</label>
-                    <input
-                        type="text"
-                        id="q-name"
-                        name="client_name"
-                        value="<?= e(old('client_name', $authUser['full_name'] ?? '')) ?>"
-                        autocomplete="name"
-                        data-error="q-name-err"
-                        required
-                        autofocus
-                    >
-                    <div id="q-name-err" class="error-msg">Please enter your full name.</div>
-                </div>
-                <div class="field">
-                    <label for="q-phone">Phone / WhatsApp Number *</label>
-                    <input
-                        type="tel"
-                        id="q-phone"
-                        name="client_phone"
-                        value="<?= e(old('client_phone', '')) ?>"
-                        placeholder="+256 77..."
-                        autocomplete="tel"
-                        data-error="q-phone-err"
-                        required
-                    >
-                    <div id="q-phone-err" class="error-msg">Enter a phone or WhatsApp number where the provider can reach you.</div>
-                </div>
-            </div>
-
             <div class="field">
-                <label for="q-email">Email (Optional)</label>
-                <input
-                    type="email"
-                    id="q-email"
-                    name="client_email"
-                    value="<?= e(old('client_email', $authUser['email'] ?? '')) ?>"
-                    autocomplete="email"
-                    autocorrect="off"
-                    autocapitalize="none"
-                    spellcheck="false"
-                    data-error="q-email-err"
-                >
-                <span class="hint">The provider replies by phone or WhatsApp. Add an email only if you also want replies there.</span>
-                <div id="q-email-err" class="error-msg">That email address does not look right. Fix it, or leave it blank.</div>
-            </div>
-
-            <div class="form-row-2">
-                <div class="field">
-                    <label for="q-date">Event / Project Date (Optional)</label>
-                    <input type="date" id="q-date" name="event_date" value="<?= e(old('event_date')) ?>">
-                </div>
-                <div class="field">
-                    <label for="q-budget">Estimated Budget in UGX (Optional)</label>
-                    <input type="text" inputmode="numeric" id="q-budget" name="budget_ugx" value="<?= e(old('budget_ugx')) ?>" placeholder="e.g. 850000">
-                </div>
-            </div>
-
-            <div class="field">
-                <label for="q-loc">Event Venue or City in Uganda (Optional)</label>
-                <input type="text" id="q-loc" name="event_location" value="<?= e(old('event_location')) ?>" placeholder="e.g. Munyonyo, Kampala or Jinja">
-            </div>
-
-            <div class="field">
-                <label for="q-details">Project / Event Details *</label>
+                <label for="q-details">What do you need? *</label>
                 <textarea
                     id="q-details"
                     name="project_details"
                     minlength="8"
+                    maxlength="3000"
+                    rows="4"
+                    aria-describedby="q-details-hint"
                     data-error="q-details-err"
                     required
-                    placeholder="Tell <?= e($provider['business_name']) ?> what you're planning, guest count or deliverables needed, and any questions..."
                 ><?= e(old('project_details')) ?></textarea>
-                <div id="q-details-err" class="error-msg">Please share a brief description of what you need (at least 8 characters).</div>
+                <span class="hint" id="q-details-hint">e.g. &ldquo;Wedding photos in Entebbe on 14 March, about 150 guests&rdquo;</span>
+                <div id="q-details-err" class="error-msg">Write a few words about what you need (at least 8 letters).</div>
             </div>
 
-            <p class="hint form-privacy">Your details go to the provider you are contacting so they can reply. See our <a href="<?= e(route_url('/privacy')) ?>">Privacy Policy</a>.</p>
+            <div class="form-row-2">
+                <div class="field">
+                    <label for="q-name">Your name *</label>
+                    <input type="text" id="q-name" name="client_name" value="<?= e(old('client_name', $authUser['full_name'] ?? '')) ?>"
+                           autocomplete="name" maxlength="100" data-error="q-name-err" required>
+                    <div id="q-name-err" class="error-msg">Enter your name.</div>
+                </div>
+                <div class="field">
+                    <label for="q-phone">Phone or WhatsApp *</label>
+                    <input type="tel" id="q-phone" name="client_phone" value="<?= e(old('client_phone', '')) ?>"
+                           inputmode="tel" autocomplete="tel" maxlength="20" pattern="[0-9+ ()\-]{9,20}"
+                           aria-describedby="q-phone-hint" data-error="q-phone-err" required>
+                    <span class="hint" id="q-phone-hint">e.g. 0772 123 456</span>
+                    <div id="q-phone-err" class="error-msg">Enter a phone number like 0772 123 456.</div>
+                </div>
+            </div>
 
-            <div style="display:flex; justify-content:flex-end; gap:0.65rem;">
-                <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
-                <button type="submit" class="btn btn-primary">Send Direct Inquiry</button>
+            <details class="more-fields"<?= old('client_email') !== '' || old('event_date') !== '' || old('budget_ugx') !== '' || $selectedPackage > 0 ? ' open' : '' ?>>
+                <summary>Add more details (optional)</summary>
+                <div class="stack-form">
+                    <?php if (!empty($packages)): ?>
+                        <div class="field">
+                            <label for="q-package">Which price option?</label>
+                            <select id="q-package" name="package_id">
+                                <option value="">Not sure yet</option>
+                                <?php foreach ($packages as $pkg): ?>
+                                    <option value="<?= (int) $pkg['id'] ?>"<?= $selectedPackage === (int) $pkg['id'] ? ' selected' : '' ?>>
+                                        <?= e($pkg['name']) ?> — <?= e(format_ugx($pkg['price_ugx'])) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endif; ?>
+                    <div class="form-row-2">
+                        <div class="field">
+                            <label for="q-date">When?</label>
+                            <input type="date" id="q-date" name="event_date" value="<?= e(old('event_date')) ?>">
+                        </div>
+                        <div class="field">
+                            <label for="q-budget">Your budget (UGX)</label>
+                            <input type="text" inputmode="numeric" id="q-budget" name="budget_ugx" value="<?= e(old('budget_ugx')) ?>" aria-describedby="q-budget-hint" data-ugx>
+                            <span class="hint" id="q-budget-hint">e.g. 450,000 or 450k</span>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="q-loc">Where?</label>
+                        <input type="text" id="q-loc" name="event_location" value="<?= e(old('event_location')) ?>" maxlength="150" aria-describedby="q-loc-hint">
+                        <span class="hint" id="q-loc-hint">e.g. Munyonyo, Kampala</span>
+                    </div>
+                    <div class="field">
+                        <label for="q-email">Email</label>
+                        <input type="email" id="q-email" name="client_email" value="<?= e(old('client_email', $authUser['email'] ?? '')) ?>"
+                               autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="190"
+                               aria-describedby="q-email-hint" data-error="q-email-err">
+                        <span class="hint" id="q-email-hint">Only if you also want replies and a copy by email.</span>
+                        <div id="q-email-err" class="error-msg">Check the email address, or leave it empty.</div>
+                    </div>
+                </div>
+            </details>
+
+            <?php View::partial('safety_line'); ?>
+            <p class="hint form-privacy">Your name, phone and message go to <?= e($provider['business_name']) ?> so they can reply. See our <a href="<?= e(route_url('/privacy')) ?>">Privacy Policy</a>.</p>
+
+            <div class="form-actions">
+                <a href="<?= e(route_url($profilePath)) ?>" class="btn btn-outline" data-close-modal>Cancel</a>
+                <button type="submit" class="btn btn-primary btn-lg">Send request</button>
             </div>
         </form>
     </div>
 </dialog>
+
+<?php if ($isActive): ?>
+    <?php View::partial('contact_bar', [
+        'label'      => 'Contact ' . $provider['business_name'],
+        'phone'      => (string) $provider['phone'],
+        'whatsapp'   => (string) $provider['whatsapp'],
+        'waText'     => $waMessage,
+        'thirdLabel' => 'Get a quote',
+        'thirdHref'  => $quoteHref(),
+        'modalId'    => 'quote-modal',
+    ]); ?>
+<?php endif; ?>
