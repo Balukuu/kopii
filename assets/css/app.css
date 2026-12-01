@@ -8687,3 +8687,62 @@ picture {
 .hero-map.is-floating .listing-card.is-hero.no-move .hc-tail {
   transition: none;
 }
+
+/* --- Home hero map: pins stay in a centred area, the map fades into the page at its outer edges ------ */
+.hero-map-stage {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: min(100%, 78rem);
+  pointer-events: none;
+}
+.hero-map-stage > .hero-pin {
+  pointer-events: auto;
+}
+/* Soft edges: the top under the search, a short fade at the bottom, and on wide screens the far
+   left and right (outside the area with the pins). */
+.hero-map {
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 0, #000 6rem, #000 calc(100% - 1.25rem), transparent 100%),
+    linear-gradient(90deg, transparent 0, #000 max(1px, calc(50% - 40rem)), #000 min(calc(100% - 1px), calc(50% + 40rem)), transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, transparent 0, #000 6rem, #000 calc(100% - 1.25rem), transparent 100%),
+    linear-gradient(90deg, transparent 0, #000 max(1px, calc(50% - 40rem)), #000 min(calc(100% - 1px), calc(50% + 40rem)), transparent 100%);
+  mask-composite: intersect;
+}
+
+/* "7 businesses on Kopii →": says what the number is, and goes to all of them */
+.hero-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  block-size: auto;
+  min-block-size: 2.75rem;
+  padding: 0.3rem 0.95rem 0.3rem 0.3rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hero-cluster-count {
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.9rem;
+  block-size: 1.9rem;
+  padding-inline: 0.4rem;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: var(--navy, #0f256e);
+  font-weight: 700;
+}
+.hero-cluster svg {
+  flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-cluster:hover svg {
+    translate: 2px 0;
+    transition: translate 150ms var(--ease-out);
+  }
+}

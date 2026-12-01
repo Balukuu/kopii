@@ -1340,21 +1340,37 @@
     // Where the card goes: beside the pin (right of pins on the left half, left of pins on the right
     // half), inside the map, with its pointer at the pin's height. It moves with translate, so nothing
     // else on the page moves. Pins and the count it would sit on fade while it is there.
-    const overlaps = (el, left, top, w, h, pad) => el.offsetLeft + el.offsetWidth > left - pad && el.offsetLeft < left + w + pad
-      && el.offsetTop + el.offsetHeight > top - pad && el.offsetTop < top + h + pad;
+    // Pins sit in a centred area (.hero-map-stage); the card is placed in the map. box() gives any of
+    // them in map coordinates.
+    const stage = map.querySelector('.hero-map-stage') || map;
+    const box = (el) => {
+      const inStage = stage !== map && el.offsetParent === stage;
+      return {
+        x: el.offsetLeft + (inStage ? stage.offsetLeft : 0),
+        y: el.offsetTop + (inStage ? stage.offsetTop : 0),
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+      };
+    };
+    const overlaps = (el, left, top, w, h, pad) => {
+      const b = box(el);
+      return b.x + b.w > left - pad && b.x < left + w + pad && b.y + b.h > top - pad && b.y < top + h + pad;
+    };
     const place = (pin, animate) => {
       card.classList.toggle('no-move', !animate || still);
-      const mw = map.clientWidth;
+      const sl = box(stage).x;
+      const sw = stage.offsetWidth;
       const mh = map.clientHeight;
       const w = card.offsetWidth;
       const h = card.offsetHeight;
-      const px = pin.offsetLeft + pin.offsetWidth / 2;
-      const py = pin.offsetTop + pin.offsetHeight / 2;
-      const onLeft = px < mw / 2;
+      const b = box(pin);
+      const px = b.x + b.w / 2;
+      const py = b.y + b.h / 2;
+      const onLeft = px < sl + sw / 2;
       const gap = pin.offsetWidth * 0.6 + 30; // the active pin is drawn a little larger, plus the pointer
       const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
-      const left = clamp(onLeft ? px + gap : px - gap - w, 16, mw - w - 16);
-      const top = clamp(py - h * 0.55, 96, mh - h - 24);
+      const left = clamp(onLeft ? px + gap : px - gap - w, sl + 16, sl + sw - w - 16);
+      const top = clamp(py - h * 0.55, 96, mh - h - 30);
       card.style.translate = Math.round(left - card.offsetLeft) + 'px ' + Math.round(top - card.offsetTop) + 'px';
       card.style.setProperty('--tail-y', Math.round(clamp(py - top, 34, h - 34)) + 'px');
       card.dataset.side = onLeft ? 'right' : 'left';

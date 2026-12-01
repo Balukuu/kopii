@@ -127,6 +127,7 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
         $f = $heroCardData($heroFeature);
         ?>
         <div class="hero-map desktop-only" role="group" aria-label="Recent work from businesses on Kopii" data-hero-rotator>
+            <div class="hero-map-stage">
             <?php foreach ($heroWork as $i => $pin): ?>
                 <a class="hero-pin is-p<?= $i + 1 ?><?= $i === 0 ? ' is-active' : '' ?>" href="<?= e(route_url('/provider/' . $pin['provider_slug'])) ?>"
                    data-feature="<?= e(json_encode($heroCardData($pin), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>"<?= $i === 0 ? ' aria-current="true"' : '' ?>>
@@ -134,6 +135,7 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
                     <span class="hero-pin-label"><?= e($pin['business_name']) ?><small><?= e($pin['provider_city'] ?? 'Uganda') ?></small></span>
                 </a>
             <?php endforeach; ?>
+            </div>
 
             <article class="listing-card is-hero" style="--tint: <?= e($f['tint']) ?>" data-hero-card>
                 <div class="lc-media">
@@ -176,7 +178,7 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
             </article>
 
             <?php if ((int) ($stats['providers'] ?? 0) > 0): ?>
-                <a class="hero-cluster tnum" href="<?= e(route_url('/explore')) ?>"><?= number_format((int) $stats['providers']) ?><span class="visually-hidden"> businesses on Kopii: see them all</span></a>
+                <a class="hero-cluster" href="<?= e(route_url('/explore')) ?>"><span class="hero-cluster-count tnum"><?= number_format((int) $stats['providers']) ?></span> <?= (int) $stats['providers'] === 1 ? 'business' : 'businesses' ?> on Kopii <?= svg_icon('arrow-right', 16) ?></a>
             <?php endif; ?>
         </div>
     <?php endif; ?>
