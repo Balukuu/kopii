@@ -8614,10 +8614,10 @@ picture {
 .hc-tail {
   display: none;
   position: absolute;
-  inset-block-start: var(--tail-y, 50%);
+  inset-block-start: 0;
   inline-size: 22px;
   block-size: 38px;
-  translate: 0 -50%;
+  translate: 0 calc(var(--tail-y, 50%) - 50%);
   background: #fff;
   filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.18));
 }
@@ -8634,7 +8634,7 @@ picture {
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero-map.is-floating .hc-tail {
-    transition: inset-block-start 720ms cubic-bezier(0.65, 0, 0.35, 1);
+    transition: translate 720ms cubic-bezier(0.65, 0, 0.35, 1);
   }
 }
 
@@ -8683,4 +8683,7 @@ picture {
 }
 .listing-card.is-hero:hover {
   box-shadow: 0 0 0 4px #fff, 0 30px 56px -18px rgba(15, 23, 42, 0.55);
+}
+.hero-map.is-floating .listing-card.is-hero.no-move .hc-tail {
+  transition: none;
 }
