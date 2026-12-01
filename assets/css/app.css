@@ -7432,3 +7432,519 @@ picture {
     padding-inline: var(--space-4);
   }
 }
+
+/* ==========================================================================
+   Home hero, map style: centred headline with a photo in it, one white search bar with a round
+   button, and (on wider screens) real work pinned on a light map of the Kampala area, then a row of
+   plain facts. The map is our own SVG (assets/images/hero-map.svg), so no map service is called.
+   ========================================================================== */
+.home-hero.is-map {
+  position: relative;
+  padding-block: var(--space-6) 0;
+  background: linear-gradient(180deg, var(--surface) 0%, #f6f8fb 100%);
+  overflow: clip;
+}
+.hero-center {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Small pill above the headline */
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0.3rem 0.85rem 0.3rem 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(15, 37, 110, 0.06);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+.hero-pill-icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+
+.home-hero.is-map h1 {
+  max-inline-size: 22ch;
+  /* two lines on wider screens: "Discover more. Connect better." / "Grow [photo] together." */
+  margin: 0 auto var(--space-4);
+  font-size: clamp(1.9rem, 1.1rem + 3.4vw, 3.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.home-hero.is-map .home-hero-nowrap {
+  display: inline-block;
+  white-space: nowrap;
+}
+/* The photo inside the headline: a rounded pill the height of a capital letter */
+.hero-h1-photo {
+  display: inline-block;
+  inline-size: 1.9em;
+  block-size: 0.95em;
+  margin-inline: 0.12em;
+  vertical-align: -0.08em;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  box-shadow: 0 0 0 2px var(--surface), 0 4px 10px rgba(15, 37, 110, 0.18);
+  rotate: -4deg;
+}
+.hero-h1-photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.home-hero.is-map .home-hero-lead {
+  max-inline-size: 34rem;
+  margin: 0 auto var(--space-6);
+  font-size: var(--text-md);
+  color: var(--ink-2);
+}
+
+/* The search bar: labelled fields side by side, a round button at the end */
+.home-hero.is-map .hero-search-form {
+  inline-size: 100%;
+  max-inline-size: 52rem;
+}
+.hero-bar {
+  display: grid;
+  gap: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  text-align: start;
+}
+.hero-bar-field {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1rem;
+  min-inline-size: 0;
+  padding: 0.55rem 0.9rem;
+}
+.hero-bar-field + .hero-bar-field {
+  border-block-start: 1px solid var(--line);
+}
+.hero-bar-field label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.hero-bar .hero-bar-field input,
+.hero-bar .hero-bar-field input:hover,
+.hero-bar .hero-bar-field select,
+.hero-bar .hero-bar-field select:hover {
+  inline-size: 100%;
+  min-block-size: 2rem;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+.hero-bar .hero-bar-field select,
+.hero-bar .hero-bar-field select:hover {
+  padding-inline-end: 1.5rem;
+  background-position: right 0 center;
+  cursor: pointer;
+}
+.hero-bar-field input::placeholder {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.hero-bar input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+/* Focus: the whole field lights up, not just a thin line round the text */
+.hero-bar-field:focus-within {
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.hero-bar .hero-bar-field input:focus-visible,
+.hero-bar .hero-bar-field select:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.hero-bar-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 48px;
+  margin-block-start: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+.hero-bar-submit:hover {
+  background: var(--accent-hover);
+}
+.hero-bar-submit:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (min-width: 48rem) {
+  .hero-bar {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    border-radius: var(--radius-pill);
+  }
+  .hero-bar-field {
+    padding-inline: 1.25rem;
+  }
+  .hero-bar-field + .hero-bar-field {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--line);
+  }
+  .hero-bar-field:focus-within {
+    border-radius: var(--radius-pill);
+  }
+  .hero-bar-submit {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    margin: 0 0 0 var(--space-2);
+    border-radius: 50%;
+  }
+  .hero-bar-submit-text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.hero-owner-line {
+  margin: var(--space-3) 0 var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.hero-owner-line a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 44px;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+}
+.hero-owner-line a:hover {
+  text-decoration: underline;
+}
+
+/* The map with real work on it. It starts behind the search bar and fades in from the top. */
+.hero-map {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block-start: -5.5rem;
+  padding-block: 7.5rem 2.5rem;
+  background: #eef0f3 url("../images/hero-map.svg") center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 6rem);
+  mask-image: linear-gradient(180deg, transparent 0, #000 6rem);
+}
+.hero-feature {
+  display: flex;
+  flex-direction: column;
+  inline-size: 17.5rem;
+  padding: var(--space-2);
+  border-radius: 1.1rem;
+  background: var(--surface);
+  box-shadow: 0 18px 40px rgba(15, 37, 110, 0.18), 0 0 0 1px rgba(15, 37, 110, 0.05);
+  color: var(--ink);
+  text-decoration: none;
+  text-align: start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-feature {
+    transition: translate 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+  .hero-feature:hover {
+    translate: 0 -3px;
+    box-shadow: 0 24px 48px rgba(15, 37, 110, 0.22), 0 0 0 1px rgba(15, 37, 110, 0.05);
+  }
+}
+.hero-feature:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.hero-feature-photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+.hero-feature-photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.hero-feature-tag {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ink);
+}
+.hero-feature-tag svg {
+  color: var(--success-icon);
+}
+.hero-feature-body {
+  display: grid;
+  gap: 0.3rem;
+  padding: var(--space-3) var(--space-2) var(--space-1);
+}
+.hero-feature-name {
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.hero-feature-place,
+.hero-feature-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.hero-feature-place svg,
+.hero-feature-cat svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.hero-feature-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--line);
+}
+.hero-feature-price {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.hero-feature-price strong {
+  color: var(--ink);
+}
+.hero-feature-cta {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hero-feature:hover .hero-feature-cta {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Photo pins round the card */
+.hero-pin {
+  position: absolute;
+  display: block;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 6px 16px rgba(15, 37, 110, 0.22);
+}
+.hero-pin::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(100% - 4px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  border: 7px solid transparent;
+  border-block-start-color: var(--surface);
+}
+.hero-pin picture {
+  display: contents;
+}
+.hero-pin img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-pin {
+    transition: scale 200ms var(--ease-out);
+  }
+  .hero-pin:hover {
+    scale: 1.12;
+  }
+}
+.hero-pin:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.hero-pin.is-p1 { inset-block-start: 34%; inset-inline-start: 13%; }
+.hero-pin.is-p2 { inset-block-start: 19%; inset-inline-start: 27%; }
+.hero-pin.is-p3 { inset-block-start: 66%; inset-inline-start: 26%; }
+.hero-pin.is-p4 { inset-block-start: 28%; inset-inline-start: 69%; }
+.hero-pin.is-p5 { inset-block-start: 52%; inset-inline-start: 85%; }
+.hero-pin.is-p6 { inset-block-start: 72%; inset-inline-start: 66%; }
+/* Tablets: the card takes the middle third, so the pins move out to the sides */
+@media (max-width: 63.99rem) {
+  .hero-pin.is-p1 { inset-inline-start: 5%; }
+  .hero-pin.is-p2 { inset-inline-start: 17%; }
+  .hero-pin.is-p3 { inset-inline-start: 9%; }
+  .hero-pin.is-p4 { inset-inline-start: 77%; }
+  .hero-pin.is-p5 { inset-inline-start: 88%; }
+  .hero-pin.is-p6 { inset-inline-start: 79%; }
+}
+
+/* How many businesses are listed: a dark map cluster under the card, linking to all of them */
+.hero-cluster {
+  display: grid;
+  place-items: center;
+  min-inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-block-start: var(--space-5);
+  padding-inline: var(--space-2);
+  border: 3px solid var(--surface);
+  border-radius: var(--radius-pill);
+  background: var(--navy, #0f256e);
+  box-shadow: 0 6px 16px rgba(15, 37, 110, 0.28);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: #fff;
+  text-decoration: none;
+}
+.hero-cluster:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* A row of plain facts under the map */
+.hero-facts {
+  border-block: 1px solid var(--line);
+  background: var(--surface);
+}
+.hero-facts-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-4) var(--space-6);
+  margin-block: 0;
+  padding-block: var(--space-6);
+  list-style: none;
+}
+.hero-facts-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.hero-facts-list strong {
+  font-size: clamp(1.35rem, 1rem + 1vw, 1.875rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.hero-facts-list span {
+  max-inline-size: 11rem;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.hero-facts-list a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.hero-facts-list a:hover {
+  color: var(--accent);
+}
+
+@media (min-width: 48rem) {
+  .home-hero.is-map h1 {
+    max-inline-size: none;
+  }
+  .home-hero.is-map .home-hero-nowrap {
+    display: block;
+  }
+}
+@media (min-width: 64rem) {
+  .home-hero.is-map {
+    padding-block: var(--space-8) 0;
+  }
+  .hero-map {
+    min-block-size: 34rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  .home-hero.is-map {
+    padding-block: var(--space-5) 0;
+  }
+  .hero-pill {
+    font-size: var(--text-xs);
+  }
+  .home-hero.is-map h1 {
+    font-size: 1.9rem;
+  }
+  .home-hero.is-map .home-hero-lead {
+    margin-block-end: var(--space-5);
+  }
+  .hero-owner-line {
+    margin-block-end: var(--space-4);
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .hero-facts-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

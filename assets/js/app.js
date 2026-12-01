@@ -76,7 +76,8 @@
     const q = form.querySelector('[data-hero-q]');
     const where = form.querySelector('[data-hero-where]');
     const sync = () => {
-      const mode = form.querySelector('input[name="find"]:checked');
+      const select = form.querySelector('select[name="find"]');
+      const mode = select ? select.selectedOptions[0] : form.querySelector('input[name="find"]:checked');
       if (!mode || !q || !where) return;
       q.placeholder = mode.dataset.qPlaceholder || q.placeholder;
       where.placeholder = mode.dataset.wherePlaceholder || where.placeholder;

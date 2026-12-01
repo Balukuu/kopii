@@ -34,104 +34,113 @@ $sectionHead = static function (string $id, string $title, ?string $lead, string
     </div>
 <?php };
 ?>
-<!-- 1. Hero: say what Kopii is and search straight away -->
-<section class="home-hero" aria-labelledby="home-hero-title">
-    <div class="container home-hero-grid<?= empty($heroWork) ? ' is-text-only' : '' ?>">
-        <div class="home-hero-copy">
-            <p class="home-hero-eyebrow">Where Customers Meet Businesses</p>
-            <h1 id="home-hero-title">Discover more. Connect better. <span class="home-hero-nowrap">Grow together.</span></h1>
-            <p class="home-hero-lead">Find trusted businesses in Uganda. See their work and prices, then call or WhatsApp them.</p>
+<!-- 1. Hero: say what Kopii is and search straight away; on wider screens real work sits on a map below -->
+<?php
+$heroFeature = $heroWork[0] ?? null;
+$heroPins    = array_slice($heroWork, 1, 6);
+$heroInline  = $heroWork[1] ?? $heroFeature; // the small photo inside the headline (decorative)
+?>
+<section class="home-hero is-map" aria-labelledby="home-hero-title">
+    <div class="container hero-center">
+        <p class="hero-pill"><span class="hero-pill-icon"><?= svg_icon('verified', 16) ?></span> Where Customers Meet Businesses</p>
+        <h1 id="home-hero-title">Discover more. Connect better.
+            <span class="home-hero-nowrap">Grow<?php if ($heroInline): ?>
+                <span class="hero-h1-photo" aria-hidden="true"><?= picture($heroInline['image_path'], '', '6rem', 640, 480, ['eager' => true, 'maxWidth' => 320]) ?></span><?php endif; ?>
+                together.</span></h1>
+        <p class="home-hero-lead">Find trusted businesses in Uganda. See their work and prices, then call or WhatsApp them.</p>
 
-            <form class="hero-search-form" action="<?= e(route_url('/search')) ?>" method="get" role="search" aria-label="Search Kopii" data-hero-search>
-                <fieldset class="hero-intent">
-                    <legend class="visually-hidden">I&rsquo;m looking for</legend>
-                    <div class="segmented">
+        <form class="hero-search-form" action="<?= e(route_url('/search')) ?>" method="get" role="search" aria-label="Search Kopii" data-hero-search>
+            <div class="hero-bar">
+                <div class="hero-bar-field is-what">
+                    <label for="hero-q">What do you need?</label>
+                    <input type="search" id="hero-q" name="q" maxlength="80" autocomplete="off" enterkeyhint="search"
+                           placeholder="<?= e($heroModes[$heroDefaultMode]['q']) ?>" data-hero-q>
+                </div>
+                <div class="hero-bar-field is-find">
+                    <label for="hero-find">Looking for</label>
+                    <select id="hero-find" name="find" data-hero-find>
                         <?php foreach ($heroModes as $modeKey => $mode): ?>
-                            <label class="segmented-option">
-                                <input
-                                    type="radio"
-                                    name="find"
-                                    value="<?= e($modeKey) ?>"
+                            <option value="<?= e($modeKey) ?>"
                                     data-q-placeholder="<?= e($mode['q']) ?>"
                                     data-where-placeholder="<?= e($mode['where']) ?>"
                                     data-where-list="<?= e($mode['where_list']) ?>"
-                                    <?= $modeKey === $heroDefaultMode ? 'checked' : '' ?>
-                                >
-                                <span><?= e($mode['label']) ?></span>
-                            </label>
+                                    <?= $modeKey === $heroDefaultMode ? 'selected' : '' ?>><?= e($mode['label']) ?></option>
                         <?php endforeach; ?>
-                    </div>
-                </fieldset>
-
-                <div class="hero-search">
-                    <div class="hero-search-field is-what">
-                        <label for="hero-q" class="hero-field-label">What do you need?</label>
-                        <?= svg_icon('search', 20, 'hero-search-icon') ?>
-                        <input type="search" id="hero-q" name="q" maxlength="80" autocomplete="off" enterkeyhint="search"
-                               placeholder="<?= e($heroModes[$heroDefaultMode]['q']) ?>" data-hero-q>
-                    </div>
-                    <div class="hero-search-field is-where">
-                        <label for="hero-where" class="hero-field-label">Where?</label>
-                        <?= svg_icon('map-pin', 20, 'hero-search-icon') ?>
-                        <input type="search" id="hero-where" name="where" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search"
-                               list="hero-places" placeholder="<?= e($heroModes[$heroDefaultMode]['where']) ?>" data-hero-where>
-                    </div>
-                    <button type="submit" class="btn btn-primary hero-search-submit">Search</button>
+                    </select>
                 </div>
-
-                <datalist id="hero-places">
-                    <?php foreach (array_unique(array_merge($cities, $areaSuggestions)) as $place): ?>
-                        <option value="<?= e($place) ?>"></option>
-                    <?php endforeach; ?>
-                </datalist>
-                <datalist id="hero-towns">
-                    <?php foreach ($cities as $town): ?>
-                        <option value="<?= e($town) ?>"></option>
-                    <?php endforeach; ?>
-                </datalist>
-            </form>
-
-            <ul class="hero-promises desktop-only" role="list">
-                <?php if ($showHeroStats): ?>
-                    <li class="tnum"><?= svg_icon('layers', 16) ?> <?= number_format((int) $stats['providers']) ?> businesses in <?= number_format((int) $stats['cities']) ?> towns</li>
-                <?php endif; ?>
-                <li><?= svg_icon('image', 16) ?> See real work and prices before you call</li>
-                <li><?= svg_icon('verified', 16) ?> <a href="#verified">Verified businesses are checked by hand</a></li>
-                <li><?= svg_icon('whatsapp', 16) ?> Talk directly by WhatsApp or phone</li>
-                <li><?= svg_icon('check', 16) ?> Free to search and contact</li>
-            </ul>
-
-            <div class="hero-ctas desktop-only">
-                <a class="btn btn-primary" href="<?= e(route_url('/explore')) ?>">Find a business</a>
-                <a class="btn btn-outline btn-gold" href="<?= e(route_url('/register/business')) ?>">List my business free <?= svg_icon('arrow-right', 16) ?></a>
+                <div class="hero-bar-field is-where">
+                    <label for="hero-where">Where?</label>
+                    <input type="search" id="hero-where" name="where" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search"
+                           list="hero-places" placeholder="<?= e($heroModes[$heroDefaultMode]['where']) ?>" data-hero-where>
+                </div>
+                <button type="submit" class="hero-bar-submit">
+                    <?= svg_icon('search', 20) ?><span class="hero-bar-submit-text">Search</span>
+                </button>
             </div>
-        </div>
 
-        <?php if (!empty($heroWork)): ?>
-            <div class="hero-work desktop-only" aria-label="Recent work from businesses on Kopii" role="group">
-                <?php foreach ($heroWork as $i => $w): ?>
-                    <?php
-                    $full  = asset_url($w['image_path']);
-                    $thumb = thumb_url($w['image_path']);
-                    $price = (int) ($w['starting_price_ugx'] ?? 0);
-                    ?>
-                    <a class="hero-work-tile<?= $i === 0 ? ' is-lead' : '' ?>" href="<?= e(route_url('/provider/' . $w['provider_slug'])) ?>">
-                        <?= picture($w['image_path'], work_alt($w), $i === 0 ? '30rem' : '15rem', 640, 480) ?>
-                        <span class="hero-work-caption">
-                            <span class="hero-work-name">
-                                <?= e($w['business_name']) ?>
-                                <?php if (!empty($w['is_verified'])): ?>
-                                    <span class="hero-work-verified"><?= svg_icon('verified', 16) ?><span class="visually-hidden"> (Verified)</span></span>
-                                <?php endif; ?>
-                            </span>
-                            <span class="hero-work-meta tnum">
-                                <?= e($w['provider_city'] ?? 'Uganda') ?><?php if ($price > 0): ?> · From <?= e(format_ugx($price)) ?><?php endif; ?>
-                            </span>
-                        </span>
-                    </a>
+            <datalist id="hero-places">
+                <?php foreach (array_unique(array_merge($cities, $areaSuggestions)) as $place): ?>
+                    <option value="<?= e($place) ?>"></option>
                 <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
+            </datalist>
+            <datalist id="hero-towns">
+                <?php foreach ($cities as $town): ?>
+                    <option value="<?= e($town) ?>"></option>
+                <?php endforeach; ?>
+            </datalist>
+        </form>
+
+        <p class="hero-owner-line">Own a business? <a href="<?= e(route_url('/register/business')) ?>">List it free <?= svg_icon('arrow-right', 16) ?></a></p>
+    </div>
+
+    <?php if ($heroFeature): ?>
+        <?php $fPrice = (int) ($heroFeature['starting_price_ugx'] ?? 0); ?>
+        <div class="hero-map desktop-only" role="group" aria-label="Recent work from businesses on Kopii">
+            <?php foreach ($heroPins as $i => $pin): ?>
+                <a class="hero-pin is-p<?= $i + 1 ?>" href="<?= e(route_url('/provider/' . $pin['provider_slug'])) ?>">
+                    <?= picture($pin['image_path'], '', '3.5rem', 640, 480, ['maxWidth' => 320]) ?>
+                    <span class="visually-hidden"><?= e($pin['business_name']) ?>, <?= e($pin['provider_city'] ?? 'Uganda') ?></span>
+                </a>
+            <?php endforeach; ?>
+
+            <a class="hero-feature" href="<?= e(route_url('/provider/' . $heroFeature['provider_slug'])) ?>">
+                <span class="hero-feature-photo">
+                    <?= picture($heroFeature['image_path'], work_alt($heroFeature), '17rem', 640, 480, ['maxWidth' => 640]) ?>
+                    <?php if (!empty($heroFeature['is_verified'])): ?>
+                        <span class="hero-feature-tag"><?= svg_icon('verified', 16) ?> Verified</span>
+                    <?php endif; ?>
+                </span>
+                <span class="hero-feature-body">
+                    <span class="hero-feature-name"><?= e($heroFeature['business_name']) ?></span>
+                    <span class="hero-feature-place"><?= svg_icon('map-pin', 16) ?> <?= e($heroFeature['provider_city'] ?? 'Uganda') ?></span>
+                    <?php if (!empty($heroFeature['category_name'])): ?>
+                        <span class="hero-feature-cat"><?= svg_icon('layers', 16) ?> <?= e($heroFeature['category_name']) ?></span>
+                    <?php endif; ?>
+                    <span class="hero-feature-foot">
+                        <span class="hero-feature-price tnum"><?= $fPrice > 0 ? 'From <strong>' . e(format_ugx($fPrice)) . '</strong>' : 'Ask for a price' ?></span>
+                        <span class="hero-feature-cta">See their work</span>
+                    </span>
+                </span>
+            </a>
+
+            <?php if ((int) ($stats['providers'] ?? 0) > 0): ?>
+                <a class="hero-cluster tnum" href="<?= e(route_url('/explore')) ?>"><?= number_format((int) $stats['providers']) ?><span class="visually-hidden"> businesses on Kopii: see them all</span></a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+    <div class="hero-facts desktop-only">
+        <ul class="container hero-facts-list" role="list">
+            <?php if ($showHeroStats): ?>
+                <li><strong class="tnum"><?= number_format((int) $stats['providers']) ?></strong><span>businesses listed</span></li>
+                <li><strong class="tnum"><?= number_format((int) $stats['cities']) ?></strong><span>towns in Uganda</span></li>
+            <?php else: ?>
+                <li><strong>Real work</strong><span>photos and prices before you call</span></li>
+                <li><strong>Direct</strong><span>talk by WhatsApp or phone</span></li>
+            <?php endif; ?>
+            <li><strong>Checked</strong><span><a href="#verified">Businesses checked by hand</a></span></li>
+            <li><strong>Free</strong><span>to search and contact</span></li>
+        </ul>
     </div>
 </section>
 

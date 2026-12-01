@@ -52,8 +52,8 @@ class MarketplaceController
     }
 
     /**
-     * Up to three real portfolio photos for the home hero, each from a different provider,
-     * verified providers first. Every photo links to the listing it came from.
+     * Up to seven real portfolio photos for the home hero (the featured card and the map pins), each
+     * from a different provider, verified providers first. Every photo links to the listing it came from.
      */
     private static function heroWork(): array
     {
@@ -69,7 +69,7 @@ class MarketplaceController
             }
             $seen[$pid] = true;
             $picked[]   = $item;
-            if (count($picked) === 3) {
+            if (count($picked) === 7) {
                 break;
             }
         }
