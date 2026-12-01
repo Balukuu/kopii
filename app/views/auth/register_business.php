@@ -17,6 +17,7 @@ $val = static fn(string $key): string => old($key, (string) ($biz[$key] ?? ''));
             <div class="auth-head">
                 <h1 class="auth-title">List your business free</h1>
                 <p class="auth-lede">Three short steps. You can add prices, hours and more photos later.</p>
+                <?php View::partial('how_it_works', ['for' => 'business']); ?>
             </div>
 
             <?php View::partial('wizard_progress', ['step' => $step, 'titles' => $titles]); ?>

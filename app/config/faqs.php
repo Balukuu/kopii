@@ -2,52 +2,50 @@
 defined('KOPII_APP') or exit('Direct access denied.');
 
 /**
- * The questions on /help, in groups. Plain text answers (they are also given to search engines as
- * FAQ structured data). Keep them true to what the site actually does: when a feature changes, change
- * the answer here too.
+ * The questions on /help, in three groups. Plain text answers in plain words (they are also given to
+ * search engines as FAQ structured data). Keep them true to what the site actually does: when a feature
+ * changes, change the answer here too.
  *
  * @return list<array{title: string, items: list<array{0: string, 1: string}>}>
  */
 return [
     [
-        'title' => 'Finding and contacting businesses',
+        'title' => "I'm looking for something",
         'items' => [
-            ['What is Kopii?', 'Kopii is a marketplace for Uganda where customers meet businesses. You can search for businesses, products and services by keyword, category and place, see photos and prices in UGX, and contact the business directly by phone, WhatsApp or a request form.'],
-            ['Does it cost anything to use Kopii as a customer?', 'No. Browsing, searching and contacting businesses is free, and you do not need an account to send a request.'],
-            ['How do I find a business near me?', 'Use the search box on the home page or the Explore page. Choose a category, then pick your town and type your area or neighbourhood. Results include businesses based there and businesses that say they serve that area.'],
-            ['How do I contact a business?', 'Open the business page and press "Request a quote", "Chat on WhatsApp" or "Call". A request goes to the business by email and to their Kopii dashboard. If you give your email address, we send you a copy so you know it was sent.'],
-            ['Can I contact several businesses at once?', 'Yes. Use "Get matched": describe what you need and send one request to up to five matching businesses.'],
-            ['Can I buy or book through Kopii?', 'Not yet. For now you agree the price, delivery and payment directly with the business. Online booking, ordering and payment are planned for a later stage; until then no Kopii page will ask you to pay through the site.'],
+            ['What is Kopii?', 'Kopii is a marketplace for Uganda where customers meet businesses. Search for a business, product or service, see photos of real work and prices in UGX, then call, WhatsApp or send a request.'],
+            ['Does it cost anything?', 'No. Searching and contacting businesses is free. You do not need an account to send a request.'],
+            ['How do I find a business near me?', 'Type what you need and your town or area in the search box. You can also tap a town or "Near me" above the results, or use Filters to choose a category, price or "Open now".'],
+            ['How do I contact a business?', 'On the business page, tap Call, WhatsApp or Get a quote. A request goes to the business straight away. You see a confirmation, and we send you a copy by SMS (and email if you gave one).'],
+            ['How do I know if the business saw my request?', 'Create a free account (just your phone number) before you send it. Your requests then show as Sent, Seen by the business, or Replied, and the bell tells you when something changes.'],
+            ['Can I ask several businesses at once?', 'Yes. Use "Get matched": answer two questions and send one request to up to five businesses. Or post what you need under "Post a request" and businesses send you offers.'],
+            ['I could not find what I need.', 'Try a shorter word, or "Try all of Uganda". You can also post what you need, and businesses who do that work will contact you.'],
+            ['How do I save businesses?', 'Tap the heart. Saved businesses and products are kept on your phone, and on your account if you log in. Find them under Saved. You can also compare saved businesses side by side.'],
         ],
     ],
     [
-        'title' => 'Trust and safety',
+        'title' => 'I run a business',
         'items' => [
-            ['Are the businesses on Kopii checked?', 'Every new listing is checked by the Kopii team before it becomes public. Listings with the green Verified badge have had three more checks: the phone or WhatsApp number works, the photos are the business\'s own work, and the pricing is clear. Verification is not a guarantee, so still agree the work in writing.'],
-            ['How do I pay a business safely?', 'Agree the price and what is included in writing first (a WhatsApp message counts), avoid paying everything upfront, check the name on a Mobile Money payment before you confirm it, and never pay to "unlock" a booking. Our safety tips page explains more.'],
-            ['Something went wrong with a business. What can I do?', 'Use "Report this listing" on the business page, or write to us from the Contact page. Reports are anonymous to the business. The Kopii team can pause or remove listings that break the rules, but cannot get money back for you because payments do not go through Kopii.'],
+            ['How do I list my business?', 'Tap "List your business". It takes three short steps: you (with your phone number), your business, and one line about what you do with a photo. Then add prices, opening hours and more photos from your dashboard.'],
+            ['How much does it cost?', 'Listing is free at launch. If paid plans or Featured places are offered later, we will tell you before any fee applies.'],
+            ['When will my listing be live?', 'The Kopii team checks every new listing, usually within one working day. We send you an SMS (and an email if you gave one) when it is live. If something needs changing, we tell you what.'],
+            ['Where do I see customer requests?', 'On your dashboard, under Customer requests. You also get an SMS and a notification for each new request. Mark a request Replied when you have answered, so the customer knows.'],
+            ['How do I get the Verified badge?', 'Make sure your phone number works, add at least three photos of your own work, and show your prices. The Kopii team then checks your listing by hand.'],
+            ['What does "Featured" mean?', 'Featured listings are shown first and are clearly labelled "Featured". It is arranged with the Kopii team.'],
+            ['Can I sell products too?', 'Yes. Add products with photos and a price on the Shop Products tab of your dashboard. Customers message you about them. There is no checkout yet.'],
+            ['I forgot my password.', 'Tap "Forgot password?" on the log-in page. We send a code to your phone, or a link to your email. You can also log in with an SMS code.'],
+            ['How do I delete my account?', 'Log in, open Account and use "Delete account". This removes your listing, photos, products and the reviews you wrote.'],
+        ],
+    ],
+    [
+        'title' => 'Safety & payments',
+        'items' => [
+            ['Can I pay through Kopii?', 'Not yet. Kopii does not take payments. Agree the price in writing (a WhatsApp message counts) and do not pay everything upfront. No Kopii page will ask you to pay through the site.'],
+            ['Are the businesses checked?', 'Every new listing is checked before it goes public. The green Verified badge means we also checked the phone number, that the photos are their own work, and that prices are clear. It is not a guarantee, so still agree the work in writing.'],
+            ['How do I pay safely with Mobile Money?', 'Check the name that appears before you confirm. Pay in steps for big jobs. Never pay to "unlock" a job or a booking. Read our safety tips for more.'],
+            ['Kopii will never ask for my code.', 'True. Kopii never phones you to ask for an SMS code or your password. If someone does, do not share it, and tell us.'],
+            ['Something went wrong with a business. What can I do?', 'Tap "Report this listing" on its page, or "Report a problem" in the Help menu. Reports are not shown to the business. We can pause or remove listings that break the rules, but cannot get money back because payments do not go through Kopii.'],
             ['How do reviews work?', 'Anyone can write a review. Reviews from people who sent that business a request through Kopii appear straight away; others are checked by the Kopii team first.'],
-        ],
-    ],
-    [
-        'title' => 'Listing your business',
-        'items' => [
-            ['How do I list my business?', 'Choose "List your business", create your account and describe your business. Then add photos, your prices or packages, products for the shop and your opening hours from your dashboard.'],
-            ['How much does it cost to list?', 'Listing is free at launch. Optional paid plans and Featured placements may be offered; we will always tell you about any fee before it applies.'],
-            ['When will my listing be visible?', 'After the Kopii team approves it, usually within one working day. You will get an email when it is live. If something needs changing, we tell you what, and you can send it back for approval from your dashboard.'],
-            ['Why was my listing sent back?', 'Usually because it was missing something customers need, such as a working phone number, a clear description or real photos, or because it broke the listing rules. The note we sent tells you exactly what to change.'],
-            ['How do I get the Verified badge?', 'Make sure your phone or WhatsApp number works, add at least three photos of your own work, and show a starting price or packages. The Kopii team then checks your listing by hand.'],
-            ['What does "Featured" mean?', 'Featured listings are shown first in search and on the home page, and are clearly labelled "Featured". Featured placement is arranged with the Kopii team.'],
-            ['Can I sell products as well as services?', 'Yes. Add products with photos, a price in UGX and their availability on the "Shop Products" tab of your dashboard. Customers message you about them; there is no checkout yet.'],
-        ],
-    ],
-    [
-        'title' => 'Your account',
-        'items' => [
-            ['I forgot my password.', 'Use "Forgot your password?" on the sign-in page. We email you a link that works for 60 minutes.'],
-            ['How do I change my email address or password?', 'Sign in and open "Account". Changing your email sends a confirmation link to the new address.'],
-            ['How do I delete my account?', 'Sign in, open "Account" and use "Delete account". This removes your listing, photos, products and reviews you wrote.'],
-            ['How do I see or correct the personal information Kopii holds about me?', 'Most of it is on your Account and Dashboard pages. For anything else, write to us from the Contact page and choose the personal data topic. The Privacy Policy explains what we keep and why.'],
+            ['What information does Kopii keep about me?', 'Most of it is on your Account page. The Privacy Policy explains what we keep and why. To see or correct anything else, write to us from the Contact page.'],
         ],
     ],
 ];

@@ -1238,7 +1238,7 @@
   const initChoiceFilter = () => {
     document.querySelectorAll('[data-filter-choices]').forEach((input) => {
       const list = document.querySelector(input.getAttribute('data-filter-choices') || '');
-      const empty = input.closest('fieldset')?.querySelector('[data-filter-empty]');
+      const empty = list.querySelector('[data-filter-empty]') || input.closest('fieldset')?.querySelector('[data-filter-empty]');
       if (!list) return;
       input.addEventListener('input', () => {
         const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -1250,6 +1250,9 @@
           if (match) shown++;
         });
         if (empty) empty.hidden = shown > 0;
+        // Groups (Help page sections) with nothing left to show are hidden too; matches open up.
+        list.querySelectorAll('.help-group').forEach((g) => { g.hidden = !g.querySelector('[data-choice-text]:not([hidden])'); });
+        if (words.length) list.querySelectorAll('details[data-choice-text]:not([hidden])').forEach((d) => { d.open = true; });
       });
     });
   };

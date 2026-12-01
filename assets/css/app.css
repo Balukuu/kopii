@@ -7335,3 +7335,18 @@ picture {
 .notif a { display: inline-flex; align-items: center; min-block-size: 44px; }
 .notif p { margin: 0; color: var(--ink-2); }
 .account-setting { color: var(--ink); margin-block-start: var(--space-3); }
+
+/* --- Help (E3) */
+.help-wrap { max-inline-size: 48rem; }
+.help-search { display: grid; gap: var(--space-1); margin-block: var(--space-4); }
+.help-search label { font-weight: 700; }
+.help-search-row { display: flex; gap: var(--space-2); }
+.help-search-row input { flex: 1; }
+.help-contact { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-5); }
+.help-groups { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+.help-group h2 { font-size: var(--text-xl); margin-block: var(--space-5) var(--space-2); }
+.faq-item > summary { display: flex; align-items: center; min-block-size: 48px; font-weight: 600; cursor: pointer; }
+.how-explainer { margin-block-start: var(--space-2); font-size: var(--text-sm); }
+.how-explainer > summary { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; color: var(--accent); cursor: pointer; }
+.how-explainer ol { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding-inline-start: 1.3rem; }
+.how-explainer li span { display: block; color: var(--ink-2); }

@@ -85,6 +85,7 @@ $sheetFields = static function () use ($kinds, $categories, $filters): void { ?>
             <div class="explore-head-text">
                 <h1 class="page-title">What customers need</h1>
                 <p class="text-muted m-0 explore-intro">Jobs, projects, tenders and supply requests from customers and businesses. Send an offer with your price and timeline.</p>
+                <?php View::partial('how_it_works', ['for' => 'requests']); ?>
             </div>
             <a href="<?= e(route_url('/opportunities/new')) ?>" class="btn btn-primary explore-post"><?= svg_icon('plus', 16) ?> Post a request</a>
         </div>

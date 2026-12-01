@@ -29,6 +29,7 @@ $timelines = [
                     ? 'These businesses fit what you told us best. Pick a few and send them one request.'
                     : 'Answer two quick questions. We show the businesses that fit, and you can send one request to several of them.' ?>
             </p>
+            <?php View::partial('how_it_works', ['for' => 'customer']); ?>
         </div>
 
         <div class="wizard-shell">

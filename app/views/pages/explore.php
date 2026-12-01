@@ -172,6 +172,7 @@ $sheetFields = static function () use ($forcedCategory, $categories, $filters, $
                 <?php else: ?>
                     <p class="text-muted m-0 explore-intro">See photos of real work and prices in UGX, then contact the business directly.</p>
                 <?php endif; ?>
+                <?php View::partial('how_it_works', ['for' => 'customer']); ?>
             </div>
             <a href="<?= e(route_url('/hire', array_filter(['category' => $filters['category'], 'city' => $filters['city']]))) ?>" class="btn btn-outline explore-match">
                 Get matched
