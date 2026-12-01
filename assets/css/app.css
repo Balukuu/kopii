@@ -8746,3 +8746,318 @@ picture {
     transition: translate 150ms var(--ease-out);
   }
 }
+
+/* --- Hero search bar: the field you are in lifts out of the bar -------------------------------------- */
+.hero-bar-field {
+  border-radius: var(--radius-card);
+}
+.hero-bar:focus-within {
+  background: #f1f3f8;
+}
+.hero-bar-field:focus-within {
+  background: #fff;
+  box-shadow: 0 10px 26px -12px rgba(15, 37, 110, 0.35), 0 0 0 1.5px rgba(32, 78, 207, 0.55);
+}
+.hero-bar-field:focus-within,
+.hero-bar-field:focus-within + .hero-bar-field {
+  border-color: transparent;
+}
+.hero-bar-field:focus-within label {
+  color: var(--accent);
+}
+.hero-bar input {
+  caret-color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-bar {
+    transition: background-color 200ms var(--ease-out);
+  }
+  .hero-bar-field {
+    transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+}
+@media (min-width: 48rem) {
+  .hero-bar-field,
+  .hero-bar-field:focus-within {
+    border-radius: var(--radius-pill);
+  }
+}
+
+/* "Looking for": where the browser lets us style the list (Chrome 135+), a rounded panel with an
+   icon for each choice; elsewhere the browser's own list. */
+@supports (appearance: base-select) {
+  .hero-bar .hero-bar-field select,
+  .hero-bar .hero-bar-field select:hover,
+  .hero-bar .hero-bar-field select::picker(select) {
+    appearance: base-select;
+  }
+  .hero-bar .hero-bar-field select,
+  .hero-bar .hero-bar-field select:hover {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline-end: 0;
+    background-image: none;
+  }
+  .hero-bar .hero-bar-field select::picker-icon {
+    color: var(--ink-3);
+    transition: rotate 200ms var(--ease-out);
+  }
+  .hero-bar .hero-bar-field select:open::picker-icon {
+    rotate: 180deg;
+  }
+  .hero-bar .hero-bar-field select::picker(select) {
+    min-inline-size: 15rem;
+    margin-block-start: 0.85rem;
+    padding: 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 18px 40px -12px rgba(15, 37, 110, 0.3), 0 2px 6px rgba(15, 37, 110, 0.06);
+  }
+  .hero-bar .hero-bar-field select option {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: 0.7rem;
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .hero-bar .hero-bar-field select option::before {
+    content: "";
+    flex: none;
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+    background: var(--ink-3);
+    -webkit-mask: var(--opt-icon) center / contain no-repeat;
+    mask: var(--opt-icon) center / contain no-repeat;
+  }
+  .hero-bar .hero-bar-field select option:hover,
+  .hero-bar .hero-bar-field select option:focus-visible {
+    background: var(--accent-tint);
+    outline: none;
+  }
+  .hero-bar .hero-bar-field select option:checked {
+    color: var(--accent);
+  }
+  .hero-bar .hero-bar-field select option:checked::before {
+    background: var(--accent);
+  }
+  .hero-bar .hero-bar-field select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--accent);
+  }
+  .hero-bar select option[value="all"] {
+    --opt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'/%3E%3C/svg%3E");
+  }
+  .hero-bar select option[value="products"] {
+    --opt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z'/%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M16 10a4 4 0 0 1-8 0'/%3E%3C/svg%3E");
+  }
+  .hero-bar select option[value="talent"] {
+    --opt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E");
+  }
+}
+
+/* --- How Kopii works: two cards with steps joined by a line ----------------------------------------- */
+.how-panels {
+  gap: var(--space-5);
+}
+.how-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: clamp(1.25rem, 1rem + 1.5vw, 2.25rem);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: linear-gradient(180deg, #f7f9fd 0%, #fff 100%);
+}
+.how-card.is-business {
+  border-color: transparent;
+  background: radial-gradient(120% 90% at 100% 0%, #1d3aa0 0%, var(--navy, #0f256e) 55%, #0a1a4f 100%);
+  color: #fff;
+}
+.how-card-head {
+  display: grid;
+  gap: 0.35rem;
+}
+.how-card-kicker {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.how-card.is-business .how-card-kicker {
+  color: var(--gold);
+}
+.how-card .how-audience {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.how-card.is-business .how-audience {
+  color: #fff;
+}
+.how-flow {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: how;
+}
+.how-flow li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  padding-block-end: var(--space-5);
+  counter-increment: how;
+}
+.how-flow li:last-child {
+  padding-block-end: 0;
+}
+/* the line from one step to the next */
+.how-flow li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: 3.25rem 0.25rem;
+  inset-inline-start: calc(1.5rem - 1px);
+  inline-size: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(32, 78, 207, 0.35), rgba(32, 78, 207, 0.08));
+}
+.how-card.is-business .how-flow li:not(:last-child)::before {
+  background: linear-gradient(180deg, rgba(239, 217, 166, 0.55), rgba(239, 217, 166, 0.1));
+}
+.how-flow-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 6px 16px -6px rgba(15, 37, 110, 0.3), 0 0 0 1px var(--line);
+}
+.how-card.is-business .how-flow-icon {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+/* the step number on the icon */
+.how-flow-icon::after {
+  content: counter(how);
+  position: absolute;
+  inset-block-start: -0.2rem;
+  inset-inline-end: -0.3rem;
+  display: grid;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.how-card.is-business .how-flow-icon::after {
+  border-color: var(--navy, #0f256e);
+  background: var(--gold);
+  color: var(--navy, #0f256e);
+}
+.how-flow-text {
+  display: grid;
+  gap: 0.2rem;
+  padding-block-start: 0.3rem;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.how-flow-text strong {
+  font-size: var(--text-md);
+  color: var(--ink);
+}
+.how-card.is-business .how-flow-text {
+  color: rgba(255, 255, 255, 0.78);
+}
+.how-card.is-business .how-flow-text strong {
+  color: #fff;
+}
+.how-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-block-start: auto;
+}
+.how-card-foot .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: var(--radius-pill);
+}
+.how-btn-gold {
+  border: 0;
+  background: var(--gold);
+  color: var(--navy, #0f256e);
+  font-weight: 700;
+}
+.how-btn-gold:hover {
+  background: #f3c96a;
+  color: var(--navy, #0f256e);
+}
+.how-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.how-note svg {
+  color: var(--success-icon);
+}
+.how-card.is-business .how-note {
+  color: rgba(255, 255, 255, 0.78);
+}
+.how-card.is-business .how-note svg {
+  color: var(--gold);
+}
+@media (min-width: 48rem) {
+  .how-panels .how-card[role="tabpanel"][hidden] {
+    display: flex !important;
+  }
+}
+@media (max-width: 47.99rem) {
+  .js .how-panels .how-card-head {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@supports (appearance: base-select) {
+  .hero-bar .hero-bar-field select::picker-icon {
+    content: "";
+    inline-size: 1rem;
+    block-size: 1rem;
+    background: var(--ink-3);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .hero-bar .hero-bar-field select:open::picker-icon {
+    background: var(--accent);
+  }
+}

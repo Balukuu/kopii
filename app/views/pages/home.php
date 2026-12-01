@@ -260,23 +260,35 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
                 <button type="button" role="tab" id="how-tab-biz" aria-controls="how-biz" aria-selected="false" tabindex="-1" class="segmented-option">I run a business</button>
             </div>
             <div class="how-panels">
-                <div id="how-need" role="tabpanel" aria-labelledby="how-tab-need" tabindex="0">
-                    <h3 class="how-audience">If you need something</h3>
-                    <ol class="how-steps">
-                        <li><strong>Search</strong> for what you need and your town.</li>
-                        <li><strong>Compare</strong> photos of real work, prices and reviews.</li>
-                        <li><strong>Call or WhatsApp</strong> them, or send a request. It&rsquo;s free.</li>
+                <div id="how-need" role="tabpanel" aria-labelledby="how-tab-need" tabindex="0" class="how-card is-customer">
+                    <div class="how-card-head">
+                        <p class="how-card-kicker">For customers</p>
+                        <h3 class="how-audience">If you need something</h3>
+                    </div>
+                    <ol class="how-flow" role="list">
+                        <li><span class="how-flow-icon"><?= svg_icon('search', 20) ?></span><span class="how-flow-text"><strong>Search</strong> Type what you need and your town.</span></li>
+                        <li><span class="how-flow-icon"><?= svg_icon('image', 20) ?></span><span class="how-flow-text"><strong>Compare</strong> Photos of real work, prices in UGX and reviews.</span></li>
+                        <li><span class="how-flow-icon"><?= svg_icon('whatsapp', 20) ?></span><span class="how-flow-text"><strong>Call or WhatsApp</strong> Talk to them directly, or send a request.</span></li>
                     </ol>
-                    <a class="btn btn-primary" href="<?= e(route_url('/explore')) ?>">Find a business</a>
+                    <div class="how-card-foot">
+                        <a class="btn btn-primary" href="<?= e(route_url('/explore')) ?>">Find a business <?= svg_icon('arrow-right', 16) ?></a>
+                        <span class="how-note"><?= svg_icon('check', 16) ?> Free to search and contact</span>
+                    </div>
                 </div>
-                <div id="how-biz" role="tabpanel" aria-labelledby="how-tab-biz" tabindex="0">
-                    <h3 class="how-audience">If you run a business</h3>
-                    <ol class="how-steps">
-                        <li><strong>List your business</strong> free. It takes about 5 minutes.</li>
-                        <li><strong>We check it</strong>, usually within one working day.</li>
-                        <li><strong>Customers contact you</strong> by phone, WhatsApp or request.</li>
+                <div id="how-biz" role="tabpanel" aria-labelledby="how-tab-biz" tabindex="0" class="how-card is-business">
+                    <div class="how-card-head">
+                        <p class="how-card-kicker">For businesses</p>
+                        <h3 class="how-audience">If you run a business</h3>
+                    </div>
+                    <ol class="how-flow" role="list">
+                        <li><span class="how-flow-icon"><?= svg_icon('plus', 20) ?></span><span class="how-flow-text"><strong>List your business</strong> Add your work, prices and hours. About 5 minutes.</span></li>
+                        <li><span class="how-flow-icon"><?= svg_icon('verified', 20) ?></span><span class="how-flow-text"><strong>We check it</strong> Usually within one working day.</span></li>
+                        <li><span class="how-flow-icon"><?= svg_icon('inbox', 20) ?></span><span class="how-flow-text"><strong>Customers contact you</strong> By phone, WhatsApp or a request.</span></li>
                     </ol>
-                    <a class="btn btn-outline btn-gold" href="<?= e(route_url('/register/business')) ?>">List my business free</a>
+                    <div class="how-card-foot">
+                        <a class="btn how-btn-gold" href="<?= e(route_url('/register/business')) ?>">List my business free <?= svg_icon('arrow-right', 16) ?></a>
+                        <span class="how-note"><?= svg_icon('check', 16) ?> Listing is free</span>
+                    </div>
                 </div>
             </div>
         </div>
