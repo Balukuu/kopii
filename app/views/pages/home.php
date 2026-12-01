@@ -90,6 +90,17 @@ $heroInline  = $heroWork[1] ?? $heroFeature; // the small photo inside the headl
             </datalist>
         </form>
 
+        <?php $proof = array_slice($heroWork, 1, 3); ?>
+        <?php if (count($proof) >= 2 && (int) ($stats['providers'] ?? 0) > 0): ?>
+            <a class="hero-proof" href="<?= e(route_url('/explore')) ?>">
+                <span class="hero-proof-faces" aria-hidden="true">
+                    <?php foreach ($proof as $p): ?><?= picture($p['image_path'], '', '2.5rem', 640, 480, ['maxWidth' => 320]) ?><?php endforeach; ?>
+                </span>
+                <span class="hero-proof-text">Real work from <strong class="tnum"><?= e(count_noun((int) $stats['providers'], 'business', 'businesses')) ?></strong></span>
+                <?= svg_icon('arrow-right', 16) ?>
+            </a>
+        <?php endif; ?>
+
         <p class="hero-owner-line">Own a business? <a href="<?= e(route_url('/register/business')) ?>">List it free <?= svg_icon('arrow-right', 16) ?></a></p>
     </div>
 
@@ -99,7 +110,7 @@ $heroInline  = $heroWork[1] ?? $heroFeature; // the small photo inside the headl
             <?php foreach ($heroPins as $i => $pin): ?>
                 <a class="hero-pin is-p<?= $i + 1 ?>" href="<?= e(route_url('/provider/' . $pin['provider_slug'])) ?>">
                     <?= picture($pin['image_path'], '', '3.5rem', 640, 480, ['maxWidth' => 320]) ?>
-                    <span class="visually-hidden"><?= e($pin['business_name']) ?>, <?= e($pin['provider_city'] ?? 'Uganda') ?></span>
+                    <span class="hero-pin-label"><?= e($pin['business_name']) ?><small><?= e($pin['provider_city'] ?? 'Uganda') ?></small></span>
                 </a>
             <?php endforeach; ?>
 
