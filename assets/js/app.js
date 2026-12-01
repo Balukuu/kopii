@@ -1334,6 +1334,42 @@
       });
     }
 
+    // The card sits beside the pin it shows: to the right of pins on the left half, to the left of pins
+    // on the right half, kept inside the map. It moves with translate, so nothing else on the page moves.
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const place = (pin, animate) => {
+      if (!pin) return;
+      card.classList.toggle('no-move', !animate || still);
+      const mw = map.clientWidth;
+      const mh = map.clientHeight;
+      const w = card.offsetWidth;
+      const h = card.offsetHeight;
+      const px = pin.offsetLeft + pin.offsetWidth / 2;
+      const py = pin.offsetTop + pin.offsetHeight / 2;
+      const onLeft = px < mw / 2;
+      const gap = pin.offsetWidth / 2 + 28;
+      const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+      const left = clamp(onLeft ? px + gap : px - gap - w, 16, mw - w - 16);
+      const top = clamp(py - h / 2, 104, mh - h - 24);
+      card.style.translate = Math.round(left - card.offsetLeft) + 'px ' + Math.round(top - card.offsetTop) + 'px';
+      card.dataset.side = onLeft ? 'right' : 'left';
+      // Pins the card would sit on fade away while it is there.
+      pins.forEach((p) => {
+        if (p === pin) { p.classList.remove('is-under'); return; }
+        const x = p.offsetLeft;
+        const y = p.offsetTop;
+        const s = p.offsetWidth;
+        const under = x + s > left - 10 && x < left + w + 10 && y + s + 12 > top - 10 && y < top + h + 10;
+        p.classList.toggle('is-under', under);
+      });
+      const cluster = map.querySelector('.hero-cluster');
+      if (cluster) {
+        const cx = cluster.offsetLeft;
+        const cy = cluster.offsetTop;
+        cluster.classList.toggle('is-under', cx + cluster.offsetWidth > left - 10 && cx < left + w + 10 && cy + cluster.offsetHeight > top - 10 && cy < top + h + 10);
+      }
+    };
+
     const setPhoto = (imgEl, sourceEl, set) => {
       if (!imgEl || !set) return;
       if (sourceEl) sourceEl.srcset = set.webp || '';
@@ -1353,6 +1389,7 @@
         if (p === pin) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current');
       });
       card.classList.add('is-changing');
+      place(pin, true);
       await wait(180);
       const loaded = new Promise((resolve) => {
         img.addEventListener('load', resolve, { once: true });
@@ -1370,7 +1407,7 @@
       card.querySelector('[data-hc-price-text]').textContent = f.price || '';
       card.style.setProperty('--tint', f.tint);
       setPhoto(h1Img, h1Webp, f.small);
-      await Promise.race([loaded, wait(2500)]);
+      await Promise.all([Promise.race([loaded, wait(2500)]), wait(still ? 0 : 520)]);
       card.classList.remove('is-changing');
       busy = false;
     };
@@ -1391,6 +1428,13 @@
     };
 
     card.style.setProperty('--hc-delay', DELAY + 'ms');
+    map.classList.add('is-floating');
+    place(pins[index], false);
+    let resizing = null;
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(resizing);
+      resizing = requestAnimationFrame(() => place(pins[index], false));
+    });
     pins.forEach((pin, i) => pin.addEventListener('click', (event) => {
       if (i === index) return; // the business already on the card: go to its page
       event.preventDefault();
