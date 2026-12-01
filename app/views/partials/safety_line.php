@@ -7,5 +7,5 @@ defined('KOPII_APP') or exit('Direct access denied.');
 ?>
 <p class="safety-line">
     <?= svg_icon('shield', 20) ?>
-    <span>Kopii doesn&rsquo;t take payments yet. Agree the price in writing and don&rsquo;t pay everything upfront. <a href="<?= e(route_url('/safety')) ?>">Safety tips</a></span>
+    <span><?= e(__('safety.line')) ?> <a href="<?= e(route_url('/safety')) ?>"><?= e(__('safety.link')) ?></a></span>
 </p>

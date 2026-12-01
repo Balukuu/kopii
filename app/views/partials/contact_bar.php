@@ -16,10 +16,10 @@ defined('KOPII_APP') or exit('Direct access denied.');
 ?>
 <nav class="contact-bar" aria-label="<?= e($label) ?>">
     <a class="contact-bar-btn" href="<?= e(tel_url($phone)) ?>">
-        <?= svg_icon('phone', 20) ?><span>Call</span>
+        <?= svg_icon('phone', 20) ?><span><?= e(__('action.call')) ?></span>
     </a>
     <a class="contact-bar-btn is-whatsapp" href="<?= e(whatsapp_url($whatsapp, $waText)) ?>" target="_blank" rel="noopener">
-        <?= svg_icon('whatsapp', 20) ?><span>WhatsApp</span>
+        <?= svg_icon('whatsapp', 20) ?><span><?= e(__('action.whatsapp')) ?></span>
     </a>
     <a class="contact-bar-btn is-primary" href="<?= e($thirdHref) ?>" data-open-modal="<?= e($modalId) ?>">
         <?= svg_icon('mail', 20) ?><span><?= e($thirdLabel) ?></span>

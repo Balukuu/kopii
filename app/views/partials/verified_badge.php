@@ -18,6 +18,6 @@ $when  = !empty($verifiedAt) ? date('j M Y', (int) strtotime((string) $verifiedA
     </button>
     <span id="<?= e($tipId) ?>" class="verified-tip" popover="auto" role="tooltip">
         Kopii checked this business&rsquo;s phone, photos and prices<?= $when !== '' ? ' on ' . e($when) : '' ?>.
-        <a href="<?= e(route_url('/about')) ?>#verified">How we check</a>
+        <a href="<?= e(route_url('/about')) ?>#verified"><?= e(__('verified.how')) ?></a>
     </span>
 </span>
