@@ -47,11 +47,20 @@ class UserModel
         ]);
     }
 
+    /**
+     * Name and phone. A Ugandan mobile is stored as +2567XXXXXXXX. A different number is no longer
+     * "confirmed" (it was never checked by SMS), so it cannot be used to log in with a code, and cannot
+     * block the number's real owner from signing up with it.
+     */
     public static function updateDetails(int $userId, string $fullName, string $phone): void
     {
+        $phone = normalize_ug_mobile($phone) ?? trim($phone);
         Database::connection()
-            ->prepare('UPDATE users SET full_name = :name, phone = :phone WHERE id = :id')
-            ->execute([':name' => trim($fullName), ':phone' => trim($phone), ':id' => $userId]);
+            ->prepare('UPDATE users SET full_name = :name,
+                           phone_verified_at = CASE WHEN phone = :same THEN phone_verified_at ELSE NULL END,
+                           phone = :phone
+                       WHERE id = :id')
+            ->execute([':name' => trim($fullName), ':same' => $phone, ':phone' => $phone, ':id' => $userId]);
     }
 
     /**
