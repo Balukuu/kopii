@@ -17,9 +17,9 @@ $showHeroStats = (int) ($stats['providers'] ?? 0) >= 50;
 // "I'm looking for ..." choices and what the search box asks for with each. app.js swaps the wording;
 // without JavaScript /search still sends the form to the right page.
 $heroModes = [
-    'all'      => ['label' => 'Services', 'q' => 'e.g. plumber, cake, wedding photos', 'where' => 'e.g. Ntinda, Gulu', 'where_list' => 'hero-places'],
-    'products' => ['label' => 'Products', 'q' => 'e.g. kitenge, honey, phone', 'where' => 'e.g. Kampala', 'where_list' => 'hero-towns'],
-    'talent'   => ['label' => 'Freelancers', 'q' => 'e.g. logo, tailor, photographer', 'where' => 'e.g. Ntinda, Gulu', 'where_list' => 'hero-places'],
+    'all'      => ['label' => 'Services', 'q' => 'e.g. plumber, cake', 'where' => 'e.g. Ntinda', 'where_list' => 'hero-places'],
+    'products' => ['label' => 'Products', 'q' => 'e.g. kitenge, honey', 'where' => 'e.g. Kampala', 'where_list' => 'hero-towns'],
+    'talent'   => ['label' => 'Freelancers', 'q' => 'e.g. logo, tailor', 'where' => 'e.g. Ntinda', 'where_list' => 'hero-places'],
 ];
 $heroDefaultMode = 'all';
 
