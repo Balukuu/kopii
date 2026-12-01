@@ -110,6 +110,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'timezone' => 'Africa/Kampala',
                     'trusted_ip_header' => '',
                     'support_email' => $supportMail,
+                    'support_whatsapp' => '',
+                    'app_key'  => bin2hex(random_bytes(32)),
+                    'sms'      => ['driver' => 'log'],
                     'mail'     => [
                         'driver'          => 'mail',
                         'from_email'      => 'no-reply@' . $mailHost,

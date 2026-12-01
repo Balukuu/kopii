@@ -48,6 +48,20 @@ return [
     // value). Add the property under the Kopii owner's Google account, then submit /sitemap.xml there.
     'search_console' => '',
 
+    // A long random secret (the installer writes one). Used to protect SMS codes in the database.
+    'app_key' => 'CHANGE_ME_64_RANDOM_CHARACTERS',
+
+    // Kopii's own contacts, used by the Help button, the Help and Contact pages and system messages.
+    // support_whatsapp: a Ugandan number like +256772123456 (leave empty to hide the WhatsApp option).
+    'support_email'    => 'support@kopii.online',
+    'support_whatsapp' => '',
+
+    // Text messages (sign-up codes, "your listing is live", new-request alerts). See app/core/Sms.php.
+    //   ['driver' => 'log']   write to storage/sms.log only. On a live site this switches phone codes OFF.
+    //   ['driver' => 'africastalking', 'username' => '...', 'api_key' => '...', 'sender_id' => 'KOPII']
+    //   ['driver' => 'egosms', ...]   (adapter still a stub)
+    'sms' => ['driver' => 'log'],
+
     // Outbound email (lead alerts to providers, password resets).
     // 'mail' uses PHP's mail() — the normal choice on cPanel. Use a From address on your own
     // domain and enable SPF + DKIM in cPanel → Email Deliverability so messages reach inboxes.

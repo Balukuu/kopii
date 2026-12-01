@@ -181,6 +181,34 @@ final class SiteHealth
                 : 'Not verified. Add the site in Search Console with the Kopii owner\'s Google account, choose the "HTML tag" method and put its code in \'search_console\' in app/config/env.php.'
         );
 
+        // Text messages: without a gateway, phone sign-up codes and SMS alerts are switched off.
+        $sms = Sms::provider();
+        if ($sms instanceof LogSmsProvider) {
+            $add($local ? self::OK : self::WARN, 'SMS gateway', $local
+                ? 'Text messages are written to storage/sms.log on this computer (codes for testing are there).'
+                : 'No SMS gateway is set up, so phone numbers are not confirmed and no SMS alerts are sent. Add an "sms" block to app/config/env.php (see app/core/Sms.php).');
+        } elseif ($sms instanceof EgoSmsProvider) {
+            $add(self::FAIL, 'SMS gateway', 'EgoSMS is selected, but its adapter is still a stub: nothing is sent. Finish app/core/Sms.php or choose another driver.');
+        } else {
+            $add(self::OK, 'SMS gateway', $sms->name() . ' is set up. Send yourself a test code (log in with an SMS code) to confirm it works.');
+        }
+
+        // Support contacts and the secret key
+        $add(support_whatsapp() !== '' ? self::OK : self::WARN, 'Support WhatsApp number',
+            support_whatsapp() !== '' ? 'The Help button offers "Chat with Kopii on WhatsApp".' : 'Set support_whatsapp in app/config/env.php so people can reach Kopii on WhatsApp from the Help button.');
+        $add(support_email() !== '' ? self::OK : self::WARN, 'Support email', support_email() !== '' ? 'Shown on the Help and Contact pages.' : 'Set support_email in app/config/env.php.');
+        if (!$local) {
+            $key = (string) app_config('app_key', '');
+            $add(strlen($key) >= 32 && !str_contains($key, 'CHANGE_ME') ? self::OK : self::FAIL, 'Secret key',
+                strlen($key) >= 32 ? 'app_key is set.' : 'Set app_key in app/config/env.php to a long random value (the installer writes one).');
+        }
+
+        // Built files for slow phones (php bin/build-assets.php after each deploy)
+        $built = css_asset_path() !== 'assets/css/app.css' && js_asset_path() !== 'assets/js/app.js';
+        $add($built ? self::OK : self::WARN, 'Fast-loading files', $built
+            ? 'Minified CSS and JavaScript are in use.'
+            : 'Run "php bin/build-assets.php" on the server after each deploy: it makes the small CSS/JS files and the photo sizes phones need.');
+
         return $checks;
     }
 

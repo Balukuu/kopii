@@ -67,7 +67,15 @@ $returnPath = request_path() . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . 
 <?php if ($gscToken !== '' && preg_match('/^[A-Za-z0-9_-]{10,100}$/', $gscToken)): ?>
     <meta name="google-site-verification" content="<?= e($gscToken) ?>">
 <?php endif; ?>
-<?php foreach ($structuredData ?? [] as $sd): ?>
+<?php
+    // BreadcrumbList on every public page: pages with a deeper trail pass their own; the rest get Kopii > this page.
+    $structuredData = $structuredData ?? [];
+    if ($curRoute !== '/' && !$seoNoindex && !in_array('BreadcrumbList', array_column($structuredData, '@type'), true)) {
+        $crumbName = trim((string) preg_replace('/\s*[—|].*$/u', '', $seoTitle));
+        $structuredData[] = structured_breadcrumbs([['Kopii', '/'], [$crumbName !== '' ? $crumbName : 'Kopii', request_path()]]);
+    }
+    ?>
+<?php foreach ($structuredData as $sd): ?>
     <script type="application/ld+json"><?= structured_data_json($sd) ?></script>
 <?php endforeach; ?>
 <?php if ($analytics !== null && $analytics['provider'] === 'plausible'): ?>

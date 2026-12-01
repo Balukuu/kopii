@@ -86,7 +86,7 @@ class ShopController
             'currentRoute'    => '/shop',
             'ogImage'         => share_image_path($product['images'][0]['image_path'] ?? null),
             'noindex'         => !$isPublic,
-            'structuredData'  => $isPublic ? [self::productStructuredData($product, $uganda)] : [],
+            'structuredData'  => $isPublic ? [self::productStructuredData($product, $uganda), structured_breadcrumbs([['Kopii', '/'], ['Shop', '/shop'], [(string) $product['category_name'], '/shop?category=' . rawurlencode((string) $product['category_slug'])], [(string) $product['name'], '/product/' . $product['slug']]])] : [],
             'product'         => $product,
             'isPublic'        => $isPublic,
             'isOwner'         => $isOwner,

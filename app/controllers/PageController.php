@@ -287,6 +287,7 @@ class PageController
             ['/',               $today, 'daily',   '1.0'],
             ['/explore',        $today, 'daily',   '0.9'],
             ['/shop',           $today, 'daily',   '0.8'],
+            ['/categories',     $today, 'weekly',  '0.8'],
             ['/opportunities',  $today, 'daily',   '0.8'],
             ['/hire',           null,   'monthly', '0.6'],
             ['/about',          null,   'monthly', '0.5'],
