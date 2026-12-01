@@ -39,6 +39,16 @@ class DashboardController
             $tab = 'overview';
         }
 
+        // Opening Customer requests marks them seen, and tells each signed-in customer (in the app only:
+        // an SMS for "seen" would be noise).
+        if ($tab === 'inquiries') {
+            foreach (InquiryModel::markSeen((int) $provider['id']) as $seen) {
+                if (!empty($seen['client_user_id'])) {
+                    NotificationModel::create((int) $seen['client_user_id'], 'request.seen', $provider['business_name'] . ' has seen your request', '', '/dashboard');
+                }
+            }
+        }
+
         $statusFilter  = isset($_GET['status']) ? (string) $_GET['status'] : null;
         $portfolio     = ProviderModel::getPortfolio((int) $provider['id']);
         $packages      = ProviderModel::getPackages((int) $provider['id']);
@@ -597,8 +607,15 @@ class DashboardController
         verify_csrf();
         $provider = ProviderModel::findByUserId((int) $user['id']);
         if ($provider && !empty($_POST['inquiry_id']) && !empty($_POST['status'])) {
-            InquiryModel::updateStatus((int) $_POST['inquiry_id'], (int) $provider['id'], (string) $_POST['status']);
-            flash('success', 'Lead status updated to "' . ucfirst((string) $_POST['status']) . '".');
+            $status = (string) $_POST['status'];
+            $before = InquiryModel::updateStatus((int) $_POST['inquiry_id'], (int) $provider['id'], $status);
+            // The customer hears that the business replied, once.
+            if ($before !== null && !empty($before['client_user_id']) && empty($before['replied_at']) && in_array($status, ['contacted', 'booked'], true)) {
+                Notify::user((int) $before['client_user_id'], 'request.replied', $provider['business_name'] . ' replied to your request',
+                    'Check your phone and WhatsApp for their message.', '/dashboard');
+            }
+            $labels = ['new' => 'New', 'contacted' => 'Replied', 'booked' => 'Booked', 'archived' => 'Archived'];
+            flash('success', 'Marked as "' . ($labels[$status] ?? $status) . '".');
         }
         redirect_to('/dashboard', ['tab' => 'inquiries']);
     }

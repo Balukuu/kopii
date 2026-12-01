@@ -56,7 +56,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
                         <article class="lead-card">
                             <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-block-end:0.4rem;">
                                 <a href="<?= e(route_url('/provider/' . $inq['provider_slug'])) ?>"><strong><?= e($inq['business_name']) ?></strong></a>
-                                <span class="badge badge-type"><?= e(ucfirst((string) $inq['status'])) ?></span>
+                                <?php [$stLabel, $stClass] = InquiryModel::customerStatus($inq); ?><span class="request-status <?= e($stClass) ?>"><?= e($stLabel) ?></span>
                             </div>
                             <?php if (!empty($inq['product_name'])): ?>
                                 <p style="margin:0 0 0.4rem; font-size:0.86rem;" class="text-muted">

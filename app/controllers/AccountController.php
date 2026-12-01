@@ -109,6 +109,33 @@ class AccountController
         redirect_to('/account');
     }
 
+    /** GET /notifications: everything the bell has collected. Opening the page marks them read. */
+    public function notifications(): void
+    {
+        $user = require_auth();
+        $items = NotificationModel::forUser((int) $user['id'], 60);
+        NotificationModel::markAllRead((int) $user['id']);
+        View::render('account/notifications', [
+            'pageTitle'    => 'Notifications — Kopii',
+            'currentRoute' => '/notifications',
+            'items'        => $items,
+        ]);
+    }
+
+    /** POST /account/notifications: which copies (SMS, email) a person wants. In the app is always on. */
+    public function updateNotifications(): void
+    {
+        $user = require_auth();
+        verify_csrf();
+        Database::connection()->prepare('UPDATE users SET notify_sms = :s, notify_email = :e WHERE id = :id')->execute([
+            ':s' => !empty($_POST['notify_sms']) ? 1 : 0,
+            ':e' => !empty($_POST['notify_email']) ? 1 : 0,
+            ':id' => (int) $user['id'],
+        ]);
+        flash('success', 'Your notification settings are saved.');
+        redirect_to('/account#notifications');
+    }
+
     public function updatePassword(): void
     {
         $user = require_auth();

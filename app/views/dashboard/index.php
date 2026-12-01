@@ -205,7 +205,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                 <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem; margin-block-end:1.25rem;">
                     <h2 class="m-0">Customer requests (<?= (int) $inquiryCounts['all'] ?>)</h2>
                     <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
-                        <?php foreach (['' => 'All (' . $inquiryCounts['all'] . ')', 'new' => 'New (' . $inquiryCounts['new'] . ')', 'contacted' => 'Contacted (' . $inquiryCounts['contacted'] . ')', 'booked' => 'Booked (' . $inquiryCounts['booked'] . ')'] as $stKey => $stLabel): ?>
+                        <?php foreach (['' => 'All (' . $inquiryCounts['all'] . ')', 'new' => 'New (' . $inquiryCounts['new'] . ')', 'contacted' => 'Replied (' . $inquiryCounts['contacted'] . ')', 'booked' => 'Booked (' . $inquiryCounts['booked'] . ')'] as $stKey => $stLabel): ?>
                             <a
                                 href="<?= e(route_url('/dashboard', ['tab' => 'inquiries', 'status' => $stKey])) ?>"
                                 class="btn btn-sm <?= ($statusFilter ?? '') === $stKey ? 'btn-primary' : 'btn-outline' ?>"
@@ -276,7 +276,7 @@ $publicUrl = route_url('/provider/' . $provider['slug']);
                                 <input type="hidden" name="inquiry_id" value="<?= (int) $inq['id'] ?>">
                                 <label for="st-<?= (int) $inq['id'] ?>" style="font-size:0.85rem; font-weight:700;">Status:</label>
                                 <select id="st-<?= (int) $inq['id'] ?>" name="status" style="inline-size:auto; min-block-size:40px; padding:0.35rem 0.7rem;">
-                                    <?php foreach (['new' => 'New', 'contacted' => 'Contacted', 'booked' => 'Booked / Won', 'archived' => 'Archived'] as $k => $v): ?>
+                                    <?php foreach (['new' => 'New', 'contacted' => 'Replied', 'booked' => 'Booked', 'archived' => 'Archived'] as $k => $v): ?>
                                         <option value="<?= $k ?>"<?= $inq['status'] === $k ? ' selected' : '' ?>><?= e($v) ?></option>
                                     <?php endforeach; ?>
                                 </select>

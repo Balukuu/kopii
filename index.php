@@ -111,6 +111,7 @@ require_once KOPII_ROOT . '/app/models/AdminLogModel.php';
 require_once KOPII_ROOT . '/app/models/AdminModel.php';
 require_once KOPII_ROOT . '/app/models/SavedModel.php';
 require_once KOPII_ROOT . '/app/models/SmsCodeModel.php';
+require_once KOPII_ROOT . '/app/models/NotificationModel.php';
 
 require_once KOPII_ROOT . '/app/controllers/MarketplaceController.php';
 require_once KOPII_ROOT . '/app/controllers/AuthController.php';
@@ -264,6 +265,8 @@ $router->post('/dashboard/opportunities/{id}/status', [OpportunityController::cl
 
 // Account settings (any signed-in person)
 $router->get('/account', [AccountController::class, 'index']);
+$router->get('/notifications', [AccountController::class, 'notifications']);
+$router->post('/account/notifications', [AccountController::class, 'updateNotifications']);
 $router->post('/account/details', [AccountController::class, 'updateDetails']);
 $router->post('/account/email', [AccountController::class, 'updateEmail']);
 $router->post('/account/password', [AccountController::class, 'updatePassword']);

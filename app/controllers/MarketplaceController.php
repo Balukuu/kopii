@@ -707,6 +707,10 @@ class MarketplaceController
         RateLimiter::hit('review', $ip);
         RateLimiter::hit('review_provider', $ip . '|' . $providerId);
 
+        if ($verifiedRequest) {
+            Notify::user((int) $provider['user_id'], 'review.posted', 'New ' . $rating . '-star review from ' . $name, text_excerpt($comment, 300), '/provider/' . $slug . '#reviews');
+        }
+
         // A review that is not public yet needs an administrator: say so by email, so it does not wait unseen.
         if (!$verifiedRequest) {
             Notifier::reviewWaiting((string) $provider['business_name'], [

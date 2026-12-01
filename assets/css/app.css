@@ -7312,3 +7312,26 @@ picture {
 .sent-similar h2 {
   font-size: var(--text-xl);
 }
+
+/* --- Request status (E7) and notifications (E8) */
+.request-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  background: var(--surface-alt);
+  color: var(--ink-2);
+}
+.request-status.is-seen { background: var(--accent-tint); color: var(--accent-strong); }
+.request-status.is-replied,
+.request-status.is-booked { background: var(--success-tint); color: var(--success); }
+.account-narrow { max-inline-size: 44rem; }
+.notif-list { display: grid; gap: var(--space-2); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.notif { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.notif.is-unread { border-inline-start: 4px solid var(--accent); background: var(--accent-tint); }
+.notif a { display: inline-flex; align-items: center; min-block-size: 44px; }
+.notif p { margin: 0; color: var(--ink-2); }
+.account-setting { color: var(--ink); margin-block-start: var(--space-3); }

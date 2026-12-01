@@ -103,6 +103,36 @@ defined('KOPII_APP') or exit('Direct access denied.');
             </form>
         </div>
 
+        <div class="content-panel" id="notifications">
+            <h2>Notifications</h2>
+            <p class="text-muted">You always see notifications in the app (the bell). Choose which copies you also want:</p>
+            <form method="POST" action="<?= e(route_url('/account/notifications')) ?>" class="stack-form">
+                <?= csrf_field() ?>
+                <div class="checkbox-row">
+                    <input type="checkbox" id="nt-sms" name="notify_sms" value="1"<?= !empty($account['notify_sms']) ? ' checked' : '' ?>>
+                    <label for="nt-sms">By SMS<?= empty($account['phone_verified_at']) ? ' (after your number is confirmed)' : ' to ' . e(format_ug_mobile((string) $account['phone'])) ?></label>
+                </div>
+                <div class="checkbox-row">
+                    <input type="checkbox" id="nt-email" name="notify_email" value="1"<?= !empty($account['notify_email']) ? ' checked' : '' ?>>
+                    <label for="nt-email">By email<?= is_real_email($account['email']) ? '' : ' (add an email address first)' ?></label>
+                </div>
+                <div><button type="submit" class="btn btn-outline">Save</button></div>
+            </form>
+        </div>
+
+        <div class="content-panel" id="preferences">
+            <h2>Language and data</h2>
+            <?php $returnPath = '/account'; ?>
+            <?php View::partial('language_switcher', ['returnPath' => $returnPath]); ?>
+            <form method="POST" action="<?= e(route_url('/settings/data-saver')) ?>" class="footer-setting account-setting">
+                <?= csrf_field() ?>
+                <input type="hidden" name="return" value="/account">
+                <input type="hidden" name="on" value="<?= data_saver_on() ? '0' : '1' ?>">
+                <span>Data saver is <strong><?= data_saver_on() ? 'on' : 'off' ?></strong>: smaller photos and no animation.</span>
+                <button type="submit" class="btn btn-outline btn-sm"><?= data_saver_on() ? 'Turn off' : 'Turn on' ?></button>
+            </form>
+        </div>
+
         <div class="content-panel danger-panel" id="delete">
             <h2>Delete my account</h2>
             <?php if ($isAdmin): ?>

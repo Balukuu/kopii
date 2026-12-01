@@ -134,13 +134,61 @@ class InquiryModel
         return (bool) $stmt->fetchColumn();
     }
 
-    public static function updateStatus(int $inquiryId, int $providerId, string $status): void
+    /**
+     * Change a request's status. "contacted" (shown as Replied) and "booked" also record when the
+     * business first replied. Returns the request as it was before, or null when it is not theirs.
+     */
+    public static function updateStatus(int $inquiryId, int $providerId, string $status): ?array
     {
         if (!in_array($status, ['new', 'contacted', 'booked', 'archived'], true)) {
-            return;
+            return null;
         }
-        $pdo = Database::connection();
-        $stmt = $pdo->prepare('UPDATE inquiries SET status = :st WHERE id = :id AND provider_id = :pid');
-        $stmt->execute([':st' => $status, ':id' => $inquiryId, ':pid' => $providerId]);
+        $pdo  = Database::connection();
+        $find = $pdo->prepare('SELECT * FROM inquiries WHERE id = :id AND provider_id = :pid');
+        $find->execute([':id' => $inquiryId, ':pid' => $providerId]);
+        $before = $find->fetch() ?: null;
+        if ($before === null) {
+            return null;
+        }
+        $now = date('Y-m-d H:i:s');
+        $pdo->prepare(
+            'UPDATE inquiries SET status = :st,
+                seen_at = COALESCE(seen_at, :now1),
+                replied_at = CASE WHEN :st2 IN (\'contacted\', \'booked\') THEN COALESCE(replied_at, :now2) ELSE replied_at END
+             WHERE id = :id AND provider_id = :pid'
+        )->execute([':st' => $status, ':st2' => $status, ':now1' => $now, ':now2' => $now, ':id' => $inquiryId, ':pid' => $providerId]);
+        return $before;
+    }
+
+    /**
+     * The business opened its requests: every request not seen yet is marked seen now.
+     * Returns those requests (so their customers can be told).
+     */
+    public static function markSeen(int $providerId): array
+    {
+        $pdo  = Database::connection();
+        $stmt = $pdo->prepare('SELECT * FROM inquiries WHERE provider_id = :pid AND seen_at IS NULL');
+        $stmt->execute([':pid' => $providerId]);
+        $rows = $stmt->fetchAll();
+        if (!empty($rows)) {
+            $pdo->prepare('UPDATE inquiries SET seen_at = :now WHERE provider_id = :pid AND seen_at IS NULL')
+                ->execute([':now' => date('Y-m-d H:i:s'), ':pid' => $providerId]);
+        }
+        return $rows;
+    }
+
+    /** What a customer sees for a request: Sent, Seen by the business, Replied (or Booked). */
+    public static function customerStatus(array $inquiry): array
+    {
+        if (($inquiry['status'] ?? '') === 'booked') {
+            return ['Booked', 'is-booked'];
+        }
+        if (!empty($inquiry['replied_at']) || ($inquiry['status'] ?? '') === 'contacted') {
+            return ['Replied', 'is-replied'];
+        }
+        if (!empty($inquiry['seen_at'])) {
+            return ['Seen by the business', 'is-seen'];
+        }
+        return ['Sent', 'is-sent'];
     }
 }

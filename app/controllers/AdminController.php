@@ -544,6 +544,10 @@ class AdminController
         if ($action === 'approve') {
             if ($review['status'] === ReviewModel::PENDING) {
                 ReviewModel::approve($id);
+                $owner = Notify::ownerOf((int) $review['provider_id']);
+                if ($owner !== null) {
+                    Notify::user($owner, 'review.posted', 'New ' . (int) $review['rating'] . '-star review from ' . $review['reviewer_name'], text_excerpt((string) $review['comment'], 300), '/provider/' . $review['provider_slug'] . '#reviews');
+                }
                 AdminLogModel::record('review.approve', 'review', $id, $label);
                 flash('success', 'Review approved. It is now public and counts toward the rating.');
             } else {
