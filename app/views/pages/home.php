@@ -138,10 +138,16 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
             <article class="listing-card is-hero" style="--tint: <?= e($f['tint']) ?>" data-hero-card>
                 <div class="lc-media">
                     <a class="lc-slide" href="<?= e($f['href']) ?>" tabindex="-1" aria-hidden="true" data-hc-link>
-                        <picture>
-                            <?php if ($f['photo']['webp'] !== ''): ?><source type="image/webp" srcset="<?= e($f['photo']['webp']) ?>" sizes="18.5rem" data-hc-webp><?php endif; ?>
+                        <?php // Two photo layers: the next business's photo loads in the hidden one, then they cross-fade. ?>
+                        <picture class="hc-layer is-front">
+                            <source type="image/webp" srcset="<?= e($f['photo']['webp'] !== '' ? $f['photo']['webp'] : $f['photo']['src']) ?>" sizes="18.5rem">
                             <img src="<?= e($f['photo']['src']) ?>"<?= $f['photo']['jpg'] !== '' ? ' srcset="' . e($f['photo']['jpg']) . '" sizes="18.5rem"' : '' ?>
-                                 alt="<?= e($f['alt']) ?>" width="640" height="480" loading="lazy" decoding="async" data-hc-img>
+                                 alt="<?= e($f['alt']) ?>" width="640" height="480" loading="lazy" decoding="async">
+                        </picture>
+                        <picture class="hc-layer">
+                            <source type="image/webp" srcset="<?= e($f['photo']['webp'] !== '' ? $f['photo']['webp'] : $f['photo']['src']) ?>" sizes="18.5rem">
+                            <img src="<?= e($f['photo']['src']) ?>"<?= $f['photo']['jpg'] !== '' ? ' srcset="' . e($f['photo']['jpg']) . '" sizes="18.5rem"' : '' ?>
+                                 alt="" width="640" height="480" loading="lazy" decoding="async">
                         </picture>
                     </a>
                     <div class="lc-flags">
@@ -166,7 +172,7 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
                         <a class="lc-primary" href="<?= e($f['href']) ?>" data-hc-link>See their work</a>
                     </div>
                 </div>
-                <span class="hc-progress" aria-hidden="true"></span>
+                <span class="hc-tail" aria-hidden="true"></span>
             </article>
 
             <?php if ((int) ($stats['providers'] ?? 0) > 0): ?>

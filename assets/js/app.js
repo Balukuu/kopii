@@ -1297,26 +1297,29 @@
     document.querySelectorAll('[data-lc-track]').forEach(sync);
   };
 
-  // Home hero: the card moves from pin to pin every few seconds, and a tap on a pin shows that business.
-  // A tap on the pin already shown opens its page. It stops while the pointer or keyboard is on the map,
-  // while the map is off screen, and with the pause button; it never moves on its own for people who ask
-  // for less motion or use data saver (a tap still works).
+  // Home hero: the card is a callout that points at one business on the map, then moves to the next
+  // every few seconds; a tap on a pin points it there (a tap on the pin it already points at opens the
+  // page). The next photo loads while the card waits, so a change is a cross-fade, never a blank card.
+  // It stops while the pointer or keyboard is on the map, while the map is off screen and with the
+  // pause button; it never moves by itself for people who ask for less motion or use data saver.
   const initHeroRotator = () => {
     const map = document.querySelector('[data-hero-rotator]');
     if (!map || !window.matchMedia('(min-width: 48rem)').matches) return;
     const card = map.querySelector('[data-hero-card]');
     const pins = [...map.querySelectorAll('.hero-pin[data-feature]')];
-    if (!card || pins.length < 2) return;
+    const layers = card ? [...card.querySelectorAll('.hc-layer')] : [];
+    if (!card || pins.length < 2 || layers.length < 2) return;
 
     const DELAY = 6000;
-    const auto = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      && !document.documentElement.classList.contains('data-saver');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const auto = !still && !document.documentElement.classList.contains('data-saver');
     const toggle = card.querySelector('[data-hc-toggle]');
-    const img = card.querySelector('[data-hc-img]');
-    const webp = card.querySelector('[data-hc-webp]');
     const h1Img = document.querySelector('.hero-h1-photo img');
     const h1Webp = document.querySelector('.hero-h1-photo source');
+    const cluster = map.querySelector('.hero-cluster');
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const data = pins.map((p) => { try { return JSON.parse(p.dataset.feature); } catch (e) { return null; } });
+    let [front, back] = layers;
     let index = Math.max(0, pins.findIndex((p) => p.classList.contains('is-active')));
     let timer = null;
     let busy = false;
@@ -1334,11 +1337,12 @@
       });
     }
 
-    // The card sits beside the pin it shows: to the right of pins on the left half, to the left of pins
-    // on the right half, kept inside the map. It moves with translate, so nothing else on the page moves.
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Where the card goes: beside the pin (right of pins on the left half, left of pins on the right
+    // half), inside the map, with its pointer at the pin's height. It moves with translate, so nothing
+    // else on the page moves. Pins and the count it would sit on fade while it is there.
+    const overlaps = (el, left, top, w, h, pad) => el.offsetLeft + el.offsetWidth > left - pad && el.offsetLeft < left + w + pad
+      && el.offsetTop + el.offsetHeight > top - pad && el.offsetTop < top + h + pad;
     const place = (pin, animate) => {
-      if (!pin) return;
       card.classList.toggle('no-move', !animate || still);
       const mw = map.clientWidth;
       const mh = map.clientHeight;
@@ -1347,56 +1351,59 @@
       const px = pin.offsetLeft + pin.offsetWidth / 2;
       const py = pin.offsetTop + pin.offsetHeight / 2;
       const onLeft = px < mw / 2;
-      const gap = pin.offsetWidth / 2 + 28;
+      const gap = pin.offsetWidth * 0.6 + 30; // the active pin is drawn a little larger, plus the pointer
       const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
       const left = clamp(onLeft ? px + gap : px - gap - w, 16, mw - w - 16);
-      const top = clamp(py - h / 2, 104, mh - h - 24);
+      const top = clamp(py - h * 0.55, 96, mh - h - 24);
       card.style.translate = Math.round(left - card.offsetLeft) + 'px ' + Math.round(top - card.offsetTop) + 'px';
+      card.style.setProperty('--tail-y', Math.round(clamp(py - top, 34, h - 34)) + 'px');
       card.dataset.side = onLeft ? 'right' : 'left';
-      // Pins the card would sit on fade away while it is there.
-      pins.forEach((p) => {
-        if (p === pin) { p.classList.remove('is-under'); return; }
-        const x = p.offsetLeft;
-        const y = p.offsetTop;
-        const s = p.offsetWidth;
-        const under = x + s > left - 10 && x < left + w + 10 && y + s + 12 > top - 10 && y < top + h + 10;
-        p.classList.toggle('is-under', under);
-      });
-      const cluster = map.querySelector('.hero-cluster');
-      if (cluster) {
-        const cx = cluster.offsetLeft;
-        const cy = cluster.offsetTop;
-        cluster.classList.toggle('is-under', cx + cluster.offsetWidth > left - 10 && cx < left + w + 10 && cy + cluster.offsetHeight > top - 10 && cy < top + h + 10);
-      }
+      pins.forEach((p) => p.classList.toggle('is-under', p !== pin && overlaps(p, left, top, w, h, 12)));
+      if (cluster) cluster.classList.toggle('is-under', overlaps(cluster, left, top, w, h, 10));
     };
 
     const setPhoto = (imgEl, sourceEl, set) => {
       if (!imgEl || !set) return;
-      if (sourceEl) sourceEl.srcset = set.webp || '';
+      if (sourceEl) sourceEl.srcset = set.webp || set.src;
       if (set.jpg) imgEl.srcset = set.jpg; else imgEl.removeAttribute('srcset');
       imgEl.src = set.src;
     };
+    // Load a business's photo into the hidden layer (resolves when it is ready to show).
+    const prepare = (f) => new Promise((resolve) => {
+      const img = back.querySelector('img');
+      if (back.dataset.for === f.href && img.complete && img.naturalWidth) { resolve(); return; }
+      back.dataset.for = f.href;
+      img.loading = 'eager';
+      img.addEventListener('load', resolve, { once: true });
+      img.addEventListener('error', resolve, { once: true });
+      setPhoto(img, back.querySelector('source'), f.photo);
+    });
+    front.dataset.for = data[index] ? data[index].href : '';
+
+    const setActive = (pin) => pins.forEach((p) => {
+      p.classList.toggle('is-active', p === pin);
+      if (p === pin) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current');
+    });
 
     const show = async (i) => {
       if (busy) return;
+      const next = (i + pins.length) % pins.length;
+      const f = data[next];
+      if (!f) return;
       busy = true;
-      index = (i + pins.length) % pins.length;
+      await Promise.race([prepare(f), wait(3000)]);
+      index = next;
       const pin = pins[index];
-      let f;
-      try { f = JSON.parse(pin.dataset.feature); } catch (e) { busy = false; return; }
-      pins.forEach((p) => {
-        p.classList.toggle('is-active', p === pin);
-        if (p === pin) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current');
-      });
-      card.classList.add('is-changing');
+      setActive(pin);
       place(pin, true);
-      await wait(180);
-      const loaded = new Promise((resolve) => {
-        img.addEventListener('load', resolve, { once: true });
-        img.addEventListener('error', resolve, { once: true });
-      });
-      setPhoto(img, webp, f.photo);
-      img.alt = f.alt || '';
+      // Photos cross-fade; the words dip out and back in.
+      back.querySelector('img').alt = f.alt || '';
+      front.querySelector('img').alt = '';
+      back.classList.add('is-front');
+      front.classList.remove('is-front');
+      [front, back] = [back, front];
+      card.classList.add('is-swapping');
+      await wait(still ? 0 : 170);
       card.querySelectorAll('[data-hc-link]').forEach((a) => { a.href = f.href; });
       card.querySelector('[data-hc-name]').textContent = f.name;
       card.querySelector('[data-hc-town]').textContent = f.town;
@@ -1407,27 +1414,21 @@
       card.querySelector('[data-hc-price-text]').textContent = f.price || '';
       card.style.setProperty('--tint', f.tint);
       setPhoto(h1Img, h1Webp, f.small);
-      await Promise.all([Promise.race([loaded, wait(2500)]), wait(still ? 0 : 520)]);
-      card.classList.remove('is-changing');
+      card.classList.remove('is-swapping');
+      await wait(still ? 0 : 560);
       busy = false;
     };
 
-    const restartBar = (running) => {
-      card.classList.remove('is-timing');
-      if (!running) return;
-      void card.offsetWidth; // restart the CSS animation
-      card.classList.add('is-timing');
-    };
     const schedule = () => {
       clearTimeout(timer);
       const running = !stopped && !hovering && onScreen && !document.hidden;
-      card.classList.toggle('is-paused', !running);
-      restartBar(running);
       if (!running) return;
+      // Get the next photo ready while this one is on show.
+      const upcoming = data[(index + 1) % pins.length];
+      if (upcoming) prepare(upcoming);
       timer = setTimeout(() => show(index + 1).then(schedule), DELAY);
     };
 
-    card.style.setProperty('--hc-delay', DELAY + 'ms');
     map.classList.add('is-floating');
     place(pins[index], false);
     let resizing = null;
@@ -1436,7 +1437,7 @@
       resizing = requestAnimationFrame(() => place(pins[index], false));
     });
     pins.forEach((pin, i) => pin.addEventListener('click', (event) => {
-      if (i === index) return; // the business already on the card: go to its page
+      if (i === index) return; // the business the card points at: go to its page
       event.preventDefault();
       clearTimeout(timer);
       show(i).then(schedule);

@@ -8474,14 +8474,6 @@ picture {
   .listing-card.is-hero {
     transition: --tint 450ms var(--ease-out), translate 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
   }
-  .listing-card.is-hero .lc-slide img,
-  .listing-card.is-hero .lc-body > * {
-    transition: opacity 180ms var(--ease-out);
-  }
-}
-.listing-card.is-hero.is-changing .lc-slide img,
-.listing-card.is-hero.is-changing .lc-body > * {
-  opacity: 0;
 }
 /* Fixed text heights: a longer or shorter name never moves anything on the page */
 .listing-card.is-hero .lc-name {
@@ -8502,38 +8494,6 @@ picture {
   block-size: 3em;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-}
-
-/* Time to the next business: a thin line along the bottom of the card */
-.hc-progress {
-  position: absolute;
-  inset-inline: 1.25rem;
-  inset-block-end: 0.45rem;
-  block-size: 3px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.16);
-  overflow: hidden;
-  opacity: 0;
-}
-.listing-card.is-timing .hc-progress {
-  opacity: 1;
-}
-.hc-progress::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(255, 255, 255, 0.85);
-  transform-origin: left center;
-  scale: 0 1;
-}
-.listing-card.is-timing .hc-progress::after {
-  animation: hc-progress var(--hc-delay, 6s) linear forwards;
-}
-.listing-card.is-timing.is-paused .hc-progress::after {
-  animation-play-state: paused;
-}
-@keyframes hc-progress {
-  to { scale: 1 1; }
 }
 
 /* Pause / play (moving content can always be stopped) */
@@ -8637,4 +8597,90 @@ picture {
   .hero-cluster {
     transition: opacity 300ms var(--ease-out);
   }
+}
+
+/* --- Home hero card as a map callout ------------------------------------------------------------------
+   A white rim like the pins have, and a white pointer on the side facing the business it shows
+   (app.js sets data-side and --tail-y). The photo has its own rounded corners, so the pointer can
+   sit outside the card. */
+.listing-card.is-hero {
+  overflow: visible;
+  box-shadow: 0 0 0 4px #fff, 0 26px 50px -18px rgba(15, 23, 42, 0.5);
+}
+.listing-card.is-hero .lc-media {
+  overflow: hidden;
+  border-radius: var(--lc-radius) var(--lc-radius) 0 0;
+}
+.hc-tail {
+  display: none;
+  position: absolute;
+  inset-block-start: var(--tail-y, 50%);
+  inline-size: 22px;
+  block-size: 38px;
+  translate: 0 -50%;
+  background: #fff;
+  filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.18));
+}
+.hero-map.is-floating .hc-tail {
+  display: block;
+}
+.listing-card.is-hero[data-side="right"] .hc-tail {
+  inset-inline-start: -25px;
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+.listing-card.is-hero[data-side="left"] .hc-tail {
+  inset-inline-end: -25px;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-map.is-floating .hc-tail {
+    transition: inset-block-start 720ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+}
+
+/* Two photo layers that cross-fade (the next photo is loaded before the change) */
+.listing-card.is-hero .lc-slide {
+  position: relative;
+  block-size: 100%;
+}
+.listing-card.is-hero .lc-slide .hc-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  opacity: 0;
+}
+.listing-card.is-hero .lc-slide .hc-layer.is-front {
+  opacity: 1;
+}
+.listing-card.is-hero .lc-body > * {
+  opacity: 1;
+}
+.listing-card.is-hero.is-swapping .lc-body > * {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .listing-card.is-hero .lc-slide .hc-layer {
+    transition: opacity 550ms var(--ease-out);
+  }
+  .listing-card.is-hero .lc-body > * {
+    transition: opacity 170ms var(--ease-out);
+  }
+  /* The business the card now points at sends out a ripple */
+  .hero-pin.is-active::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    opacity: 0;
+    animation: hero-pin-ripple 1.3s var(--ease-out) 300ms 2;
+    pointer-events: none;
+  }
+}
+@keyframes hero-pin-ripple {
+  from { opacity: 0.8; scale: 1; }
+  to { opacity: 0; scale: 1.9; }
+}
+.listing-card.is-hero:hover {
+  box-shadow: 0 0 0 4px #fff, 0 30px 56px -18px rgba(15, 23, 42, 0.55);
 }
