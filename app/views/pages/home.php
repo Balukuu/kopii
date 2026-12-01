@@ -313,14 +313,19 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
 <section class="home-section surface-white" aria-labelledby="h-opps">
     <div class="container">
         <?php $sectionHead('h-opps', 'What customers need', 'Jobs, projects and tenders. Businesses: send an offer.', route_url('/opportunities'), 'See all'); ?>
-        <ul class="swipe-row is-wide" role="list">
-            <?php foreach ($latestOpportunities as $o): ?>
+        <ul class="swipe-row is-wide req-row" role="list">
+            <?php foreach (array_slice($latestOpportunities, 0, 5) as $o): ?>
                 <li><?php View::partial('opportunity_card', ['o' => $o, 'kinds' => $opportunityKinds, 'compact' => true]); ?></li>
             <?php endforeach; ?>
+            <li>
+                <a class="req-post-card" href="<?= e(route_url('/opportunities/new')) ?>">
+                    <span class="req-post-icon"><?= svg_icon('plus', 24) ?></span>
+                    <strong>Need something done?</strong>
+                    <span>Post a request with your budget and let businesses come to you with offers. It&rsquo;s free.</span>
+                    <span class="req-post-btn">Post a request <?= svg_icon('arrow-right', 16) ?></span>
+                </a>
+            </li>
         </ul>
-        <p class="home-inline-cta">
-            Need something done? <a href="<?= e(route_url('/opportunities/new')) ?>">Post a request</a> and let businesses come to you.
-        </p>
     </div>
 </section>
 <?php endif; ?>
