@@ -1264,8 +1264,161 @@
     document.querySelectorAll('details.footer-col[open]').forEach((d) => d.removeAttribute('open'));
   };
 
+  // Business cards: swipe through up to three photos (CSS scroll snap does the swiping). This adds the
+  // dots and, for a mouse, arrows. Listeners sit on the document, so cards that live filters swap in
+  // work too.
+  const initCardPhotos = () => {
+    const smooth = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const sync = (track) => {
+      const media = track.closest('.lc-media');
+      if (!media) return;
+      const count = track.children.length;
+      const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      media.querySelectorAll('.lc-dots span').forEach((dot, n) => dot.classList.toggle('is-active', n === i));
+      const prev = media.querySelector('[data-lc-step="-1"]');
+      const next = media.querySelector('[data-lc-step="1"]');
+      if (prev) prev.disabled = i <= 0;
+      if (next) next.disabled = i >= count - 1;
+    };
+    let pending = null;
+    document.addEventListener('scroll', (event) => {
+      const track = event.target;
+      if (!(track instanceof Element) || !track.matches('[data-lc-track]')) return;
+      if (pending) cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => sync(track));
+    }, true);
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-lc-step]');
+      if (!btn) return;
+      const track = btn.closest('.lc-media')?.querySelector('[data-lc-track]');
+      if (!track) return;
+      track.scrollBy({ left: Number(btn.dataset.lcStep) * track.clientWidth, behavior: smooth });
+    });
+    document.querySelectorAll('[data-lc-track]').forEach(sync);
+  };
+
+  // Home hero: the card moves from pin to pin every few seconds, and a tap on a pin shows that business.
+  // A tap on the pin already shown opens its page. It stops while the pointer or keyboard is on the map,
+  // while the map is off screen, and with the pause button; it never moves on its own for people who ask
+  // for less motion or use data saver (a tap still works).
+  const initHeroRotator = () => {
+    const map = document.querySelector('[data-hero-rotator]');
+    if (!map || !window.matchMedia('(min-width: 48rem)').matches) return;
+    const card = map.querySelector('[data-hero-card]');
+    const pins = [...map.querySelectorAll('.hero-pin[data-feature]')];
+    if (!card || pins.length < 2) return;
+
+    const DELAY = 6000;
+    const auto = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      && !document.documentElement.classList.contains('data-saver');
+    const toggle = card.querySelector('[data-hc-toggle]');
+    const img = card.querySelector('[data-hc-img]');
+    const webp = card.querySelector('[data-hc-webp]');
+    const h1Img = document.querySelector('.hero-h1-photo img');
+    const h1Webp = document.querySelector('.hero-h1-photo source');
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    let index = Math.max(0, pins.findIndex((p) => p.classList.contains('is-active')));
+    let timer = null;
+    let busy = false;
+    let hovering = false;
+    let stopped = !auto;
+    let onScreen = true;
+
+    if (toggle) {
+      if (!auto) toggle.hidden = true;
+      toggle.addEventListener('click', () => {
+        stopped = !stopped;
+        toggle.setAttribute('aria-pressed', String(stopped));
+        toggle.querySelector('.visually-hidden').textContent = stopped ? 'Play the moving card' : 'Pause the moving card';
+        schedule();
+      });
+    }
+
+    const setPhoto = (imgEl, sourceEl, set) => {
+      if (!imgEl || !set) return;
+      if (sourceEl) sourceEl.srcset = set.webp || '';
+      if (set.jpg) imgEl.srcset = set.jpg; else imgEl.removeAttribute('srcset');
+      imgEl.src = set.src;
+    };
+
+    const show = async (i) => {
+      if (busy) return;
+      busy = true;
+      index = (i + pins.length) % pins.length;
+      const pin = pins[index];
+      let f;
+      try { f = JSON.parse(pin.dataset.feature); } catch (e) { busy = false; return; }
+      pins.forEach((p) => {
+        p.classList.toggle('is-active', p === pin);
+        if (p === pin) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current');
+      });
+      card.classList.add('is-changing');
+      await wait(180);
+      const loaded = new Promise((resolve) => {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+      });
+      setPhoto(img, webp, f.photo);
+      img.alt = f.alt || '';
+      card.querySelectorAll('[data-hc-link]').forEach((a) => { a.href = f.href; });
+      card.querySelector('[data-hc-name]').textContent = f.name;
+      card.querySelector('[data-hc-town]').textContent = f.town;
+      card.querySelector('[data-hc-cat]').textContent = f.cat;
+      card.querySelector('[data-hc-desc]').textContent = f.desc;
+      card.querySelector('[data-hc-verified]').hidden = !f.verified;
+      card.querySelector('[data-hc-price]').hidden = !f.price;
+      card.querySelector('[data-hc-price-text]').textContent = f.price || '';
+      card.style.setProperty('--tint', f.tint);
+      setPhoto(h1Img, h1Webp, f.small);
+      await Promise.race([loaded, wait(2500)]);
+      card.classList.remove('is-changing');
+      busy = false;
+    };
+
+    const restartBar = (running) => {
+      card.classList.remove('is-timing');
+      if (!running) return;
+      void card.offsetWidth; // restart the CSS animation
+      card.classList.add('is-timing');
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      const running = !stopped && !hovering && onScreen && !document.hidden;
+      card.classList.toggle('is-paused', !running);
+      restartBar(running);
+      if (!running) return;
+      timer = setTimeout(() => show(index + 1).then(schedule), DELAY);
+    };
+
+    card.style.setProperty('--hc-delay', DELAY + 'ms');
+    pins.forEach((pin, i) => pin.addEventListener('click', (event) => {
+      if (i === index) return; // the business already on the card: go to its page
+      event.preventDefault();
+      clearTimeout(timer);
+      show(i).then(schedule);
+    }));
+    map.addEventListener('pointerenter', () => { hovering = true; schedule(); });
+    map.addEventListener('pointerleave', () => { hovering = false; schedule(); });
+    map.addEventListener('focusin', () => { hovering = true; schedule(); });
+    map.addEventListener('focusout', (event) => {
+      if (map.contains(event.relatedTarget)) return;
+      hovering = false;
+      schedule();
+    });
+    document.addEventListener('visibilitychange', schedule);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        onScreen = entries[0].isIntersecting;
+        schedule();
+      }, { threshold: 0.35 }).observe(card);
+    }
+    schedule();
+  };
+
   initAnalyticsConsent();
   initNavbar();
+  initCardPhotos();
+  initHeroRotator();
   initFooter();
   initDrafts();
   initChoiceFilter();

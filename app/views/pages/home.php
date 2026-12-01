@@ -37,8 +37,7 @@ $sectionHead = static function (string $id, string $title, ?string $lead, string
 <!-- 1. Hero: say what Kopii is and search straight away; on wider screens real work sits on a map below -->
 <?php
 $heroFeature = $heroWork[0] ?? null;
-$heroPins    = array_slice($heroWork, 1, 6);
-$heroInline  = $heroWork[1] ?? $heroFeature; // the small photo inside the headline (decorative)
+$heroInline  = $heroFeature; // the small photo inside the headline (decorative); app.js keeps it in step with the card
 ?>
 <section class="home-hero is-map" aria-labelledby="home-hero-title">
     <div class="container hero-center">
@@ -105,34 +104,70 @@ $heroInline  = $heroWork[1] ?? $heroFeature; // the small photo inside the headl
     </div>
 
     <?php if ($heroFeature): ?>
-        <?php $fPrice = (int) ($heroFeature['starting_price_ugx'] ?? 0); ?>
-        <div class="hero-map desktop-only" role="group" aria-label="Recent work from businesses on Kopii">
-            <?php foreach ($heroPins as $i => $pin): ?>
-                <a class="hero-pin is-p<?= $i + 1 ?>" href="<?= e(route_url('/provider/' . $pin['provider_slug'])) ?>">
+        <?php
+        // Every business on the map is a pin; the card shows one of them. app.js moves the card from pin to
+        // pin (and on a tap), so each pin carries what the card needs. Without JavaScript the card shows
+        // the first business and the pins are plain links.
+        $heroCardData = static function (array $w): array {
+            $price = (int) ($w['starting_price_ugx'] ?? 0);
+            return [
+                'name'     => (string) $w['business_name'],
+                'town'     => (string) ($w['provider_city'] ?? 'Uganda'),
+                'cat'      => (string) ($w['category_name'] ?? ''),
+                'price'    => $price > 0 ? format_ugx_short($price) : '',
+                'desc'     => (string) ($w['title'] ?? ''),
+                'verified' => !empty($w['is_verified']),
+                'href'     => route_url('/provider/' . $w['provider_slug']),
+                'tint'     => image_tint($w['image_path']),
+                'alt'      => work_alt($w),
+                'photo'    => picture_sources($w['image_path'], 640),
+                'small'    => picture_sources($w['image_path'], 320),
+            ];
+        };
+        $f = $heroCardData($heroFeature);
+        ?>
+        <div class="hero-map desktop-only" role="group" aria-label="Recent work from businesses on Kopii" data-hero-rotator>
+            <?php foreach ($heroWork as $i => $pin): ?>
+                <a class="hero-pin is-p<?= $i + 1 ?><?= $i === 0 ? ' is-active' : '' ?>" href="<?= e(route_url('/provider/' . $pin['provider_slug'])) ?>"
+                   data-feature="<?= e(json_encode($heroCardData($pin), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>"<?= $i === 0 ? ' aria-current="true"' : '' ?>>
                     <?= picture($pin['image_path'], '', '3.5rem', 640, 480, ['maxWidth' => 320]) ?>
                     <span class="hero-pin-label"><?= e($pin['business_name']) ?><small><?= e($pin['provider_city'] ?? 'Uganda') ?></small></span>
                 </a>
             <?php endforeach; ?>
 
-            <a class="hero-feature" href="<?= e(route_url('/provider/' . $heroFeature['provider_slug'])) ?>">
-                <span class="hero-feature-photo">
-                    <?= picture($heroFeature['image_path'], work_alt($heroFeature), '17rem', 640, 480, ['maxWidth' => 640]) ?>
-                    <?php if (!empty($heroFeature['is_verified'])): ?>
-                        <span class="hero-feature-tag"><?= svg_icon('verified', 16) ?> Verified</span>
-                    <?php endif; ?>
-                </span>
-                <span class="hero-feature-body">
-                    <span class="hero-feature-name"><?= e($heroFeature['business_name']) ?></span>
-                    <span class="hero-feature-place"><?= svg_icon('map-pin', 16) ?> <?= e($heroFeature['provider_city'] ?? 'Uganda') ?></span>
-                    <?php if (!empty($heroFeature['category_name'])): ?>
-                        <span class="hero-feature-cat"><?= svg_icon('layers', 16) ?> <?= e($heroFeature['category_name']) ?></span>
-                    <?php endif; ?>
-                    <span class="hero-feature-foot">
-                        <span class="hero-feature-price tnum"><?= $fPrice > 0 ? 'From <strong>' . e(format_ugx($fPrice)) . '</strong>' : 'Ask for a price' ?></span>
-                        <span class="hero-feature-cta">See their work</span>
-                    </span>
-                </span>
-            </a>
+            <article class="listing-card is-hero" style="--tint: <?= e($f['tint']) ?>" data-hero-card>
+                <div class="lc-media">
+                    <a class="lc-slide" href="<?= e($f['href']) ?>" tabindex="-1" aria-hidden="true" data-hc-link>
+                        <picture>
+                            <?php if ($f['photo']['webp'] !== ''): ?><source type="image/webp" srcset="<?= e($f['photo']['webp']) ?>" sizes="18.5rem" data-hc-webp><?php endif; ?>
+                            <img src="<?= e($f['photo']['src']) ?>"<?= $f['photo']['jpg'] !== '' ? ' srcset="' . e($f['photo']['jpg']) . '" sizes="18.5rem"' : '' ?>
+                                 alt="<?= e($f['alt']) ?>" width="640" height="480" loading="lazy" decoding="async" data-hc-img>
+                        </picture>
+                    </a>
+                    <div class="lc-flags">
+                        <span class="lc-flag is-verified" data-hc-verified<?= $f['verified'] ? '' : ' hidden' ?>><?= svg_icon('verified', 16) ?> Verified</span>
+                    </div>
+                    <button type="button" class="hc-toggle needs-js" aria-pressed="false" data-hc-toggle>
+                        <span class="hc-icon-pause"><?= svg_icon('pause', 16) ?></span><span class="hc-icon-play"><?= svg_icon('play', 16) ?></span>
+                        <span class="visually-hidden">Pause the moving card</span>
+                    </button>
+                </div>
+                <div class="lc-body">
+                    <div class="lc-title-row">
+                        <p class="lc-name"><a href="<?= e($f['href']) ?>" data-hc-link data-hc-name><?= e($f['name']) ?></a></p>
+                        <span class="lc-price tnum" data-hc-price<?= $f['price'] === '' ? ' hidden' : '' ?>><span class="visually-hidden">From </span><span data-hc-price-text><?= e($f['price']) ?></span></span>
+                    </div>
+                    <p class="lc-meta">
+                        <span data-hc-cat><?= e($f['cat']) ?></span>
+                        <span><?= svg_icon('map-pin', 16) ?> <span data-hc-town><?= e($f['town']) ?></span></span>
+                    </p>
+                    <p class="lc-desc" data-hc-desc><?= e($f['desc']) ?></p>
+                    <div class="lc-actions">
+                        <a class="lc-primary" href="<?= e($f['href']) ?>" data-hc-link>See their work</a>
+                    </div>
+                </div>
+                <span class="hc-progress" aria-hidden="true"></span>
+            </article>
 
             <?php if ((int) ($stats['providers'] ?? 0) > 0): ?>
                 <a class="hero-cluster tnum" href="<?= e(route_url('/explore')) ?>"><?= number_format((int) $stats['providers']) ?><span class="visually-hidden"> businesses on Kopii: see them all</span></a>

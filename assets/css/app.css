@@ -8109,3 +8109,503 @@ picture {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Listing card (businesses; the home hero uses it too): the photo fades into a dark colour taken
+   from the photo (--tint, set by the page), white text on it, a price pill, tags and one big white
+   button. Full cards swipe through up to three photos.
+   ========================================================================== */
+.listing-card {
+  --tint: #1c2742;
+  --lc-radius: 1.5rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  border-radius: var(--lc-radius);
+  overflow: clip;
+  background: var(--tint);
+  color: #fff;
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.45), 0 2px 6px rgba(15, 23, 42, 0.08);
+  isolation: isolate;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .listing-card {
+    transition: translate 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+  .listing-card:hover {
+    translate: 0 -3px;
+    box-shadow: 0 26px 48px -18px rgba(15, 23, 42, 0.5), 0 2px 6px rgba(15, 23, 42, 0.08);
+  }
+}
+
+/* Photo area: a swipeable strip; its lower part melts into the tint */
+.lc-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+}
+.lc-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 52%, var(--tint) 100%);
+  pointer-events: none;
+}
+.lc-track {
+  display: flex;
+  block-size: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.lc-track::-webkit-scrollbar {
+  display: none;
+}
+.lc-slide {
+  flex: 0 0 100%;
+  display: block;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.lc-slide picture {
+  display: contents;
+}
+.lc-slide img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.lc-placeholder {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02));
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Small flags on the photo: Verified, Featured, % match */
+.lc-flags {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-inline-size: calc(100% - 4.5rem);
+}
+.lc-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.2;
+  backdrop-filter: blur(6px);
+}
+.lc-flag.is-verified svg {
+  color: var(--success-icon);
+}
+.lc-flag.is-match {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Save: a round button on the photo */
+.listing-card .lc-save {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline-end: 0.6rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.38);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.listing-card .lc-save:hover {
+  background: rgba(15, 23, 42, 0.55);
+}
+.listing-card .lc-save[aria-pressed="true"] {
+  background: #fff;
+  color: #e0245e;
+}
+.listing-card .lc-save[aria-pressed="true"] .heart {
+  fill: currentColor;
+}
+.listing-card .lc-save:focus-visible,
+.lc-arrow:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Photo arrows (mouse) and dots */
+.lc-arrow {
+  position: absolute;
+  inset-block-start: 42%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  cursor: pointer;
+  opacity: 0;
+  translate: 0 -50%;
+}
+.lc-arrow.is-prev { inset-inline-start: 0.6rem; }
+.lc-arrow.is-next { inset-inline-end: 0.6rem; }
+@media (hover: hover) {
+  .lc-media:hover .lc-arrow {
+    opacity: 1;
+  }
+  .lc-media:hover .lc-arrow[disabled] {
+    opacity: 0;
+  }
+}
+.lc-dots {
+  position: absolute;
+  inset-block-end: 0.6rem;
+  inset-inline: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+  pointer-events: none;
+}
+.lc-dots span {
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.5);
+}
+.lc-dots span.is-active {
+  inline-size: 0.875rem;
+  background: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lc-dots span,
+  .lc-arrow {
+    transition: inline-size 200ms var(--ease-out), opacity 150ms var(--ease-out);
+  }
+}
+
+/* Text on the tint */
+.lc-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.35rem 1rem 1rem;
+}
+.lc-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.lc-name {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+.lc-name a {
+  color: inherit;
+  text-decoration: none;
+}
+.lc-name a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lc-name a:focus-visible,
+.lc-primary:focus-visible,
+.lc-whatsapp:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+.lc-price {
+  flex: none;
+  margin-block-start: 0.1rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.32);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: rgba(255, 255, 255, 0.86);
+}
+.lc-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.lc-meta svg {
+  flex: none;
+  color: rgba(255, 255, 255, 0.7);
+}
+.lc-muted {
+  color: rgba(255, 255, 255, 0.7);
+}
+.lc-desc {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.78);
+}
+.listing-card.is-compact .lc-desc {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.lc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lc-chips li {
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: #fff;
+}
+
+/* Actions: one big white button, WhatsApp beside it */
+.lc-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-block-start: auto;
+  padding-block-start: 0.6rem;
+}
+.lc-primary {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-block-size: 48px;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 700;
+  text-decoration: none;
+}
+.lc-primary:hover {
+  background: #f1f4fa;
+}
+.lc-whatsapp {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 50%;
+  background: var(--whatsapp);
+  color: #fff;
+}
+.lc-whatsapp:hover {
+  background: var(--whatsapp-dark);
+}
+
+/* Lists of cards */
+.swipe-row .listing-card {
+  block-size: 100%;
+}
+@media (max-width: 47.99rem) {
+  .results-section .provider-grid > .listing-card:nth-child(n+3) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 520px;
+  }
+}
+
+/* --- Home hero: the card moves from pin to pin ------------------------------------------------------ */
+/* Registered, so the card's colour can glide from one business to the next */
+@property --tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1c2742;
+}
+.listing-card.is-hero {
+  position: relative;
+  z-index: 1;
+  inline-size: 18.5rem;
+  text-align: start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .listing-card.is-hero {
+    transition: --tint 450ms var(--ease-out), translate 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+  .listing-card.is-hero .lc-slide img,
+  .listing-card.is-hero .lc-body > * {
+    transition: opacity 180ms var(--ease-out);
+  }
+}
+.listing-card.is-hero.is-changing .lc-slide img,
+.listing-card.is-hero.is-changing .lc-body > * {
+  opacity: 0;
+}
+/* Fixed text heights: a longer or shorter name never moves anything on the page */
+.listing-card.is-hero .lc-name {
+  display: -webkit-box;
+  block-size: 2.5em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 1.125rem;
+}
+.listing-card.is-hero .lc-meta {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.listing-card.is-hero .lc-desc {
+  block-size: 3em;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Time to the next business: a thin line along the bottom of the card */
+.hc-progress {
+  position: absolute;
+  inset-inline: 1.25rem;
+  inset-block-end: 0.45rem;
+  block-size: 3px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  opacity: 0;
+}
+.listing-card.is-timing .hc-progress {
+  opacity: 1;
+}
+.hc-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.85);
+  transform-origin: left center;
+  scale: 0 1;
+}
+.listing-card.is-timing .hc-progress::after {
+  animation: hc-progress var(--hc-delay, 6s) linear forwards;
+}
+.listing-card.is-timing.is-paused .hc-progress::after {
+  animation-play-state: paused;
+}
+@keyframes hc-progress {
+  to { scale: 1 1; }
+}
+
+/* Pause / play (moving content can always be stopped) */
+.hc-toggle {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline-end: 0.6rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.4);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.hc-toggle:hover {
+  background: rgba(15, 23, 42, 0.6);
+}
+.hc-toggle:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.hc-toggle .hc-icon-pause,
+.hc-toggle .hc-icon-play {
+  display: grid;
+}
+.hc-toggle .hc-icon-play {
+  display: none;
+}
+.hc-toggle[aria-pressed="true"] .hc-icon-pause {
+  display: none;
+}
+.hc-toggle[aria-pressed="true"] .hc-icon-play {
+  display: grid;
+}
+
+/* The pin whose business is on the card */
+.hero-pin.is-active {
+  z-index: 2;
+  scale: 1.18;
+  box-shadow: 0 0 0 3px var(--accent), 0 8px 20px rgba(15, 37, 110, 0.3);
+}
+.hero-pin.is-active::after {
+  border-block-start-color: var(--accent);
+}
+.hero-pin.is-p7 { inset-block-start: 74%; inset-inline-start: 88%; }
+@media (max-width: 63.99rem) {
+  .hero-pin.is-p7 { inset-inline-start: 90%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-pin {
+    transition: scale 250ms var(--ease-out), box-shadow 250ms var(--ease-out);
+  }
+  .hero-pin.is-p7 { animation-delay: 600ms; }
+}
+@media (max-width: 47.99rem) {
+  .lc-media {
+    aspect-ratio: 16 / 10;
+  }
+  .lc-chips li:nth-child(n+3) {
+    display: none;
+  }
+}
+.lc-track.is-single {
+  overflow: hidden;
+}
+.lc-track:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}

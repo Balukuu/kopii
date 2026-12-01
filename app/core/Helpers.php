@@ -1233,6 +1233,130 @@ function picture(?string $path, string $alt, string $sizes, int $width, int $hei
 }
 
 /**
+ * The same choices as picture(), as data: for a script that swaps photos (the home hero).
+ *
+ * @return array{webp: string, jpg: string, src: string}
+ */
+function picture_sources(?string $path, int $maxWidth = 1600): array
+{
+    $v     = image_variants($path);
+    $limit = data_saver_on() ? 320 : $maxWidth;
+    $pick  = static fn(array $set): array => array_filter($set, static fn(int $w): bool => $w <= $limit, ARRAY_FILTER_USE_KEY) ?: array_slice($set, 0, 1, true);
+    $set   = static fn(array $urls): string => implode(', ', array_map(static fn(int $w, string $u): string => $u . ' ' . $w . 'w', array_keys($urls), $urls));
+    $webp  = $pick($v['webp']);
+    $jpg   = $pick($v['jpg']);
+    if ($webp === []) {
+        return ['webp' => '', 'jpg' => '', 'src' => thumb_url($path)];
+    }
+    return [
+        'webp' => $set($webp),
+        'jpg'  => $jpg !== [] ? $set($jpg) : '',
+        'src'  => $jpg !== [] ? (string) ($jpg[640] ?? end($jpg)) : asset_url((string) $path),
+    ];
+}
+
+/**
+ * A dark colour taken from the bottom of a photo, for a card whose photo fades into its text area
+ * (white text stays readable: the lightness is fixed low and the colour is kept muted). Worked out
+ * once per photo with GD and kept in storage/cache/tints.json; without GD or a photo: $fallback.
+ */
+function image_tint(?string $path, string $fallback = '#1c2742'): string
+{
+    static $mem = null;
+    $path = (string) $path;
+    if ($path === '' || !str_starts_with($path, 'uploads/') || str_contains($path, '..')) {
+        return $fallback;
+    }
+    $file = KOPII_ROOT . '/' . $path;
+    if (!is_file($file)) {
+        return $fallback;
+    }
+    $cacheFile = KOPII_ROOT . '/storage/cache/tints.json';
+    if ($mem === null) {
+        $mem = is_file($cacheFile) ? (json_decode((string) file_get_contents($cacheFile), true) ?: []) : [];
+    }
+    $key = $path . '@' . (int) filemtime($file);
+    if (isset($mem[$key])) {
+        return (string) $mem[$key];
+    }
+    if (!function_exists('imagecreatefromstring')) {
+        return $fallback;
+    }
+    // The smallest copy is plenty for an average colour.
+    $small = KOPII_ROOT . '/' . dirname($path) . '/v/' . pathinfo($path, PATHINFO_FILENAME) . '-320.jpg';
+    $img = @imagecreatefromstring((string) file_get_contents(is_file($small) ? $small : $file));
+    if (!$img) {
+        return $fallback;
+    }
+    $w = imagesx($img);
+    $h = imagesy($img);
+    $grid = imagecreatetruecolor(6, 4);
+    imagecopyresampled($grid, $img, 0, 0, 0, (int) ($h * 0.55), 6, 4, $w, (int) ($h * 0.45));
+    $r = $g = $b = 0;
+    for ($x = 0; $x < 6; $x++) {
+        for ($y = 0; $y < 4; $y++) {
+            $c = imagecolorat($grid, $x, $y);
+            $r += ($c >> 16) & 255;
+            $g += ($c >> 8) & 255;
+            $b += $c & 255;
+        }
+    }
+    [$r, $g, $b] = [$r / 24 / 255, $g / 24 / 255, $b / 24 / 255];
+
+    // RGB -> HSL, keep the hue, mute the saturation, fix the lightness low, back to RGB.
+    $max = max($r, $g, $b);
+    $min = min($r, $g, $b);
+    $l = ($max + $min) / 2;
+    $d = $max - $min;
+    $hue = 0.0;
+    $s = 0.0;
+    if ($d > 0) {
+        $s = $d / (1 - abs(2 * $l - 1));
+        $hue = match ($max) {
+            $r => fmod(($g - $b) / $d, 6),
+            $g => ($b - $r) / $d + 2,
+            default => ($r - $g) / $d + 4,
+        } * 60;
+        if ($hue < 0) {
+            $hue += 360;
+        }
+    }
+    $s = min($s, 0.42);
+    $l = 0.18;
+    $c = (1 - abs(2 * $l - 1)) * $s;
+    $x = $c * (1 - abs(fmod($hue / 60, 2) - 1));
+    $m = $l - $c / 2;
+    [$r1, $g1, $b1] = match (true) {
+        $hue < 60  => [$c, $x, 0],
+        $hue < 120 => [$x, $c, 0],
+        $hue < 180 => [0, $c, $x],
+        $hue < 240 => [0, $x, $c],
+        $hue < 300 => [$x, 0, $c],
+        default    => [$c, 0, $x],
+    };
+    $hex = sprintf('#%02x%02x%02x', (int) round(($r1 + $m) * 255), (int) round(($g1 + $m) * 255), (int) round(($b1 + $m) * 255));
+
+    $mem[$key] = $hex;
+    if (!is_dir(dirname($cacheFile))) {
+        @mkdir(dirname($cacheFile), 0775, true);
+    }
+    @file_put_contents($cacheFile, json_encode($mem, JSON_UNESCAPED_SLASHES), LOCK_EX);
+    return $hex;
+}
+
+/** A short price for a pill: 35,000 -> "35K", 1,500,000 -> "1.5M". */
+function format_ugx_short(int $amount): string
+{
+    if ($amount >= 1_000_000) {
+        return 'UGX ' . rtrim(rtrim(number_format($amount / 1_000_000, 1), '0'), '.') . 'M';
+    }
+    if ($amount >= 1_000) {
+        return 'UGX ' . rtrim(rtrim(number_format($amount / 1_000, 1), '0'), '.') . 'K';
+    }
+    return 'UGX ' . number_format($amount);
+}
+
+/**
  * The photo to show when a page is shared (WhatsApp, Facebook, X): the small thumbnail when there is one,
  * because a 1,920 px cover makes a link preview slow to appear. Returns a path relative to the site,
  * or null when the page has no photo of its own (the layout then uses the Kopii logo).
