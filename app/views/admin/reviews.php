@@ -16,7 +16,7 @@ $tabs = [
     'all'       => ['All', (int) $counts['all']],
 ];
 ?>
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container">
         <p class="text-muted">
             Reviews from people who asked a provider for a quote through Kopii go live on their own. Every other review waits here

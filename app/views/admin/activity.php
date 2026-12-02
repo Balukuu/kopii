@@ -22,7 +22,7 @@ $tabs = [
     'message'  => 'Inbox',
 ];
 ?>
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container">
         <p class="text-muted">Everything an administrator has done, newest first. Entries are kept even when the thing they were about is deleted.</p>
 

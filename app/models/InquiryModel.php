@@ -69,6 +69,34 @@ class InquiryModel
         return $stmt->fetchAll();
     }
 
+    /**
+     * Requests per week (Monday to Sunday), oldest first, ending with this week.
+     *
+     * @param ?array $dates created_at values to count; null counts every request on the site
+     * @return list<array{start: DateTimeImmutable, count: int}>
+     */
+    public static function perWeek(?array $dates = null, int $number = 8): array
+    {
+        $monday = new DateTimeImmutable('monday this week');
+        $weeks  = [];
+        for ($i = $number - 1; $i >= 0; $i--) {
+            $start = $monday->modify('-' . $i . ' weeks');
+            $weeks[$start->format('Y-m-d')] = ['start' => $start, 'count' => 0];
+        }
+        if ($dates === null) {
+            $stmt = Database::connection()->prepare('SELECT created_at FROM inquiries WHERE created_at >= :from');
+            $stmt->execute([':from' => array_key_first($weeks) . ' 00:00:00']);
+            $dates = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        }
+        foreach ($dates as $date) {
+            $key = (new DateTimeImmutable((string) $date))->modify('monday this week')->format('Y-m-d');
+            if (isset($weeks[$key])) {
+                $weeks[$key]['count']++;
+            }
+        }
+        return array_values($weeks);
+    }
+
     public static function countsForProvider(int $providerId): array
     {
         $pdo = Database::connection();

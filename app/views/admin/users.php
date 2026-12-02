@@ -14,7 +14,7 @@ $actionUrl     = route_url('/admin/users/action');
 $canManage     = staff_can('users.manage');
 $roleLabels    = ['provider' => 'Business (provider)', 'client' => 'Customer'] + array_map(static fn(array $r): string => 'Team: ' . $r['label'], STAFF_ROLES);
 ?>
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container">
         <form class="admin-filters" method="GET" action="<?= e(route_url('/admin/users')) ?>" role="search">
             <div class="field field-grow">

@@ -2,9 +2,15 @@
 defined('KOPII_APP') or exit('Direct access denied.');
 /** @var array $items rows from NotificationModel::forUser() (newest first) */
 ?>
-<section class="section-pad-sm">
+<section class="dash-header dash-hero is-compact">
+    <div class="container">
+        <h1><strong>Notifications</strong></h1>
+        <?php View::partial('dash_tabs', ['active' => 'notifications']); ?>
+    </div>
+</section>
+
+<section class="dash-page">
     <div class="container account-narrow">
-        <h1 class="page-title">Notifications</h1>
         <p class="text-muted">New requests, replies, offers and news about your listing. Choose SMS and email copies on your <a href="<?= e(route_url('/account')) ?>#notifications">account page</a>.</p>
 
         <?php if (empty($items)): ?>

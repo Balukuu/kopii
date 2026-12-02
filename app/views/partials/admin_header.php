@@ -8,7 +8,7 @@ $tabs = [
     'overview'      => ['/admin', 'Overview', 0, 'overview'],
     'providers'     => ['/admin/providers', 'Listings', staff_can('listings.moderate') ? (int) ($counts['pending_listings'] ?? 0) : 0, 'listings'],
     'products'      => ['/admin/products', 'Products', 0, 'products'],
-    'opportunities' => ['/admin/opportunities', 'Opportunities', 0, 'opportunities'],
+    'opportunities' => ['/admin/opportunities', 'Jobs', 0, 'opportunities'],
     'reviews'       => ['/admin/reviews', 'Reviews', (int) $counts['pending_reviews'], 'reviews'],
     'inbox'         => ['/admin/inbox', 'Inbox', (int) ($counts['open_messages'] ?? 0), 'inbox'],
     'users'         => ['/admin/users', 'Users', 0, 'users'],
@@ -20,15 +20,24 @@ $tabs = [
 $role      = (string) (current_user()['role'] ?? '');
 $roleLabel = STAFF_ROLES[$role]['label'] ?? 'Team';
 ?>
-<section class="dash-header">
+<section class="dash-header dash-hero is-admin<?= $adminTab === 'overview' ? '' : ' is-compact' ?>">
     <div class="container">
-        <div class="admin-eyebrow">
-            <span class="badge badge-featured"><?= svg_icon('shield', 16) ?> Kopii team &middot; <?= e($roleLabel) ?></span>
+        <div class="dash-hero-top">
+            <div class="dash-hero-copy">
+                <?php if ($adminTab === 'overview'): ?>
+                    <p class="dash-date"><?= e(date('l, j F Y')) ?></p>
+                    <h1><?= (int) date('G') < 12 ? 'Good morning' : ((int) date('G') < 17 ? 'Good afternoon' : 'Good evening') ?> <strong><?= e((string) (current_user()['full_name'] ?? 'Kopii team')) ?></strong></h1>
+                    <ul class="dash-pills" role="list"><li><?= svg_icon('shield', 16) ?> Kopii team, <?= e($roleLabel) ?></li></ul>
+                <?php else: ?>
+                    <h1><strong>Kopii admin</strong></h1>
+                <?php endif; ?>
+            </div>
+            <div class="dash-hero-actions">
+                <a href="<?= e(route_url('/')) ?>" class="btn dash-btn-glass"><?= svg_icon('globe', 16) ?> See the site</a>
+            </div>
         </div>
-        <h1 class="admin-title">Kopii admin</h1>
-        <p class="admin-lede">Approve and verify listings, moderate the shop, opportunities and reviews, answer messages and reports, and look after accounts.</p>
 
-        <nav class="dash-tabs" aria-label="Admin sections">
+        <nav class="dash-tabs" aria-label="Admin sections" data-dash-tabs>
             <?php foreach ($tabs as $key => [$path, $label, $count, $permission]): ?>
                 <?php if (!staff_can($permission)) { continue; } ?>
                 <a class="dash-tab" href="<?= e(route_url($path)) ?>"<?= $adminTab === $key ? ' aria-current="page"' : '' ?>>

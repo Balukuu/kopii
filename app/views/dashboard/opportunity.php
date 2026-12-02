@@ -25,7 +25,7 @@ $statusButton = static function (int $responseId, string $status, string $label,
         . '<button type="submit" class="btn ' . e($class) . ' btn-sm">' . e($label) . '</button></form>';
 };
 ?>
-<section class="dash-header">
+<section class="dash-header dash-hero is-compact">
     <div class="container">
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem;">
             <div>
@@ -39,14 +39,15 @@ $statusButton = static function (int $responseId, string $status, string $label,
                 </p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
-                <a href="<?= e(route_url('/dashboard/opportunities')) ?>" class="btn btn-outline btn-sm">All my opportunities</a>
+                <a href="<?= e(route_url('/dashboard/opportunities')) ?>" class="btn btn-outline btn-sm">All my jobs</a>
                 <a href="<?= e(route_url('/opportunities/' . $id)) ?>" class="btn btn-outline btn-sm"><?= svg_icon('globe', 16) ?> View public page</a>
             </div>
         </div>
+        <?php View::partial('dash_tabs', ['active' => 'jobs']); ?>
     </div>
 </section>
 
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container">
         <?php if ($opp['status'] === 'suspended'): ?>
             <div class="alert alert-warning" role="status">The Kopii team has hidden this opportunity, so providers cannot see it or send proposals. Check your email for the reason.</div>

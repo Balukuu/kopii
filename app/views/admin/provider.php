@@ -26,7 +26,7 @@ $formBase    = static function (string $action) use ($id): string {
         . '<input type="hidden" name="mod_action" value="' . e($action) . '">';
 };
 ?>
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container">
         <a class="admin-back" href="<?= e(route_url('/admin/providers')) ?>">&larr; All listings</a>
 

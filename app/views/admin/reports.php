@@ -19,7 +19,7 @@ $quick  = [
     'Last 12 months' => ['from' => date('Y-m-d', strtotime('-364 days')), 'to' => date('Y-m-d')],
 ];
 ?>
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container">
         <form class="admin-filters" method="GET" action="<?= e(route_url('/admin/reports')) ?>">
             <div class="field">

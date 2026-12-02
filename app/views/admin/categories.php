@@ -12,7 +12,7 @@ $isProduct = $kind === 'product';
 $listUrl   = route_url('/admin/categories', ['kind' => $kind]);
 $e         = $editing;
 ?>
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container">
         <p class="text-muted">
             Categories are the lists people choose from. <strong>Service categories</strong> are what providers are listed under;

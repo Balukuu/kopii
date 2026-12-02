@@ -15,7 +15,7 @@ View::partial('admin_header', ['adminTab' => $adminTab]);
 $tabs = ['open' => 'Open', 'handled' => 'Dealt with', 'all' => 'All'];
 $query = array_filter(['status' => $status, 'kind' => $kind, 'q' => $q], static fn($v) => $v !== '');
 ?>
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container">
         <p class="text-muted">What people wrote on the contact page, and listings they reported. Each one is also emailed to the team. Mark it as dealt with when you have answered or acted, so the badge on the menu clears.</p>
 

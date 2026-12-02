@@ -30,6 +30,7 @@ class AdminController
             'week'         => AdminModel::activitySince(date('Y-m-d H:i:s', strtotime('-7 days'))),
             'stats'        => ProviderModel::marketplaceStats(),
             'hidden'       => AdminModel::hiddenListings(),
+            'weeks'        => InquiryModel::perWeek(),
             'recent'       => AdminLogModel::recent(6),
             'health'       => staff_can('settings') ? SiteHealth::checks() : [],
             'pendingQueue' => staff_can('listings.moderate') ? ProviderModel::pendingQueue(5) : [],

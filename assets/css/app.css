@@ -10879,3 +10879,159 @@ body[data-signed-in] .site-header.is-wide .site-menu {
 .dash-hero .btn-primary:hover {
   background: var(--accent-tint);
 }
+
+/* --- Admin and customer dashboards, in the same style as the business one --------------------------- */
+.dash-page > .container > .admin-section-title:first-child {
+  margin-block-start: 0;
+}
+.dash-page :is(.admin-card, .kpi-card, .attention-card) {
+  border-color: transparent;
+  border-radius: 1.5rem;
+}
+.dash-page .kpi-card strong {
+  font-weight: 600;
+}
+/* Eleven admin tabs: closer together; where they still do not fit, a thin scroll bar shows there is more */
+.is-admin .dash-tab {
+  padding-inline: 0.85rem;
+}
+@media (min-width: 48rem) {
+  .is-admin .dash-tabs {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
+  }
+  .is-admin .dash-tabs::-webkit-scrollbar {
+    display: block;
+    block-size: 8px;
+  }
+}
+
+/* To-do tiles: the count on the right, a ring when something waits */
+.dash-quick.is-todo {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+}
+.dash-quick b {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.dash-quick .is-urgent {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.dash-quick .is-urgent .dash-quick-icon {
+  background: var(--accent);
+  color: #fff;
+}
+.dash-rows {
+  display: grid;
+  margin: auto 0 0;
+}
+.dash-rows div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: 0.6rem;
+  border-block-end: 1px solid var(--line);
+}
+.dash-rows div:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+.dash-rows dt {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.dash-rows dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.dash-two {
+  align-items: start;
+}
+@media (min-width: 62rem) {
+  .dash-two:has(> #health) {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+.dash-foot-form {
+  margin-block-start: var(--space-4);
+}
+.dash-log {
+  margin-block-start: var(--space-4);
+}
+.dash-facts.is-four {
+  grid-template-columns: repeat(4, auto);
+  margin-block-start: auto;
+}
+.dash-card-btn {
+  margin-block-start: auto;
+  border-radius: var(--radius-pill);
+}
+.dash-card.is-dark {
+  background: radial-gradient(120% 90% at 100% 0%, #1d3aa0 0%, var(--navy) 55%, #0a1a4f 100%);
+  color: rgba(255, 255, 255, 0.88);
+}
+.dash-card.is-dark .dash-title {
+  color: #fff;
+}
+.dash-card.is-dark p {
+  margin: 0 0 var(--space-4);
+}
+.dash-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+#list-business {
+  scroll-margin-block-start: calc(var(--header-h, 4.25rem) + 1rem);
+}
+.dash-table th a {
+  color: var(--accent);
+}
+@media (max-width: 47.99rem) {
+  .dash-quick.is-todo a {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .dash-quick.is-todo {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dash-quick.is-todo a > span:nth-child(2) {
+    order: 3;
+    flex: 1 0 100%;
+  }
+}
+/* To-do tiles are tall: icon and count on top, words below. All in one row on a wide screen. */
+.dash-quick.is-todo {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+}
+.dash-quick.is-todo a {
+  flex-flow: row wrap;
+  align-content: flex-start;
+  justify-content: space-between;
+}
+.dash-quick.is-todo a > span:nth-child(2) {
+  order: 3;
+  flex: 1 0 100%;
+}
+.dash-card-head {
+  min-block-size: 2.25rem;
+}
+@media (max-width: 47.99rem) {
+  .dash-quick.is-todo {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dash-quick.is-todo a:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  /* the same two buttons are the first tiles below */
+  .is-customer .dash-hero-actions {
+    display: none;
+  }
+}

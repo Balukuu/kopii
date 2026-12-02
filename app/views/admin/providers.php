@@ -10,7 +10,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
 View::partial('admin_header', ['adminTab' => $adminTab]);
 $activeFilters = array_filter($filters, static fn($v) => $v !== '');
 ?>
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container">
         <form class="admin-filters" method="GET" action="<?= e(route_url('/admin/providers')) ?>" role="search">
             <div class="field field-grow">

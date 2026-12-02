@@ -32,7 +32,7 @@ $renewalState = static function (?string $ends) use ($today): array {
     return ['Active', 'badge-avail'];
 };
 ?>
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container">
         <p class="text-muted">
             What a listing is on, and what Kopii would take from a booking. <strong>Kopii does not take payment through the site yet.</strong>

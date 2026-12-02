@@ -5,6 +5,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
  * @var array $health    checks from SiteHealth::checks()
  * @var array $week      accounts, listings, products, opportunities, proposals, inquiries, reviews (last 7 days)
  * @var array $stats     providers, portfolios, cities, reviews
+ * @var array $weeks     customer requests per week, all businesses
  * @var int   $hidden    listings that are not public
  * @var array $recent    latest admin_log rows
  */
@@ -12,56 +13,48 @@ View::partial('admin_header', ['adminTab' => $adminTab]);
 $allClear = (int) ($attention['pending_listings'] ?? 0) === 0 && (int) $attention['pending_reviews'] === 0 && (int) $attention['unverified_providers'] === 0 && (int) $attention['open_messages'] === 0;
 $healthCount = SiteHealth::summary($health);
 $levelLabel  = [SiteHealth::OK => 'Fine', SiteHealth::WARN => 'Review', SiteHealth::FAIL => 'Fix'];
+// What needs a look first (to fix, then to review); what is fine is folded away.
+$healthOpen = array_merge(
+    array_filter($health, static fn(array $c): bool => $c['level'] === SiteHealth::FAIL),
+    array_filter($health, static fn(array $c): bool => $c['level'] === SiteHealth::WARN)
+);
+$healthFine = array_filter($health, static fn(array $c): bool => $c['level'] === SiteHealth::OK);
+$healthRow  = static function (array $check) use ($levelLabel): void { ?>
+    <li class="health-<?= e($check['level']) ?>">
+        <span class="health-flag"><?= e($levelLabel[$check['level']] ?? '') ?></span>
+        <span><strong><?= e($check['title']) ?></strong> <span class="health-detail"><?= e($check['detail']) ?></span></span>
+    </li>
+<?php };
+
+// [permission, icon, label, hint, count, href, urgent when above zero]
+$todo = [
+    ['listings.moderate', 'layers',   'Listings to approve', 'Not public until approved', (int) ($attention['pending_listings'] ?? 0), route_url('/admin/providers', ['status' => 'pending']), true],
+    ['inbox',             'mail',     'Messages and reports', 'Nobody has dealt with them yet', (int) $attention['open_messages'], route_url('/admin/inbox', ['status' => 'open']), true],
+    ['reviews',           'star',     'Reviews waiting', 'Not public until approved', (int) $attention['pending_reviews'], route_url('/admin/reviews', ['status' => 'pending']), true],
+    ['listings.moderate', 'verified', 'Listings to verify', 'Live, without the badge', (int) $attention['unverified_providers'], route_url('/admin/providers', ['status' => 'active', 'verified' => '0']), true],
+    ['users',             'user',     'Emails to confirm', 'You can resend the link', (int) $attention['unconfirmed_emails'], route_url('/admin/users', ['email' => 'unconfirmed']), false],
+];
 ?>
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container">
         <h2 class="admin-section-title">Needs your attention</h2>
-
         <?php if ($allClear): ?>
             <p class="all-clear"><?= svg_icon('check', 16) ?> You are all caught up: no listings, reviews or messages are waiting and every live listing is Verified.</p>
         <?php endif; ?>
-
-        <div class="attention-grid">
-            <?php if (staff_can('listings.moderate')): ?>
-            <a class="attention-card<?= (int) ($attention['pending_listings'] ?? 0) > 0 ? ' is-urgent' : '' ?>" href="<?= e(route_url('/admin/providers', ['status' => 'pending'])) ?>">
-                <span class="attention-label">Listings to approve</span>
-                <strong class="tnum"><?= (int) ($attention['pending_listings'] ?? 0) ?></strong>
-                <span class="attention-hint">New listings are not public until someone approves them.</span>
-            </a>
-            <?php endif; ?>
-            <?php if (staff_can('inbox')): ?>
-            <a class="attention-card<?= (int) $attention['open_messages'] > 0 ? ' is-urgent' : '' ?>" href="<?= e(route_url('/admin/inbox', ['status' => 'open'])) ?>">
-                <span class="attention-label">Messages &amp; reports</span>
-                <strong class="tnum"><?= (int) $attention['open_messages'] ?></strong>
-                <span class="attention-hint">Contact messages and reported listings nobody has dealt with yet.</span>
-            </a>
-            <?php endif; ?>
-            <?php if (staff_can('reviews')): ?>
-            <a class="attention-card<?= (int) $attention['pending_reviews'] > 0 ? ' is-urgent' : '' ?>" href="<?= e(route_url('/admin/reviews', ['status' => 'pending'])) ?>">
-                <span class="attention-label">Reviews waiting</span>
-                <strong class="tnum"><?= (int) $attention['pending_reviews'] ?></strong>
-                <span class="attention-hint">Not public, and not counted in ratings, until you approve them.</span>
-            </a>
-            <?php endif; ?>
-            <?php if (staff_can('listings.moderate')): ?>
-            <a class="attention-card<?= (int) $attention['unverified_providers'] > 0 ? ' is-urgent' : '' ?>" href="<?= e(route_url('/admin/providers', ['status' => 'active', 'verified' => '0'])) ?>">
-                <span class="attention-label">Listings to verify</span>
-                <strong class="tnum"><?= (int) $attention['unverified_providers'] ?></strong>
-                <span class="attention-hint">Live listings that do not have the Verified badge yet.</span>
-            </a>
-            <?php endif; ?>
-            <?php if (staff_can('users')): ?>
-            <a class="attention-card" href="<?= e(route_url('/admin/users', ['email' => 'unconfirmed'])) ?>">
-                <span class="attention-label">Emails to confirm</span>
-                <strong class="tnum"><?= (int) $attention['unconfirmed_emails'] ?></strong>
-                <span class="attention-hint">Accounts that have not confirmed their address. You can resend the link.</span>
-            </a>
-            <?php endif; ?>
-        </div>
+        <nav class="dash-quick is-todo" aria-label="Needs your attention">
+            <?php foreach ($todo as [$permission, $icon, $label, $hint, $count, $href, $urgent]): ?>
+                <?php if (!staff_can($permission)) { continue; } ?>
+                <a href="<?= e($href) ?>"<?= $urgent && $count > 0 ? ' class="is-urgent"' : '' ?>>
+                    <span class="dash-quick-icon"><?= svg_icon($icon, 20) ?></span>
+                    <span><strong><?= e($label) ?></strong> <small><?= e($hint) ?></small></span>
+                    <b class="tnum"><?= $count ?></b>
+                </a>
+            <?php endforeach; ?>
+        </nav>
 
         <?php if (!empty($pendingQueue)): ?>
-            <h2 class="admin-section-title">Waiting for approval, oldest first</h2>
-            <div class="admin-card">
+            <section class="dash-card dash-wide" aria-labelledby="ad-queue">
+                <h3 id="ad-queue" class="dash-title">Waiting for approval, oldest first</h3>
                 <ul class="log-list">
                     <?php foreach ($pendingQueue as $q): ?>
                         <li>
@@ -70,109 +63,83 @@ $levelLabel  = [SiteHealth::OK => 'Fine', SiteHealth::WARN => 'Review', SiteHeal
                         </li>
                     <?php endforeach; ?>
                 </ul>
-            </div>
+            </section>
         <?php endif; ?>
 
-        <?php if (staff_can('settings')): ?>
-        <h2 class="admin-section-title">Is the site ready to go live?</h2>
-        <div class="admin-card" id="health">
-            <p class="health-summary">
-                <?php if ($healthCount['fail'] > 0): ?>
-                    <strong><?= (int) $healthCount['fail'] ?> to fix</strong>
-                <?php else: ?>
-                    <strong>Nothing to fix</strong>
-                <?php endif; ?>
-                &middot; <?= (int) $healthCount['warn'] ?> to review &middot; <?= (int) $healthCount['ok'] ?> fine
-            </p>
-            <ul class="health-list">
-                <?php foreach ($health as $check): ?>
-                    <li class="health-<?= e($check['level']) ?>">
-                        <span class="health-flag"><?= e($levelLabel[$check['level']] ?? '') ?></span>
-                        <span>
-                            <strong><?= e($check['title']) ?></strong>
-                            <span class="health-detail"><?= e($check['detail']) ?></span>
-                        </span>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-            <form method="POST" action="<?= e(route_url('/admin/health/test-email')) ?>">
-                <?= csrf_field() ?>
-                <button type="submit" class="btn btn-outline btn-sm"><?= svg_icon('mail', 16) ?> Send a test email to me</button>
-                <span class="hint">Proves that request alerts, password resets and confirmation links can reach an inbox.</span>
-            </form>
-        </div>
-        <?php endif; ?>
+        <div class="dash-cards">
+            <section class="dash-card" aria-labelledby="ad-req">
+                <div class="dash-card-head"><h3 id="ad-req"><?= svg_icon('inbox', 16) ?> Customer requests</h3></div>
+                <p class="dash-figure"><strong class="tnum"><?= (int) $week['inquiries'] ?></strong></p>
+                <p class="dash-sub">in the last 7 days, across all businesses</p>
+                <?php View::partial('week_bars', ['weeks' => $weeks]); ?>
+            </section>
 
-        <h2 class="admin-section-title">Last 7 days</h2>
-        <div class="kpi-grid">
-            <div class="kpi-card">
-                <span>New accounts</span>
-                <strong class="tnum"><?= (int) $week['accounts'] ?></strong>
-            </div>
-            <div class="kpi-card">
-                <span>New listings</span>
-                <strong class="tnum"><?= (int) $week['listings'] ?></strong>
-            </div>
-            <div class="kpi-card">
-                <span>New products</span>
-                <strong class="tnum"><?= (int) $week['products'] ?></strong>
-            </div>
-            <div class="kpi-card">
-                <span>New opportunities</span>
-                <strong class="tnum"><?= (int) $week['opportunities'] ?></strong>
-            </div>
-            <div class="kpi-card">
-                <span>Proposals sent</span>
-                <strong class="tnum"><?= (int) $week['proposals'] ?></strong>
-            </div>
-            <div class="kpi-card">
-                <span>Customer requests</span>
-                <strong class="tnum"><?= (int) $week['inquiries'] ?></strong>
-            </div>
-            <div class="kpi-card">
-                <span>New reviews</span>
-                <strong class="tnum"><?= (int) $week['reviews'] ?></strong>
-            </div>
-        </div>
-
-        <h2 class="admin-section-title">Marketplace</h2>
-        <div class="kpi-grid">
-            <div class="kpi-card">
-                <span>Live listings</span>
-                <strong class="tnum"><?= (int) $stats['providers'] ?></strong>
-            </div>
-            <div class="kpi-card">
-                <span>Paused or suspended listings</span>
-                <strong class="tnum"><?= (int) $hidden ?></strong>
-            </div>
-            <div class="kpi-card">
-                <span>Portfolio items</span>
-                <strong class="tnum"><?= (int) $stats['portfolios'] ?></strong>
-            </div>
-            <div class="kpi-card">
-                <span>Published reviews</span>
-                <strong class="tnum"><?= (int) $stats['reviews'] ?></strong>
-            </div>
-        </div>
-
-        <h2 class="admin-section-title">Recent admin activity</h2>
-        <?php if (empty($recent)): ?>
-            <p class="empty-state">Nothing yet. Verifying a listing, pausing one or moderating a review will be recorded here.</p>
-        <?php else: ?>
-            <div class="admin-card">
-                <ul class="log-list">
-                    <?php foreach ($recent as $row): ?>
-                        <li>
-                            <span><?= e(AdminLogModel::describe($row)) ?></span>
-                            <?php if ((string) $row['note'] !== ''): ?>
-                                <span class="log-note">&ldquo;<?= e($row['note']) ?>&rdquo;</span>
-                            <?php endif; ?>
-                            <span class="log-meta"><?= e($row['admin_name'] ?? 'An administrator') ?> &middot; <?= e(time_ago((string) $row['created_at'])) ?></span>
-                        </li>
+            <section class="dash-card" aria-labelledby="ad-week">
+                <div class="dash-card-head"><h3 id="ad-week"><?= svg_icon('clock', 16) ?> New in the last 7 days</h3></div>
+                <dl class="dash-rows">
+                    <?php foreach (['accounts' => 'Accounts', 'listings' => 'Listings', 'products' => 'Products', 'opportunities' => 'Jobs and requests posted', 'proposals' => 'Offers sent', 'reviews' => 'Reviews'] as $key => $label): ?>
+                        <div><dt><?= e($label) ?></dt><dd class="tnum"><?= (int) $week[$key] ?></dd></div>
                     <?php endforeach; ?>
-                </ul>
-            </div>
-            <p><a href="<?= e(route_url('/admin/activity')) ?>">See all activity</a></p>
-        <?php endif; ?>
+                </dl>
+            </section>
+
+            <section class="dash-card" aria-labelledby="ad-market">
+                <div class="dash-card-head">
+                    <h3 id="ad-market"><?= svg_icon('globe', 16) ?> Marketplace</h3>
+                    <?php if (staff_can('reports')): ?><a href="<?= e(route_url('/admin/reports')) ?>" aria-label="See reports"><?= svg_icon('arrow-right', 20) ?></a><?php endif; ?>
+                </div>
+                <p class="dash-figure"><strong class="tnum"><?= (int) $stats['providers'] ?></strong></p>
+                <p class="dash-sub">live listings in <?= e(count_noun((int) $stats['cities'], 'town', 'towns')) ?></p>
+                <dl class="dash-rows">
+                    <div><dt>Not public</dt><dd class="tnum"><?= (int) $hidden ?></dd></div>
+                    <div><dt>Work photos</dt><dd class="tnum"><?= (int) $stats['portfolios'] ?></dd></div>
+                    <div><dt>Published reviews</dt><dd class="tnum"><?= (int) $stats['reviews'] ?></dd></div>
+                </dl>
+            </section>
+        </div>
+
+        <div class="dash-cards dash-two">
+            <?php if (staff_can('settings')): ?>
+            <section class="dash-card" id="health" aria-labelledby="ad-health">
+                <h3 id="ad-health" class="dash-title">Is the site ready to go live?</h3>
+                <p class="health-summary">
+                    <strong><?= $healthCount['fail'] > 0 ? (int) $healthCount['fail'] . ' to fix' : 'Nothing to fix' ?></strong>
+                    &middot; <?= (int) $healthCount['warn'] ?> to review &middot; <?= (int) $healthCount['ok'] ?> fine
+                </p>
+                <ul class="health-list"><?php array_map($healthRow, $healthOpen); ?></ul>
+                <?php if ($healthFine !== []): ?>
+                    <details class="form-more">
+                        <summary>Show the <?= count($healthFine) ?> that are fine</summary>
+                        <ul class="health-list"><?php array_map($healthRow, $healthFine); ?></ul>
+                    </details>
+                <?php endif; ?>
+                <form method="POST" action="<?= e(route_url('/admin/health/test-email')) ?>" class="dash-foot-form">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-outline btn-sm"><?= svg_icon('mail', 16) ?> Send a test email to me</button>
+                    <span class="hint">Proves that request alerts, password resets and confirmation links can reach an inbox.</span>
+                </form>
+            </section>
+            <?php endif; ?>
+
+            <section class="dash-card" aria-labelledby="ad-log">
+                <div class="dash-card-head">
+                    <h3 id="ad-log" class="dash-title">Recent admin activity</h3>
+                    <a class="btn btn-sm dash-all" href="<?= e(route_url('/admin/activity')) ?>">See all</a>
+                </div>
+                <?php if (empty($recent)): ?>
+                    <p class="text-muted">Nothing yet. Verifying a listing, pausing one or moderating a review will be recorded here.</p>
+                <?php else: ?>
+                    <ul class="log-list dash-log">
+                        <?php foreach ($recent as $row): ?>
+                            <li>
+                                <span><?= e(AdminLogModel::describe($row)) ?></span>
+                                <?php if ((string) $row['note'] !== ''): ?><span class="log-note">&ldquo;<?= e($row['note']) ?>&rdquo;</span><?php endif; ?>
+                                <span class="log-meta"><?= e($row['admin_name'] ?? 'An administrator') ?> &middot; <?= e(time_ago((string) $row['created_at'])) ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </section>
+        </div>
     </div>
 </section>

@@ -77,7 +77,6 @@ $addActions = [
         <?php if ($tab === 'overview'): ?>
             <?php
             $next      = current(array_filter($checks, static fn(array $c): bool => !$c['done'])) ?: null;
-            $maxWeek   = max(1, ...array_column($weeks, 'count'));
             $eightWeek = array_sum(array_column($weeks, 'count'));
             $rated     = (int) $provider['review_count'];
             $shareText = $provider['business_name'] . ' on Kopii: ' . absolute_url('/provider/' . $provider['slug']);
@@ -102,17 +101,7 @@ $addActions = [
                     </div>
                     <p class="dash-figure"><strong class="tnum"><?= (int) $inquiryCounts['all'] ?></strong><?php if ($newCount > 0): ?> <span class="dash-chip tnum"><?= $newCount ?> new</span><?php endif; ?></p>
                     <p class="dash-sub"><?= e(count_noun($eightWeek, 'request', 'requests')) ?> in the last 8 weeks</p>
-                    <ol class="dash-bars" role="list" aria-label="Requests per week, last 8 weeks">
-                        <?php foreach ($weeks as $i => $w): ?>
-                            <?php $range = $w['start']->format('j M') . ' to ' . $w['start']->modify('+6 days')->format('j M'); ?>
-                            <li title="<?= e($range . ': ' . count_noun($w['count'], 'request', 'requests')) ?>">
-                                <span class="visually-hidden"><?= e($range . ': ' . count_noun($w['count'], 'request', 'requests')) ?></span>
-                                <?php if ($w['count'] > 0): ?><span class="dash-bar-value tnum" aria-hidden="true"><?= (int) $w['count'] ?></span><?php endif; ?>
-                                <span class="dash-bar<?= $w['count'] === 0 ? ' is-empty' : '' ?>" style="block-size: <?= round($w['count'] / $maxWeek * 100) ?>%" aria-hidden="true"></span>
-                            </li>
-                        <?php endforeach; ?>
-                    </ol>
-                    <p class="dash-axis" aria-hidden="true"><span><?= e($weeks[0]['start']->format('j M')) ?></span><span>This week</span></p>
+                    <?php View::partial('week_bars', ['weeks' => $weeks]); ?>
                     <dl class="dash-facts">
                         <div><dt>New</dt><dd class="tnum"><?= $newCount ?></dd></div>
                         <div><dt>Replied</dt><dd class="tnum"><?= (int) $inquiryCounts['contacted'] ?></dd></div>

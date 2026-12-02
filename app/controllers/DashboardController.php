@@ -117,21 +117,7 @@ class DashboardController
                 'note'  => $overdue > 0 ? count_noun($overdue, 'request', 'requests') . ' waiting over a day' : '',
             ],
         ];
-        // Requests per week (Monday to Sunday), the last 8 weeks, for the overview chart.
-        $weeks = [];
-        if ($tab === 'overview') {
-            $thisMonday = new DateTimeImmutable('monday this week');
-            for ($i = 7; $i >= 0; $i--) {
-                $start = $thisMonday->modify('-' . $i . ' weeks');
-                $weeks[$start->format('Y-m-d')] = ['start' => $start, 'count' => 0];
-            }
-            foreach ($inquiries as $inq) {
-                $key = (new DateTimeImmutable((string) $inq['created_at']))->modify('monday this week')->format('Y-m-d');
-                if (isset($weeks[$key])) {
-                    $weeks[$key]['count']++;
-                }
-            }
-        }
+        $weeks = $tab === 'overview' ? InquiryModel::perWeek(array_column($inquiries, 'created_at')) : [];
 
         $completedCount = count(array_filter(array_column($checks, 'done')));
         $completeness   = (int) round(($completedCount / count($checks)) * 100);
@@ -148,7 +134,7 @@ class DashboardController
             'inquiryCounts' => $inquiryCounts,
             'completeness'  => $completeness,
             'checks'        => $checks,
-            'weeks'         => array_values($weeks),
+            'weeks'         => $weeks,
             'maxWorkPhotos' => self::MAX_WORK_PHOTOS_AT_ONCE,
             'categories'    => $categories,
             'cities'        => $uganda['cities'],

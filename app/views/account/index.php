@@ -7,7 +7,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
  * @var bool   $isAdmin
  */
 ?>
-<section class="dash-header">
+<section class="dash-header dash-hero is-compact">
     <div class="container">
         <div class="card-badges" style="margin-block-end:0.4rem;">
             <span class="badge badge-featured">Account</span>
@@ -16,10 +16,11 @@ defined('KOPII_APP') or exit('Direct access denied.');
         <p style="margin:0.25rem 0 0; color:#cbd5e1; font-size:0.92rem;">
             <?= e($account['full_name']) ?> &middot; <?= e(is_real_email($account['email']) ? $account['email'] : format_ug_mobile((string) $account['phone'])) ?>
         </p>
+        <?php View::partial('dash_tabs', ['active' => 'account']); ?>
     </div>
 </section>
 
-<section class="section-pad-sm">
+<section class="dash-page">
     <div class="container account-stack">
 
         <div class="content-panel" id="details">
@@ -37,7 +38,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
                     </div>
                 </div>
                 <?php if ($provider): ?>
-                    <p class="hint m-0">This is your private account name. The name and phone shown on your public listing are edited under <a href="<?= e(route_url('/dashboard', ['tab' => 'profile'])) ?>">Profile &amp; Branding</a>.</p>
+                    <p class="hint m-0">This is your private account name. The name and phone shown on your public listing are edited under <a href="<?= e(route_url('/dashboard', ['tab' => 'profile'])) ?>">My listing</a>.</p>
                 <?php endif; ?>
                 <div><button type="submit" class="btn btn-primary">Save details</button></div>
             </form>
