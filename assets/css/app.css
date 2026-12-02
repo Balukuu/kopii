@@ -11515,3 +11515,9 @@ body[data-signed-in] .site-header.is-wide .site-menu {
     padding-inline: 0.6rem;
   }
 }
+/* On a phone the tiles below say the same as the banner buttons */
+@media (max-width: 47.99rem) {
+  .is-customer .dash-hero-actions {
+    display: none;
+  }
+}

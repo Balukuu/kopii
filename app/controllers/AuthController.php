@@ -323,7 +323,7 @@ class AuthController
         if (is_staff_role((string) $user['role'])) {
             redirect_to('/admin');
         }
-        redirect_to(($user['role'] ?? '') === 'client' ? '/explore' : '/dashboard');
+        redirect_to('/dashboard');
     }
 
     public function logout(): void

@@ -22,15 +22,18 @@ class DashboardController
             $account       = UserModel::findById((int) $user['id']);
             $emailVerified = !empty($account['email_verified_at']);
             $sentInquiries = InquiryModel::forClient((int) $user['id'], (string) $user['email'], $emailVerified);
+            $posted = OpportunityModel::forUser((int) $user['id']);
             View::render('dashboard/client', [
-                'pageTitle'     => 'My Account — Kopii',
+                'pageTitle'     => 'Dashboard — Kopii',
                 'currentRoute'  => '/dashboard',
                 'user'          => $user,
                 'emailVerified' => $emailVerified,
                 'sentInquiries' => $sentInquiries,
                 'categories'    => $categories,
                 'cities'        => $uganda['cities'],
-                'posted'        => OpportunityModel::forUser((int) $user['id']),
+                'phoneVerified' => !empty($account['phone_verified_at']),
+                'posted'        => $posted,
+                'weeks'         => InquiryModel::perWeek(array_merge(array_column($posted, 'created_at'), array_column($sentInquiries, 'created_at'))),
                 'offers'        => OpportunityModel::offersForUser((int) $user['id']),
                 'saved'         => SavedModel::forUser((int) $user['id']),
                 'newProposals'    => OpportunityModel::newResponseCount((int) $user['id']),
