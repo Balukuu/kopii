@@ -11311,5 +11311,13 @@ body[data-signed-in] .site-header.is-wide .site-menu {
   display: none;
 }
 .work-mosaic .work-thumb-btn img {
-  object-position: 50% 25%;
+  object-position: 50% 75%;
+}
+@media (min-width: 64rem) {
+  .work-mosaic .work-thumb-btn img {
+    block-size: 25rem;
+  }
+  .work-mosaic .work-card-meta {
+    padding-block-start: 2.25rem;
+  }
 }
