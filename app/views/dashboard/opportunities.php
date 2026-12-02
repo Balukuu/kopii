@@ -21,42 +21,58 @@ $stateOf = static function (array $o): array {
     return OpportunityModel::isOpen($o) ? ['Open', 'badge-avail'] : ['Expired', 'badge-type'];
 };
 ?>
-<section class="dash-header">
+<section class="dash-header<?= $provider !== null ? ' dash-hero is-compact' : '' ?>">
     <div class="container">
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem;">
             <div>
-                <h1 style="margin:0; font-size:clamp(1.45rem, 2.6vw, 2rem); color:#fff;">My opportunities</h1>
-                <p style="margin:0.25rem 0 0; color:#cbd5e1; font-size:0.92rem;">What you posted for providers, and the proposals you sent.</p>
+                <h1 style="margin:0; font-size:clamp(1.45rem, 2.6vw, 2rem); color:#fff;">Jobs and offers</h1>
+                <p style="margin:0.25rem 0 0; color:#cbd5e1; font-size:0.92rem;">What you asked for, and the offers you sent to others.</p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
-                <a href="<?= e(route_url('/dashboard')) ?>" class="btn btn-outline btn-sm">Back to dashboard</a>
-                <a href="<?= e(route_url('/opportunities/new')) ?>" class="btn btn-primary btn-sm"><?= svg_icon('plus', 16) ?> Post an opportunity</a>
+                <?php if ($provider === null): ?><a href="<?= e(route_url('/dashboard')) ?>" class="btn btn-outline btn-sm">Back to dashboard</a><?php endif; ?>
+                <a href="<?= e(route_url('/opportunities/new')) ?>" class="btn btn-primary btn-sm"><?= svg_icon('plus', 16) ?> Post a request</a>
             </div>
         </div>
 
-        <nav class="dash-tabs" aria-label="My opportunities">
+        <?php if ($provider !== null): ?>
+            <?php View::partial('dash_tabs', ['active' => 'jobs', 'newProposals' => $newProposals]); ?>
+        <?php else: ?>
+        <nav class="dash-tabs" aria-label="Jobs and offers">
             <a class="dash-tab" href="<?= e(route_url('/dashboard/opportunities')) ?>"<?= $tab === 'posted' ? ' aria-current="page"' : '' ?>>
                 Posted by me (<?= count($posted) ?>)<?php if ($newProposals > 0): ?> <span class="tab-count tnum"><?= (int) $newProposals ?><span class="visually-hidden"> new proposals</span></span><?php endif; ?>
             </a>
             <?php if ($provider !== null): ?>
                 <a class="dash-tab" href="<?= e(route_url('/dashboard/opportunities', ['tab' => 'proposals'])) ?>"<?= $tab === 'proposals' ? ' aria-current="page"' : '' ?>>
-                    My proposals (<?= count($proposals) ?>)
+                    Offers I sent (<?= count($proposals) ?>)
                 </a>
             <?php endif; ?>
         </nav>
+        <?php endif; ?>
     </div>
 </section>
 
-<section class="section-pad-sm">
+<section class="section-pad-sm<?= $provider !== null ? ' dash-page' : '' ?>">
     <div class="container">
+        <?php if ($provider !== null): ?>
+        <nav class="dash-sub-tabs" aria-label="Jobs and offers">
+            <a class="chip" href="<?= e(route_url('/dashboard/opportunities')) ?>"<?= $tab === 'posted' ? ' aria-current="page"' : '' ?>>
+                Posted by me (<?= count($posted) ?>)<?php if ($newProposals > 0): ?> <span class="tab-count tnum"><?= (int) $newProposals ?><span class="visually-hidden"> new proposals</span></span><?php endif; ?>
+            </a>
+            <?php if ($provider !== null): ?>
+                <a class="chip" href="<?= e(route_url('/dashboard/opportunities', ['tab' => 'proposals'])) ?>"<?= $tab === 'proposals' ? ' aria-current="page"' : '' ?>>
+                    Offers I sent (<?= count($proposals) ?>)
+                </a>
+            <?php endif; ?>
+        </nav>
+        <?php endif; ?>
         <?php if ($tab === 'posted'): ?>
             <?php if (empty($posted)): ?>
                 <div class="board-cta">
                     <div>
                         <h2>Need something done?</h2>
-                        <p>Post a project, job, tender or supply request and let providers send you proposals.</p>
+                        <p>Post a project, job, tender or supply request and let businesses send you offers.</p>
                     </div>
-                    <a class="btn btn-primary" href="<?= e(route_url('/opportunities/new')) ?>">Post an opportunity</a>
+                    <a class="btn btn-primary" href="<?= e(route_url('/opportunities/new')) ?>">Post a request</a>
                 </div>
             <?php else: ?>
                 <div class="opp-list">

@@ -1476,6 +1476,46 @@
     schedule();
   };
 
+  // Photo fields: show small previews of what was chosen (dashboard forms).
+  const initPhotoPreview = () => {
+    if (!('createImageBitmap' in window)) return;
+    document.querySelectorAll('[data-photo-preview]').forEach((input) => {
+      const strip = document.createElement('div');
+      strip.className = 'photo-preview';
+      strip.setAttribute('role', 'status');
+      input.after(strip);
+      let run = 0;
+      input.addEventListener('change', async () => {
+        const mine = ++run;
+        const files = [...input.files];
+        strip.replaceChildren();
+        if (!files.length) return;
+        const label = document.createElement('p');
+        label.textContent = files.length === 1 ? '1 photo chosen' : files.length + ' photos chosen';
+        strip.append(label);
+        for (const file of files.slice(0, 12)) {
+          try {
+            const bmp = await createImageBitmap(file);
+            if (mine !== run) return;
+            const c = document.createElement('canvas');
+            c.width = c.height = 144;
+            const s = Math.max(144 / bmp.width, 144 / bmp.height);
+            c.getContext('2d').drawImage(bmp, (144 - bmp.width * s) / 2, (144 - bmp.height * s) / 2, bmp.width * s, bmp.height * s);
+            c.setAttribute('aria-hidden', 'true');
+            bmp.close();
+            strip.append(c);
+          } catch { /* not a photo this browser can read: the server says so on saving */ }
+        }
+      });
+    });
+  };
+
+  // Dashboard tabs scroll sideways on a phone: bring the current one into view.
+  const tabStrip = document.querySelector('[data-dash-tabs]');
+  const tabNow = tabStrip && tabStrip.querySelector('[aria-current]');
+  if (tabNow) tabStrip.scrollLeft += tabNow.getBoundingClientRect().left - tabStrip.getBoundingClientRect().left - (tabStrip.clientWidth - tabNow.offsetWidth) / 2;
+
+  initPhotoPreview();
   initAnalyticsConsent();
   initNavbar();
   initCardPhotos();

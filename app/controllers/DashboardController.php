@@ -6,6 +6,8 @@ class DashboardController
     /** Upper bounds that keep one account from filling the disk or the page. */
     private const MAX_PORTFOLIO_ITEMS = 60;
     private const MAX_PACKAGES        = 12;
+    /** Work photos that can be added in one go. */
+    public const MAX_WORK_PHOTOS_AT_ONCE = 6;
 
     public function index(): void
     {
@@ -49,7 +51,7 @@ class DashboardController
             }
         }
 
-        $statusFilter  = isset($_GET['status']) ? (string) $_GET['status'] : null;
+        $statusFilter  = $tab === 'inquiries' && isset($_GET['status']) ? (string) $_GET['status'] : null;
         $portfolio     = ProviderModel::getPortfolio((int) $provider['id']);
         $packages      = ProviderModel::getPackages((int) $provider['id']);
         $inquiries     = InquiryModel::forProvider((int) $provider['id'], $statusFilter);
@@ -115,6 +117,22 @@ class DashboardController
                 'note'  => $overdue > 0 ? count_noun($overdue, 'request', 'requests') . ' waiting over a day' : '',
             ],
         ];
+        // Requests per week (Monday to Sunday), the last 8 weeks, for the overview chart.
+        $weeks = [];
+        if ($tab === 'overview') {
+            $thisMonday = new DateTimeImmutable('monday this week');
+            for ($i = 7; $i >= 0; $i--) {
+                $start = $thisMonday->modify('-' . $i . ' weeks');
+                $weeks[$start->format('Y-m-d')] = ['start' => $start, 'count' => 0];
+            }
+            foreach ($inquiries as $inq) {
+                $key = (new DateTimeImmutable((string) $inq['created_at']))->modify('monday this week')->format('Y-m-d');
+                if (isset($weeks[$key])) {
+                    $weeks[$key]['count']++;
+                }
+            }
+        }
+
         $completedCount = count(array_filter(array_column($checks, 'done')));
         $completeness   = (int) round(($completedCount / count($checks)) * 100);
 
@@ -130,6 +148,8 @@ class DashboardController
             'inquiryCounts' => $inquiryCounts,
             'completeness'  => $completeness,
             'checks'        => $checks,
+            'weeks'         => array_values($weeks),
+            'maxWorkPhotos' => self::MAX_WORK_PHOTOS_AT_ONCE,
             'categories'    => $categories,
             'cities'        => $uganda['cities'],
             'responseTimes' => $uganda['response_times'],
@@ -393,24 +413,42 @@ class DashboardController
             flash('error', $problem);
             redirect_to('/dashboard', ['tab' => 'portfolio']);
         }
-        if (count(ProviderModel::getPortfolio((int) $provider['id'])) >= self::MAX_PORTFOLIO_ITEMS) {
-            flash('error', 'You have reached the limit of ' . self::MAX_PORTFOLIO_ITEMS . ' portfolio items. Remove one to add another.');
+        $files = SellerController::uploadedFiles($_FILES['portfolio_images'] ?? []);
+        if (count($files) > self::MAX_WORK_PHOTOS_AT_ONCE) {
+            flash('error', 'Choose up to ' . self::MAX_WORK_PHOTOS_AT_ONCE . ' photos at a time. Nothing was saved.');
+            redirect_to('/dashboard', ['tab' => 'portfolio']);
+        }
+        if (count(ProviderModel::getPortfolio((int) $provider['id'])) + max(1, count($files)) > self::MAX_PORTFOLIO_ITEMS) {
+            flash('error', 'You can have up to ' . self::MAX_PORTFOLIO_ITEMS . ' work photos. Remove some to add more.');
             redirect_to('/dashboard', ['tab' => 'portfolio']);
         }
 
+        $added = 0;
         try {
-            $imgPath = upload_image($_FILES['portfolio_image'] ?? [], 'portfolios');
-            if (!$imgPath) {
-                throw new UserFacingException('Please choose a photo (JPG, PNG, or WebP) to showcase your work.');
+            if ($files === []) {
+                throw new UserFacingException('Please choose a photo of your work (JPG, PNG or WebP).');
             }
-
-            ProviderModel::addPortfolioItem((int) $provider['id'], $clean + ['image_path' => $imgPath]);
-
-            flash('success', 'Work sample added to your public portfolio!');
+            foreach ($files as $i => $file) {
+                $imgPath = null;
+                $imgPath = upload_image($file, 'portfolios');
+                if (!$imgPath) {
+                    throw new UserFacingException('Please choose a photo of your work (JPG, PNG or WebP).');
+                }
+                $item = $clean;
+                if (count($files) > 1) {
+                    // One title for several photos: number them. One description cannot fit them all.
+                    $item['title']    = text_excerpt($clean['title'], 110) . ' (' . ($i + 1) . ')';
+                    $item['alt_text'] = '';
+                }
+                ProviderModel::addPortfolioItem((int) $provider['id'], $item + ['image_path' => $imgPath]);
+                $added++;
+            }
+            flash('success', count_noun($added, 'photo', 'photos') . ' added to your listing.');
         } catch (Throwable $e) {
-            // The row was not saved, so don't keep an orphaned file.
+            // That photo's row was not saved, so don't keep an orphaned file. Earlier photos stay.
             delete_upload($imgPath ?? null);
-            flash('error', report_exception($e, 'We could not add that work sample. Please try again.'));
+            $why = report_exception($e, 'We could not add that photo. Please try again.');
+            flash('error', $added > 0 ? count_noun($added, 'photo was', 'photos were') . ' added, then one failed: ' . $why : $why);
         }
 
         redirect_to('/dashboard', ['tab' => 'portfolio']);

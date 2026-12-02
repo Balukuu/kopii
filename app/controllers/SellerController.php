@@ -212,7 +212,7 @@ class SellerController
      *
      * @return list<array>
      */
-    private static function uploadedFiles(array $field): array
+    public static function uploadedFiles(array $field): array
     {
         if (!isset($field['name']) || !is_array($field['name'])) {
             return [];
