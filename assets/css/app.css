@@ -9561,3 +9561,325 @@ picture {
     padding-block: 1.25rem;
   }
 }
+
+/* ==========================================================================
+   About page. The hero is the log-in page's glowing panel (.login-panel) with photos of real work.
+   ========================================================================== */
+.about-top {
+  padding-block: var(--space-4) 0;
+}
+.about-hero {
+  display: grid;
+  align-items: center;
+  gap: var(--space-6);
+  padding: clamp(1.5rem, 1rem + 3vw, 4rem);
+  border-radius: 1.75rem;
+}
+.about-hero h1 {
+  margin: 0 0 var(--space-4);
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: #fff;
+  text-wrap: balance;
+}
+.about-eyebrow {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--gold-line);
+}
+.about-lead {
+  max-inline-size: 32rem;
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.92);
+}
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.about-actions .btn {
+  border-radius: var(--radius-pill);
+}
+.about-photos {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  block-size: clamp(15rem, 60vw, 27rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.about-photos li {
+  min-block-size: 0;
+}
+.about-photos li:first-child {
+  grid-row: 1 / 3;
+}
+.about-photos a {
+  position: relative;
+  display: block;
+  block-size: 100%;
+  border-radius: 1.15rem;
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+}
+.about-photos img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.about-photos a > span {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: 2.5rem 0.9rem 0.8rem;
+  background: linear-gradient(180deg, rgba(7, 18, 55, 0), rgba(7, 18, 55, 0.88) 60%);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+.about-photos strong {
+  display: block;
+  font-size: var(--text-sm);
+}
+@media (min-width: 62rem) {
+  .about-hero:not(.is-text-only) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
+.about-facts {
+  padding-inline: 0;
+}
+@media (max-width: 47.99rem) {
+  .about-facts li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+  }
+}
+
+.about-head {
+  max-inline-size: 44rem;
+  margin-block-end: var(--space-5);
+}
+.about-head h2 {
+  margin: 0 0 var(--space-2);
+}
+.about-head h2 svg {
+  color: var(--success-icon);
+  vertical-align: -0.12em;
+}
+.about-head p {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.6;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* The two people Kopii brings together */
+.about-sides {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-end: var(--space-4);
+}
+.about-side {
+  padding: clamp(1.25rem, 1rem + 1.2vw, 2rem);
+  border-radius: 1.5rem;
+  background: var(--accent-tint);
+}
+.about-side h3 {
+  margin: 0 0 var(--space-1);
+  font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.75rem);
+  letter-spacing: -0.02em;
+}
+.about-side p {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.about-side.is-business {
+  background: var(--navy);
+}
+.about-side.is-business h3 {
+  color: #fff;
+}
+.about-side.is-business p {
+  color: rgba(255, 255, 255, 0.86);
+}
+.about-reasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.about-reasons li {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+}
+.about-reasons h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+.about-reasons p {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.about-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+/* How we check */
+.about-verified {
+  display: grid;
+  gap: var(--space-5);
+}
+.about-verified .about-head {
+  margin: 0;
+}
+.about-head .about-note {
+  margin-block-start: var(--space-4);
+  padding: 1rem 1.15rem;
+  border-radius: 1rem;
+  background: var(--warning-tint);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.about-checks {
+  padding: clamp(1.25rem, 1rem + 1.5vw, 2.25rem);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--surface);
+}
+
+/* Works today / coming later */
+.about-stages {
+  display: grid;
+  gap: var(--space-4);
+}
+.about-stage {
+  padding: clamp(1.25rem, 1rem + 1.2vw, 2rem);
+  border: 2px dashed var(--line-strong);
+  border-radius: 1.5rem;
+}
+.about-stage.is-now {
+  border: 2px solid var(--success-line);
+  background: var(--success-tint);
+}
+.about-stage h3 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+}
+.about-stage ul {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.about-stage li {
+  display: flex;
+  gap: 0.6rem;
+  color: var(--ink);
+}
+.about-stage li svg {
+  flex: none;
+  margin-block-start: 0.15em;
+  color: var(--ink-3);
+}
+.about-stage.is-now li svg {
+  color: var(--success-icon);
+}
+.about-stage p {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.about-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-block-start: var(--space-7);
+  padding-block-start: var(--space-6);
+  border-block-start: 1px solid var(--line);
+}
+.about-end h2,
+.about-end p {
+  margin: 0;
+}
+.about-end p {
+  color: var(--ink-2);
+}
+@media (min-width: 48rem) {
+  .about-sides,
+  .about-stages {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 62rem) {
+  .about-verified {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: var(--space-8);
+  }
+}
+.about-head h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  letter-spacing: -0.02em;
+}
+/* Links to #verified: the heading clears the sticky header (two rows tall on tablets) */
+#verified.home-section {
+  scroll-margin-block-start: 4.5rem;
+}
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  #verified.home-section {
+    scroll-margin-block-start: 7.5rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  /* The two small photos are too small for a caption; the name stays for screen readers */
+  .about-photos li:not(:first-child) a > span {
+    inset: auto;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .about-reasons {
+    gap: var(--space-3);
+  }
+  .about-reasons li {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    column-gap: var(--space-4);
+    padding: 1.15rem;
+  }
+  .about-reasons .about-icon {
+    grid-row: 1 / 3;
+  }
+  .about-reasons h3 {
+    margin: 0 0 0.25rem;
+  }
+}

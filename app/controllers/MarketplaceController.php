@@ -732,6 +732,7 @@ class MarketplaceController
         View::render('pages/about', [
             'pageTitle'    => 'About Kopii — Where Customers Meet Businesses in Uganda',
             'currentRoute' => '/about',
+            'work'         => self::heroWork(),
             'stats'        => $stats,
         ]);
     }
