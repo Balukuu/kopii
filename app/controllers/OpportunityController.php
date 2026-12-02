@@ -135,7 +135,7 @@ class OpportunityController
         // An address nobody has confirmed could be anyone's: confirmed email is what keeps the board honest.
         $account = UserModel::findById((int) $user['id']);
         if (empty($account['email_verified_at'])) {
-            flash('warning', 'Please confirm your email address before posting an opportunity.');
+            flash('warning', 'Please confirm your email address before posting a request.');
             redirect_to('/opportunities/new');
         }
 
@@ -143,7 +143,7 @@ class OpportunityController
         if (RateLimiter::tooMany('opportunity', $ip, 10, 3600)
             || OpportunityModel::countRecentByUser((int) $user['id'], date('Y-m-d H:i:s', strtotime('-1 day'))) >= self::MAX_POSTS_PER_DAY) {
             set_old_input($_POST);
-            flash('error', 'You have posted several opportunities today already. Please try again tomorrow.');
+            flash('error', 'You have posted several requests today already. Please try again tomorrow.');
             redirect_to('/opportunities/new');
         }
 
@@ -159,7 +159,7 @@ class OpportunityController
         $id = OpportunityModel::create((int) $user['id'], $clean);
 
         clear_old_input();
-        flash('success', 'Your opportunity is live. Providers can now send you proposals; you will get an email for each one.');
+        flash('success', 'Your request is live. Businesses can now send you offers, and we will tell you about each one.');
         redirect_to('/opportunities/' . $id);
     }
 
@@ -257,7 +257,7 @@ class OpportunityController
 
         $uganda = require KOPII_ROOT . '/app/config/uganda.php';
         View::render('dashboard/opportunities', [
-            'pageTitle'    => 'My opportunities — Kopii',
+            'pageTitle'    => 'Posted requests and offers — Kopii',
             'currentRoute' => '/dashboard/opportunities',
             'tab'          => $tab,
             'provider'     => $provider,
@@ -281,7 +281,7 @@ class OpportunityController
 
         $uganda = require KOPII_ROOT . '/app/config/uganda.php';
         View::render('dashboard/opportunity', [
-            'pageTitle'    => $opp['title'] . ' — Proposals | Kopii',
+            'pageTitle'    => $opp['title'] . ' — Offers | Kopii',
             'currentRoute' => '/dashboard/opportunities',
             'opp'          => $opp,
             'isOpen'       => OpportunityModel::isOpen($opp),
@@ -317,7 +317,7 @@ class OpportunityController
             flash('error', 'That action is not recognised.');
         } elseif (OpportunityModel::setPosterStatus($id, (int) $user['id'], $target)) {
             flash('success', match ($target) {
-                OpportunityModel::CLOSED => 'Closed. It is off the public board and no longer takes proposals.',
+                OpportunityModel::CLOSED => 'Closed. It is off the public board and no longer takes offers.',
                 OpportunityModel::FILLED => 'Marked as filled. It is off the public board.',
                 default                  => 'Re-opened. It is back on the public board.',
             });
@@ -348,7 +348,7 @@ class OpportunityController
 
         flash('success', match ($status) {
             OpportunityModel::SHORTLISTED => $response['business_name'] . ' is on your shortlist, and they have been told.',
-            OpportunityModel::HIRED       => 'You chose ' . $response['business_name'] . ', and they have been told. Contact them from their details below, then mark the opportunity as filled.',
+            OpportunityModel::HIRED       => 'You chose ' . $response['business_name'] . ', and they have been told. Contact them from their details below, then mark the request as filled.',
             OpportunityModel::DECLINED    => 'Proposal declined.',
             default                       => 'Proposal moved back to new.',
         });

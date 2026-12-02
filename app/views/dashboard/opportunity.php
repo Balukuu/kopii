@@ -39,8 +39,8 @@ $statusButton = static function (int $responseId, string $status, string $label,
                 </p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
-                <a href="<?= e(route_url('/dashboard/opportunities')) ?>" class="btn btn-outline btn-sm">All my jobs</a>
-                <a href="<?= e(route_url('/opportunities/' . $id)) ?>" class="btn btn-outline btn-sm"><?= svg_icon('globe', 16) ?> View public page</a>
+                <a href="<?= e(route_url('/dashboard/opportunities')) ?>" class="btn btn-outline btn-sm">All posted requests</a>
+                <a href="<?= e(route_url('/opportunities/' . $id)) ?>" class="btn btn-outline btn-sm"><?= svg_icon('globe', 16) ?> See it as others do</a>
             </div>
         </div>
         <?php View::partial('dash_tabs', ['active' => 'jobs']); ?>
@@ -50,26 +50,26 @@ $statusButton = static function (int $responseId, string $status, string $label,
 <section class="dash-page">
     <div class="container">
         <?php if ($opp['status'] === 'suspended'): ?>
-            <div class="alert alert-warning" role="status">The Kopii team has hidden this opportunity, so providers cannot see it or send proposals. Check your email for the reason.</div>
+            <div class="alert alert-warning" role="status">The Kopii team has hidden this request, so businesses cannot see it or send offers. Check your email for the reason.</div>
         <?php endif; ?>
 
         <div class="profile-layout" style="margin-block-start:0;">
             <div>
                 <div class="content-panel">
-                    <h2>Proposals (<?= count($responses) ?>)</h2>
+                    <h2>Offers (<?= count($responses) ?>)</h2>
                     <?php if (empty($responses)): ?>
-                        <p class="text-muted m-0">No proposals yet. You will get an email when one arrives.</p>
+                        <p class="text-muted m-0">No offers yet. We will tell you when one arrives.</p>
                     <?php else: ?>
                         <?php foreach ($responses as $r): ?>
                             <?php
                             $rid = (int) $r['id'];
-                            $waText = 'Hi ' . $r['business_name'] . ', thanks for your proposal for "' . $opp['title'] . '" on Kopii.';
+                            $waText = 'Hi ' . $r['business_name'] . ', thanks for your offer for "' . $opp['title'] . '" on Kopii.';
                             ?>
                             <article class="proposal-card<?= $r['status'] === 'hired' ? ' is-hired' : '' ?>">
                                 <div class="proposal-head">
                                     <div>
                                         <div class="card-badges" style="margin-block-end:0.35rem;">
-                                            <span class="badge <?= $r['status'] === 'hired' ? 'badge-verified' : ($r['status'] === 'shortlisted' ? 'badge-featured' : 'badge-type') ?>"><?= e(strtoupper((string) $r['status'])) ?></span>
+                                            <span class="badge <?= $r['status'] === 'hired' ? 'badge-verified' : ($r['status'] === 'shortlisted' ? 'badge-featured' : 'badge-type') ?>"><?= e(['new' => 'New', 'shortlisted' => 'Shortlisted', 'hired' => 'Chosen', 'declined' => 'Declined'][$r['status']] ?? ucfirst((string) $r['status'])) ?></span>
                                             <?php if (!empty($r['is_verified'])): ?>
                                                 <span class="badge badge-verified"><?= svg_icon('verified', 16) ?> Verified</span>
                                             <?php endif; ?>
@@ -95,7 +95,7 @@ $statusButton = static function (int $responseId, string $status, string $label,
                                     <a href="<?= e(whatsapp_url((string) $r['provider_whatsapp'], $waText)) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm"><?= svg_icon('whatsapp', 16) ?> WhatsApp</a>
                                     <a href="<?= e(tel_url((string) $r['provider_phone'])) ?>" class="btn btn-outline btn-sm"><?= svg_icon('phone', 16) ?> Call</a>
                                     <?php if ($r['status'] !== 'hired'): ?>
-                                        <?= $statusButton($rid, 'hired', 'Choose this provider', 'btn-primary') ?>
+                                        <?= $statusButton($rid, 'hired', 'Choose this business', 'btn-primary') ?>
                                     <?php endif; ?>
                                     <?php if ($r['status'] !== 'shortlisted' && $r['status'] !== 'hired'): ?>
                                         <?= $statusButton($rid, 'shortlisted', 'Shortlist') ?>
@@ -113,7 +113,7 @@ $statusButton = static function (int $responseId, string $status, string $label,
             </div>
 
             <aside class="content-panel">
-                <h2>This opportunity</h2>
+                <h2>This request</h2>
                 <p class="text-muted" style="margin-block-start:0; font-size:0.9rem;">
                     <?= (int) $opp['views_count'] ?> <?= (int) $opp['views_count'] === 1 ? 'view' : 'views' ?> &middot; posted <?= e(time_ago((string) $opp['created_at'])) ?>
                 </p>
@@ -137,7 +137,7 @@ $statusButton = static function (int $responseId, string $status, string $label,
                             <form method="POST" action="<?= e(route_url('/dashboard/opportunities/' . $id . '/status')) ?>">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="action" value="reopen">
-                                <button type="submit" class="btn btn-primary btn-block">Re-open this opportunity</button>
+                                <button type="submit" class="btn btn-primary btn-block">Open this request again</button>
                             </form>
                         <?php endif; ?>
                     </div>

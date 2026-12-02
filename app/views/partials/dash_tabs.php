@@ -2,7 +2,7 @@
 defined('KOPII_APP') or exit('Direct access denied.');
 /**
  * The dashboard tabs, on every dashboard and account page: a business sees the parts of its listing, a
- * customer sees their requests and account.
+ * customer sees what they posted, their notifications and account.
  *
  * @var string $active overview | inquiries | portfolio | packages | products | profile | jobs |
  *                     notifications | account
@@ -21,8 +21,8 @@ $dashTabs = current_provider_id() ? [
     'profile'   => ['My listing', 0, '', $tabUrl('profile')],
     'jobs'      => $jobs,
 ] : [
-    'overview'      => ['My requests', 0, '', route_url('/dashboard')],
-    'jobs'          => $jobs,
+    'overview'      => ['Overview', 0, '', route_url('/dashboard')],
+    'jobs'          => ['Posted requests', $newOffers, 'new offers', route_url('/dashboard/opportunities')],
     'notifications' => ['Notifications', NotificationModel::unreadCount($me), 'unread', route_url('/notifications')],
     'account'       => ['Account', 0, '', route_url('/account')],
 ];

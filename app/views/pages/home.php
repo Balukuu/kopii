@@ -373,25 +373,45 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
 
 <!-- Popular searches: wider screens only (also in the footer). Built from real listings. -->
 <?php if (!empty($popularSearches)): ?>
-<section class="home-section surface-white desktop-only" aria-labelledby="h-searches">
+<section class="home-section surface-white desktop-only home-searches" aria-labelledby="h-searches">
     <div class="container">
-        <div class="section-head"><div><h2 id="h-searches">Popular searches</h2></div></div>
-        <ul class="popular-searches" role="list">
+        <?php $sectionHead('h-searches', 'Popular searches', 'What people can find near them today.', route_url('/explore'), 'See all businesses'); ?>
+        <ul class="search-tiles" role="list">
             <?php foreach ($popularSearches as $ps): ?>
-                <li><a href="<?= e(route_url(category_path($ps['slug']), ['city' => $ps['city']])) ?>"><?= e($ps['name']) ?> in <?= e($ps['city']) ?></a> <span class="tnum text-muted">(<?= (int) $ps['n'] ?>)</span></li>
+                <li>
+                    <a href="<?= e(route_url(category_path($ps['slug']), ['city' => $ps['city']])) ?>">
+                        <span class="search-tile-icon"><?= svg_icon($ps['icon'], 20) ?></span>
+                        <span class="search-tile-text"><strong><?= e($ps['name']) ?></strong> <span>in <?= e($ps['city']) ?>, <?= e(count_noun((int) $ps['n'], 'business', 'businesses')) ?></span></span>
+                        <?= svg_icon('arrow-right', 16) ?>
+                    </a>
+                </li>
             <?php endforeach; ?>
         </ul>
     </div>
 </section>
 <?php endif; ?>
 
-<!-- 7. Last call to action -->
-<section class="home-section surface-light-grey">
-    <div class="container cta-band">
-        <h2>Run a business? Let customers find you.</h2>
-        <div class="cta-band-actions">
-            <a href="<?= e(route_url('/register/business')) ?>" class="btn btn-primary btn-lg">List my business free</a>
-            <a href="<?= e(route_url('/explore')) ?>" class="btn btn-outline btn-lg">Find a business</a>
+<!-- 7. Last call to action: one card for each kind of visitor -->
+<section class="home-section surface-light-grey" aria-label="Get started">
+    <div class="container end-cards">
+        <div class="end-card is-business">
+            <h2>Run a business? Let customers find you.</h2>
+            <ul role="list">
+                <li><?= svg_icon('check', 16) ?> Show your work and prices</li>
+                <li><?= svg_icon('check', 16) ?> Customers call or WhatsApp you directly</li>
+            </ul>
+            <a href="<?= e(route_url('/register/business')) ?>" class="btn btn-lg end-btn-dark">List my business free <?= svg_icon('arrow-right', 16) ?></a>
+        </div>
+        <div class="end-card">
+            <h2>Need something done?</h2>
+            <ul role="list">
+                <li><?= svg_icon('check', 16) ?> Compare real work and prices in UGX</li>
+                <li><?= svg_icon('check', 16) ?> Or post what you need and get offers</li>
+            </ul>
+            <div class="end-card-actions">
+                <a href="<?= e(route_url('/explore')) ?>" class="btn btn-primary btn-lg">Find a business <?= svg_icon('arrow-right', 16) ?></a>
+                <a href="<?= e(route_url('/opportunities/new')) ?>" class="btn btn-outline btn-lg">Post a request</a>
+            </div>
         </div>
     </div>
 </section>

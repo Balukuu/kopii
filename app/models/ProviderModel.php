@@ -165,7 +165,7 @@ class ProviderModel
     public static function popularSearches(int $limit = 12): array
     {
         $rows = Database::connection()->query("
-            SELECT COALESCE(cp.slug, c.slug) AS slug, COALESCE(cp.name, c.name) AS name, p.city AS city, COUNT(*) AS n
+            SELECT COALESCE(cp.slug, c.slug) AS slug, COALESCE(cp.name, c.name) AS name, MAX(COALESCE(cp.icon, c.icon)) AS icon, p.city AS city, COUNT(*) AS n
             FROM providers p
             INNER JOIN categories c ON c.id = p.category_id
             LEFT JOIN categories cp ON cp.id = c.parent_id
@@ -174,7 +174,7 @@ class ProviderModel
             ORDER BY n DESC, name ASC
             LIMIT " . max(1, $limit)
         )->fetchAll();
-        return array_map(static fn(array $r): array => ['slug' => (string) $r['slug'], 'name' => (string) $r['name'], 'city' => (string) $r['city'], 'n' => (int) $r['n']], $rows);
+        return array_map(static fn(array $r): array => ['slug' => (string) $r['slug'], 'name' => (string) $r['name'], 'icon' => (string) $r['icon'], 'city' => (string) $r['city'], 'n' => (int) $r['n']], $rows);
     }
 
     /** Keep the rows whose opening hours say the business is open at this moment (Kampala time). */

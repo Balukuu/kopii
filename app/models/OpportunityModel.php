@@ -373,6 +373,23 @@ final class OpportunityModel
     }
 
     /** New proposals waiting across everything this account posted (for the dashboard badge). */
+    /** The newest offers on what this account posted, with the business that sent each (declined ones left out). */
+    public static function offersForUser(int $userId, int $limit = 5): array
+    {
+        $stmt = Database::connection()->prepare(
+            "SELECT r.id, r.status, r.quote_ugx, r.timeline, r.created_at, o.id AS opportunity_id, o.title,
+                    p.business_name, p.slug AS provider_slug, p.whatsapp AS provider_whatsapp, p.is_verified
+             FROM opportunity_responses r
+             INNER JOIN opportunities o ON o.id = r.opportunity_id
+             INNER JOIN providers p ON p.id = r.provider_id
+             WHERE o.user_id = :uid AND r.status <> 'declined'
+             ORDER BY r.id DESC
+             LIMIT " . max(1, $limit)
+        );
+        $stmt->execute([':uid' => $userId]);
+        return $stmt->fetchAll();
+    }
+
     public static function newResponseCount(int $userId): int
     {
         $stmt = Database::connection()->prepare(

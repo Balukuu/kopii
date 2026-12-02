@@ -139,7 +139,7 @@ $returnPath = request_path() . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . 
                         <?php View::partial('notification_bell'); ?>
                         <li>
                             <a class="nav-link" href="<?= e(route_url('/dashboard')) ?>"<?= $navCurrent(str_starts_with($curRoute, '/dashboard')) ?>>
-                                <?= e($isBusiness ? __('nav.dashboard') : __('nav.my_requests')) ?><?php if ($newRequests > 0): ?><span class="nav-badge tnum" role="img" aria-label="<?= $newRequests ?> new customer requests"><?= $newRequests > 99 ? '99+' : $newRequests ?></span><?php endif; ?>
+                                <?= e(__('nav.dashboard')) ?><?php if ($newRequests > 0): ?><span class="nav-badge tnum" role="img" aria-label="<?= $newRequests ?> new customer requests"><?= $newRequests > 99 ? '99+' : $newRequests ?></span><?php endif; ?>
                             </a>
                         </li>
                         <li><a class="nav-link" href="<?= e(route_url('/account')) ?>"<?= $navCurrent($curRoute === '/account') ?>><?= e(__('nav.account')) ?></a></li>

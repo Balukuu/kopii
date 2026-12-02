@@ -18,12 +18,12 @@ $anywhere = OpportunityController::ANYWHERE;
             <ol class="breadcrumb-list">
                 <li><a href="<?= e(route_url('/opportunities')) ?>">Opportunities</a></li>
                 <li aria-hidden="true">/</li>
-                <li aria-current="page">Post an opportunity</li>
+                <li aria-current="page">Post a request</li>
             </ol>
         </nav>
 
-        <h1 style="margin:0 0 0.5rem; font-size:var(--text-2xl);">Post an opportunity</h1>
-        <p class="text-muted" style="margin-block-start:0;">Tell providers what you need. They send proposals with a price and timeline, and you choose who to contact. Your phone number and email are not shown on the page.</p>
+        <h1 style="margin:0 0 0.5rem; font-size:var(--text-2xl);">Post a request</h1>
+        <p class="text-muted" style="margin-block-start:0;">Tell businesses what you need. They send offers with a price and timeline, and you choose who to contact. Your phone number and email are not shown on the page.</p>
 
         <?php if (!$emailConfirmed): ?>
             <div class="alert alert-warning" role="status" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
@@ -44,7 +44,7 @@ $anywhere = OpportunityController::ANYWHERE;
 
                     <div class="form-row-2">
                         <div class="field">
-                            <label for="op-kind">What kind of opportunity? *</label>
+                            <label for="op-kind">What kind of request? *</label>
                             <select id="op-kind" name="kind" required>
                                 <?php foreach ($kinds as $key => $label): ?>
                                     <option value="<?= e($key) ?>"<?= old('kind', 'project') === $key ? ' selected' : '' ?>><?= e($label) ?></option>
@@ -67,7 +67,7 @@ $anywhere = OpportunityController::ANYWHERE;
 
                     <div class="field">
                         <label for="op-desc">What do you need? *</label>
-                        <textarea id="op-desc" name="description" rows="8" minlength="30" maxlength="4000" required placeholder="Describe the work, the date or deadline, what you will provide, and what a good proposal includes."><?= e(old('description')) ?></textarea>
+                        <textarea id="op-desc" name="description" rows="8" minlength="30" maxlength="4000" required placeholder="Describe the work, the date or deadline, what you will provide, and what a good offer includes."><?= e(old('description')) ?></textarea>
                     </div>
 
                     <div class="form-row-2">
@@ -92,14 +92,14 @@ $anywhere = OpportunityController::ANYWHERE;
                             </select>
                         </div>
                         <div class="field">
-                            <label for="op-closes">Accept proposals until</label>
+                            <label for="op-closes">Accept offers until</label>
                             <input type="date" id="op-closes" name="closes_on" value="<?= e(old('closes_on', $defaultCloses)) ?>" min="<?= e($minCloses) ?>" max="<?= e($maxCloses) ?>">
                         </div>
                     </div>
 
                     <div style="display:flex; flex-wrap:wrap; justify-content:flex-end; gap:0.65rem;">
                         <a class="btn btn-outline" href="<?= e(route_url('/opportunities')) ?>">Cancel</a>
-                        <button type="submit" class="btn btn-primary">Post opportunity</button>
+                        <button type="submit" class="btn btn-primary">Post my request</button>
                     </div>
                 </form>
             </div>

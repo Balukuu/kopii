@@ -25,8 +25,8 @@ $stateOf = static function (array $o): array {
     <div class="container">
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem;">
             <div>
-                <h1 style="margin:0; font-size:clamp(1.45rem, 2.6vw, 2rem); color:#fff;">Jobs and offers</h1>
-                <p style="margin:0.25rem 0 0; color:#cbd5e1; font-size:0.92rem;">What you asked for, and the offers you sent to others.</p>
+                <h1 style="margin:0; font-size:clamp(1.45rem, 2.6vw, 2rem); color:#fff;"><?= $provider !== null ? 'Jobs and offers' : 'Posted requests' ?></h1>
+                <p style="margin:0.25rem 0 0; color:#cbd5e1; font-size:0.92rem;"><?= $provider !== null ? 'What you asked for, and the offers you sent to others.' : 'What you asked for, and the offers businesses sent you.' ?></p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
                 <a href="<?= e(route_url('/opportunities/new')) ?>" class="btn btn-primary btn-sm"><?= svg_icon('plus', 16) ?> Post a request</a>
@@ -42,7 +42,7 @@ $stateOf = static function (array $o): array {
         <?php if ($provider !== null): ?>
         <nav class="dash-sub-tabs" aria-label="Jobs and offers">
             <a class="chip" href="<?= e(route_url('/dashboard/opportunities')) ?>"<?= $tab === 'posted' ? ' aria-current="page"' : '' ?>>
-                Posted by me (<?= count($posted) ?>)<?php if ($newProposals > 0): ?> <span class="tab-count tnum"><?= (int) $newProposals ?><span class="visually-hidden"> new proposals</span></span><?php endif; ?>
+                Posted by me (<?= count($posted) ?>)<?php if ($newProposals > 0): ?> <span class="tab-count tnum"><?= (int) $newProposals ?><span class="visually-hidden"> new offers</span></span><?php endif; ?>
             </a>
             <?php if ($provider !== null): ?>
                 <a class="chip" href="<?= e(route_url('/dashboard/opportunities', ['tab' => 'proposals'])) ?>"<?= $tab === 'proposals' ? ' aria-current="page"' : '' ?>>
@@ -76,7 +76,7 @@ $stateOf = static function (array $o): array {
                             <div class="opp-meta">
                                 <span class="opp-budget tnum"><?= e(budget_range($o['budget_min_ugx'], $o['budget_max_ugx'])) ?></span>
                                 <span><?= svg_icon('map-pin', 16) ?> <?= e($o['city']) ?></span>
-                                <span><?= (int) $o['response_count'] ?> <?= (int) $o['response_count'] === 1 ? 'proposal' : 'proposals' ?></span>
+                                <span><?= (int) $o['response_count'] ?> <?= (int) $o['response_count'] === 1 ? 'offer' : 'offers' ?></span>
                                 <span><?= svg_icon('clock', 16) ?> Closes <?= e(date('j M Y', (int) strtotime((string) $o['closes_on']))) ?></span>
                             </div>
                         </article>
@@ -88,10 +88,10 @@ $stateOf = static function (array $o): array {
             <?php if (empty($proposals)): ?>
                 <div class="board-cta">
                     <div>
-                        <h2>No proposals yet</h2>
+                        <h2>No offers sent yet</h2>
                         <p>Find a project, job or tender that fits what you do and send your price and timeline.</p>
                     </div>
-                    <a class="btn btn-primary" href="<?= e(route_url('/opportunities')) ?>">Browse opportunities</a>
+                    <a class="btn btn-primary" href="<?= e(route_url('/opportunities')) ?>">See what customers need</a>
                 </div>
             <?php else: ?>
                 <?php foreach ($proposals as $r): ?>
@@ -99,10 +99,10 @@ $stateOf = static function (array $o): array {
                         <div class="proposal-head">
                             <div>
                                 <div class="card-badges" style="margin-block-end:0.35rem;">
-                                    <span class="badge <?= $r['status'] === 'hired' ? 'badge-verified' : ($r['status'] === 'shortlisted' ? 'badge-featured' : 'badge-type') ?>"><?= e(ucfirst((string) $r['status'])) ?></span>
+                                    <span class="badge <?= $r['status'] === 'hired' ? 'badge-verified' : ($r['status'] === 'shortlisted' ? 'badge-featured' : 'badge-type') ?>"><?= e(['hired' => 'Chosen', 'new' => 'Sent'][$r['status']] ?? ucfirst((string) $r['status'])) ?></span>
                                     <span class="badge badge-type"><?= e($kinds[$r['kind']] ?? ucfirst((string) $r['kind'])) ?></span>
                                     <?php if ($r['opportunity_status'] !== 'open'): ?>
-                                        <span class="badge badge-type">Opportunity <?= e((string) $r['opportunity_status']) ?></span>
+                                        <span class="badge badge-type">Request <?= e((string) $r['opportunity_status']) ?></span>
                                     <?php endif; ?>
                                 </div>
                                 <h3><a href="<?= e(route_url('/opportunities/' . (int) $r['opportunity_id'])) ?>"><?= e($r['title']) ?></a></h3>

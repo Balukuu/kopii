@@ -30,7 +30,9 @@ class DashboardController
                 'sentInquiries' => $sentInquiries,
                 'categories'    => $categories,
                 'cities'        => $uganda['cities'],
-                'myOpportunities' => count(OpportunityModel::forUser((int) $user['id'])),
+                'posted'        => OpportunityModel::forUser((int) $user['id']),
+                'offers'        => OpportunityModel::offersForUser((int) $user['id']),
+                'saved'         => SavedModel::forUser((int) $user['id']),
                 'newProposals'    => OpportunityModel::newResponseCount((int) $user['id']),
             ]);
             return;

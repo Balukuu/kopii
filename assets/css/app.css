@@ -11321,3 +11321,197 @@ body[data-signed-in] .site-header.is-wide .site-menu {
     padding-block-start: 2.25rem;
   }
 }
+
+/* ==========================================================================
+   Home: popular searches as tiles, and the two closing cards. Customer dashboard: folded business form.
+   ========================================================================== */
+.home-section.home-searches {
+  padding-block-start: 0; /* follows the Verified panel on the same white */
+}
+.search-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.search-tiles li {
+  flex: 1 1 21rem;
+}
+.search-tiles a {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1.15rem 0.85rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.search-tiles a:hover {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.search-tiles a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.search-tile-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 0.85rem;
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.search-tiles a:hover .search-tile-icon {
+  background: #fff;
+}
+.search-tile-text {
+  flex: 1;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.search-tile-text strong {
+  display: block;
+  font-size: var(--text-md);
+  color: var(--ink);
+}
+.search-tiles a > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.end-cards {
+  display: grid;
+  gap: var(--space-4);
+}
+.end-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(1.35rem, 1rem + 2vw, 2.75rem);
+  border-radius: 1.75rem;
+  background: #fff;
+}
+.end-card.is-business {
+  background: linear-gradient(150deg, #fbe6b4 0%, #f3cd78 100%);
+}
+.end-card h2 {
+  margin: 0 0 var(--space-4);
+  font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--navy-deep);
+}
+.end-card ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+}
+.end-card li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.end-card li svg {
+  flex: none;
+  color: var(--accent);
+}
+.end-card.is-business li svg {
+  color: var(--navy);
+}
+.end-card .btn {
+  border-radius: var(--radius-pill);
+}
+.end-card > .btn,
+.end-card-actions {
+  margin-block-start: auto;
+}
+.end-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.end-btn-dark {
+  background: var(--navy-deep);
+  color: #fff;
+}
+.end-btn-dark:hover {
+  background: var(--navy);
+  color: #fff;
+}
+@media (min-width: 62rem) {
+  .end-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 47.99rem) {
+  .end-card .btn,
+  .end-card-actions {
+    inline-size: 100%;
+  }
+}
+
+.dash-list-biz > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  list-style: none;
+  cursor: pointer;
+}
+.dash-list-biz > summary::-webkit-details-marker {
+  display: none;
+}
+.dash-list-biz > summary strong {
+  display: block;
+  font-size: var(--text-lg);
+  color: #fff;
+}
+.dash-list-biz > summary .btn {
+  border-radius: var(--radius-pill);
+}
+.dash-list-biz > summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1.5rem;
+}
+.dash-list-biz[open] > summary .btn svg {
+  rotate: 45deg;
+}
+.dash-list-biz > form {
+  margin-block-start: var(--space-4);
+  padding: 1.25rem;
+  border-radius: 1.15rem;
+  background: #fff;
+  color: var(--ink);
+}
+.dash-empty-btn {
+  margin: var(--space-4) 0 0;
+}
+.dash-wide .dash-all {
+  flex: none;
+}
+.dash-page .opp-card {
+  border-color: transparent;
+  border-radius: 1.5rem;
+}
+.dash-page .opp-card .card-badges {
+  align-items: center;
+}
+/* Phones: the two banner buttons share one line */
+@media (max-width: 47.99rem) {
+  .dash-hero-actions .btn {
+    flex: 1 1 0;
+    padding-inline: 0.6rem;
+  }
+}
