@@ -230,6 +230,17 @@ $returnPath = request_path() . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . 
 
     <footer class="site-footer">
         <div class="container">
+            <div class="footer-top">
+                <div>
+                    <p class="footer-wordmark">Kopii</p>
+                    <p class="footer-tagline"><?= e(__('footer.tagline')) ?></p>
+                </div>
+                <div class="footer-ctas">
+                    <a class="btn footer-cta-main" href="<?= e(route_url('/register/business')) ?>"><?= e(__('footer.list_business')) ?> <?= svg_icon('arrow-right', 16) ?></a>
+                    <a class="btn footer-cta" href="<?= e(route_url('/opportunities/new')) ?>"><?= e(__('nav.post_request')) ?></a>
+                </div>
+            </div>
+
             <div class="footer-grid">
                 <?php if (!empty($footerCats)): ?>
                     <details class="footer-col" open>
@@ -239,16 +250,6 @@ $returnPath = request_path() . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . 
                                 <li><a href="<?= e(route_url(category_path((string) $fc['slug']))) ?>"><?= e($fc['name']) ?></a></li>
                             <?php endforeach; ?>
                             <li><a href="<?= e(route_url('/categories')) ?>"><?= e(__('footer.all_categories')) ?></a></li>
-                        </ul>
-                    </details>
-                <?php endif; ?>
-                <?php if (!empty($footerSearches)): ?>
-                    <details class="footer-col" open>
-                        <summary><h2><?= e(__('footer.popular_searches')) ?></h2></summary>
-                        <ul class="footer-links">
-                            <?php foreach ($footerSearches as $fs): ?>
-                                <li><a href="<?= e(route_url(category_path($fs['slug']), ['city' => $fs['city']])) ?>"><?= e(__('footer.in', ['what' => $fs['name'], 'town' => $fs['city']])) ?></a></li>
-                            <?php endforeach; ?>
                         </ul>
                     </details>
                 <?php endif; ?>
@@ -286,6 +287,17 @@ $returnPath = request_path() . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . 
                 </details>
             </div>
 
+            <?php if (!empty($footerSearches)): ?>
+                <details class="footer-col footer-searches" open>
+                    <summary><h2><?= e(__('footer.popular_searches')) ?></h2></summary>
+                    <ul class="footer-chips" role="list">
+                        <?php foreach ($footerSearches as $fs): ?>
+                            <li><a href="<?= e(route_url(category_path($fs['slug']), ['city' => $fs['city']])) ?>"><?= e(__('footer.in', ['what' => $fs['name'], 'town' => $fs['city']])) ?></a></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </details>
+            <?php endif; ?>
+
             <div class="footer-settings">
                 <form method="POST" action="<?= e(route_url('/settings/data-saver')) ?>" class="footer-setting">
                     <?= csrf_field() ?>
@@ -301,21 +313,15 @@ $returnPath = request_path() . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . 
             </div>
 
             <div class="footer-brand-bar">
-                <div class="footer-brand-lockup">
-                    <span class="footer-wordmark">Kopii</span>
-                    <span class="footer-divider-pipe" aria-hidden="true"></span>
-                    <span class="footer-tagline"><?= e(__('footer.tagline')) ?></span>
-                </div>
                 <div class="footer-legal">
                     <span><?= e(__('footer.copyright', ['year' => date('Y')])) ?></span>
                     <a href="<?= e(route_url('/terms')) ?>"><?= e(__('footer.terms')) ?></a>
                     <a href="<?= e(route_url('/privacy')) ?>"><?= e(__('footer.privacy')) ?></a>
-                    <a href="<?= e(route_url('/listing-rules')) ?>"><?= e(__('footer.listing_rules')) ?></a>
-                    <a href="<?= e(route_url('/contact')) ?>"><?= e(__('footer.contact')) ?></a>
                     <?php if ($analytics !== null && $analytics['provider'] === 'ga4'): ?>
                         <button type="button" class="footer-link-button" data-consent-reopen>Cookie settings</button>
                     <?php endif; ?>
                 </div>
+                <p class="footer-credit"><?= e(__('footer.developed_by')) ?> <a href="https://blactec.ug" target="_blank" rel="noopener">Blactec<span class="visually-hidden"> (opens in a new tab)</span></a></p>
             </div>
         </div>
     </footer>

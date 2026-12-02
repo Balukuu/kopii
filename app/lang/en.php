@@ -72,6 +72,7 @@ return [
     'footer.copyright'          => '© :year Kopii Online Uganda',
     'footer.terms'              => 'Terms',
     'footer.privacy'            => 'Privacy',
+    'footer.developed_by'       => 'Developed by',
 
     // Help button
     'help.button' => 'Help',
