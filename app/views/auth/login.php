@@ -5,26 +5,7 @@ $smsAvailable = Sms::available();
 <section class="section-pad-sm auth-body login-page">
     <div class="container">
         <div class="login-shell">
-        <div class="login-panel">
-            <div class="login-panel-top">
-                <span class="login-wordmark">Kopii</span>
-                <nav class="login-panel-links" aria-label="About Kopii">
-                    <a href="<?= e(route_url('/help')) ?>">How it works</a>
-                    <a href="<?= e(route_url('/safety')) ?>">Safety</a>
-                    <a href="<?= e(route_url('/about')) ?>">About</a>
-                </nav>
-            </div>
-            <div class="login-panel-copy">
-                <?php if (!empty($panelWork) && $businessCount > 0): ?>
-                    <p class="login-proof">
-                        <span class="login-proof-photos" aria-hidden="true"><?php foreach ($panelWork as $w): ?><?= picture($w['image_path'], '', '2.25rem', 72, 72, ['maxWidth' => 320]) ?><?php endforeach; ?></span>
-                        <span>Real work from <?= e(count_noun($businessCount, 'business', 'businesses')) ?></span>
-                    </p>
-                <?php endif; ?>
-                <p class="login-headline">Discover more. Connect better. Grow together.</p>
-                <p class="login-sub">Find trusted businesses in Uganda, see their work and prices, and talk to them directly.</p>
-            </div>
-        </div>
+        <?php View::partial('auth_panel', ['headline' => 'Discover more. Connect better. Grow together.', 'sub' => 'Find trusted businesses in Uganda, see their work and prices, and talk to them directly.']); ?>
 
         <div class="login-form-side">
             <div class="auth-head">

@@ -11521,3 +11521,62 @@ body[data-signed-in] .site-header.is-wide .site-menu {
     display: none;
   }
 }
+
+/* Sign-up pages in the log-in card. Their forms can be long. */
+.login-points {
+  display: grid;
+  gap: 0.6rem;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-md);
+}
+.login-points li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.login-points svg {
+  flex: none;
+  color: var(--gold-line);
+}
+.login-form-side .field select {
+  min-block-size: 3.25rem;
+  border-color: var(--line-strong);
+  border-radius: 0.75rem;
+  background-color: #f3f5f9;
+}
+.login-form-side .wizard-actions .btn {
+  min-block-size: 3.25rem;
+  border-radius: 0.75rem;
+}
+.login-form-side :is(.big-choice-card, .cat-choice) {
+  border-radius: 0.85rem;
+}
+@media (max-width: 61.99rem) {
+  .login-points {
+    display: none;
+  }
+}
+@media (min-width: 62rem) {
+  .login-shell.is-signup .login-form-side {
+    max-inline-size: 34rem;
+  }
+  /* The panel is as tall as the form; its words stay on screen while the form scrolls */
+  .login-shell.is-signup .login-panel {
+    overflow: clip;
+  }
+  .login-shell.is-signup .login-panel-copy {
+    position: sticky;
+    inset-block-end: 2.5rem;
+  }
+}
+/* The step heading below the bar says the same; kept for screen readers (it names the bar) */
+.login-form-side .wizard-progress-text {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

@@ -2,9 +2,16 @@
 defined('KOPII_APP') or exit('Direct access denied.');
 /** @var ?array $provider @var bool $smsAvailable */
 ?>
-<section class="section-pad-sm auth-body" data-draft-clear="signup-">
+<section class="section-pad-sm auth-body login-page" data-draft-clear="signup-">
     <div class="container">
-        <div class="auth-card auth-card-narrow done-card">
+        <div class="login-shell is-signup">
+            <?php View::partial('auth_panel', [
+                'headline' => 'Let customers find you.',
+                'sub'      => 'Show your work and prices to people searching in your town.',
+                'points'   => [['check', 'Free to list'], ['verified', 'Checked, usually within 1 working day'], ['whatsapp', 'Customers call or WhatsApp you directly']],
+            ]); ?>
+
+        <div class="login-form-side done-card">
             <span class="done-icon" aria-hidden="true"><?= svg_icon('check', 24) ?></span>
             <h1 class="auth-title">Your listing is with us</h1>
             <p class="auth-lede">
@@ -25,6 +32,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
                     <a class="btn btn-outline btn-block" href="<?= e(route_url('/provider/' . $provider['slug'])) ?>">Preview my listing</a>
                 <?php endif; ?>
             </div>
+        </div>
         </div>
     </div>
 </section>

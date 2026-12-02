@@ -2,9 +2,16 @@
 defined('KOPII_APP') or exit('Direct access denied.');
 /** @var bool $smsAvailable */
 ?>
-<section class="section-pad-sm auth-body">
+<section class="section-pad-sm auth-body login-page">
     <div class="container">
-        <div class="auth-card auth-card-narrow">
+        <div class="login-shell is-signup">
+            <?php View::partial('auth_panel', [
+                'headline' => 'Discover more. Connect better. Grow together.',
+                'sub'      => 'Find trusted businesses in Uganda, see their work and prices, and talk to them directly.',
+                'points'   => [['star', 'Save the businesses you like'], ['inbox', 'Post what you need and get offers'], ['check', 'Free to use']],
+            ]); ?>
+
+        <div class="login-form-side">
             <div class="auth-head">
                 <h1 class="auth-title">Create a free account</h1>
                 <p class="auth-lede">Save businesses, see your requests and post what you need.</p>
@@ -25,6 +32,7 @@ defined('KOPII_APP') or exit('Direct access denied.');
 
             <p class="auth-switch">Already have an account? <a href="<?= e(route_url('/login')) ?>">Log in</a></p>
             <p class="auth-switch">Run a business? <a href="<?= e(route_url('/register/business')) ?>">List it free instead</a></p>
+        </div>
         </div>
     </div>
 </section>

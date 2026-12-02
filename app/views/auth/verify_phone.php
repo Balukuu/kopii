@@ -13,9 +13,20 @@ defined('KOPII_APP') or exit('Direct access denied.');
  */
 $extraFields = $extraFields ?? [];
 ?>
-<section class="section-pad-sm auth-body">
+<section class="section-pad-sm auth-body login-page">
     <div class="container">
-        <div class="auth-card auth-card-narrow">
+        <div class="login-shell is-signup">
+            <?php if ($progress !== null): ?>
+            <?php View::partial('auth_panel', [
+                'headline' => 'Let customers find you.',
+                'sub'      => 'Show your work and prices to people searching in your town.',
+                'points'   => [['check', 'Free to list'], ['verified', 'Checked, usually within 1 working day'], ['whatsapp', 'Customers call or WhatsApp you directly']],
+            ]); ?>
+            <?php else: ?>
+            <?php View::partial('auth_panel', ['headline' => 'Discover more. Connect better. Grow together.', 'sub' => 'Find trusted businesses in Uganda, see their work and prices, and talk to them directly.']); ?>
+            <?php endif; ?>
+
+        <div class="login-form-side">
             <?php if ($progress !== null): ?>
                 <?php View::partial('wizard_progress', ['step' => (int) $progress, 'titles' => [1 => 'You', 2 => 'Your business', 3 => 'Show customers']]); ?>
             <?php endif; ?>
@@ -49,6 +60,7 @@ $extraFields = $extraFields ?? [];
                 </form>
                 <a class="btn btn-ghost" href="<?= e($change) ?>">Change the number</a>
             </div>
+        </div>
         </div>
     </div>
 </section>

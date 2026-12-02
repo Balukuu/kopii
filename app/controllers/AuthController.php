@@ -233,23 +233,31 @@ class AuthController
         redirect_to('/explore');
     }
 
-    public function showLogin(): void
+    /**
+     * For the panel beside the log-in and sign-up forms: real work, one photo per business, and the real
+     * number of businesses.
+     *
+     * @return array{work: list<array>, count: int}
+     */
+    public static function panelData(): array
     {
-        if (is_logged_in()) {
-            redirect_to('/dashboard');
-        }
-        // The side panel shows real work, one photo per business, and the real number of businesses.
         $work = [];
         foreach (ProviderModel::portfolioShowcaseFeed([], 24) as $item) {
             if ((string) $item['image_path'] !== '') {
                 $work[(int) $item['provider_id']] ??= $item;
             }
         }
+        return ['work' => array_slice($work, 0, 4), 'count' => (int) ProviderModel::marketplaceStats()['providers']];
+    }
+
+    public function showLogin(): void
+    {
+        if (is_logged_in()) {
+            redirect_to('/dashboard');
+        }
         View::render('auth/login', [
             'pageTitle'     => 'Log in — Kopii',
             'currentRoute'  => '/login',
-            'panelWork'     => array_slice($work, 0, 4),
-            'businessCount' => (int) ProviderModel::marketplaceStats()['providers'],
         ]);
     }
 

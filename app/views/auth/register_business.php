@@ -11,9 +11,16 @@ $titles = [1 => 'You', 2 => 'Your business', 3 => 'Show customers'];
 $biz = $data['biz'] ?? [];
 $val = static fn(string $key): string => old($key, (string) ($biz[$key] ?? ''));
 ?>
-<section class="section-pad-sm auth-body">
+<section class="section-pad-sm auth-body login-page">
     <div class="container">
-        <div class="auth-card wizard-card">
+        <div class="login-shell is-signup">
+            <?php View::partial('auth_panel', [
+                'headline' => 'Let customers find you.',
+                'sub'      => 'Show your work and prices to people searching in your town.',
+                'points'   => [['check', 'Free to list'], ['verified', 'Checked, usually within 1 working day'], ['whatsapp', 'Customers call or WhatsApp you directly']],
+            ]); ?>
+
+        <div class="login-form-side">
             <div class="auth-head">
                 <h1 class="auth-title">List your business free</h1>
                 <p class="auth-lede">Three short steps. You can add prices, hours and more photos later.</p>
@@ -125,6 +132,7 @@ $val = static fn(string $key): string => old($key, (string) ($biz[$key] ?? ''));
             </form>
 
             <p class="auth-switch">Already listed? <a href="<?= e(route_url('/login')) ?>">Log in</a></p>
+        </div>
         </div>
     </div>
 </section>
