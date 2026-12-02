@@ -11035,3 +11035,11 @@ body[data-signed-in] .site-header.is-wide .site-menu {
     display: none;
   }
 }
+/* Scrolling strips keep their screen-reader-only text inside (it is positioned, and would widen the page) */
+.dash-tabs,
+.table-scroll {
+  position: relative;
+}
+.dash-card > .dash-title + .dash-table {
+  margin-block-start: 0;
+}

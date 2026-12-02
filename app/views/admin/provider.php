@@ -299,7 +299,7 @@ $formBase    = static function (string $action) use ($id): string {
                     <h2 id="owner-title">Owner</h2>
                     <dl class="fact-list">
                         <dt>Name</dt><dd><?= e($provider['owner_name']) ?></dd>
-                        <dt>Email</dt><dd><?= e($provider['owner_email']) ?></dd>
+                        <dt>Email</dt><dd><?= is_real_email($provider['owner_email']) ? e($provider['owner_email']) : 'None (signed up by phone)' ?></dd>
                         <dt>Email status</dt><dd><?= empty($provider['owner_email_verified_at']) ? 'Not confirmed' : 'Confirmed' ?></dd>
                         <?php if (!empty($provider['owner_phone'])): ?>
                             <dt>Account phone</dt><dd><?= e($provider['owner_phone']) ?></dd>

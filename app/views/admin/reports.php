@@ -66,7 +66,7 @@ $quick  = [
         </div>
 
         <h2 class="admin-section-title">By category</h2>
-        <div class="table-scroll">
+        <div class="table-scroll" tabindex="0" role="group" aria-label="Table, scrolls sideways">
             <table class="data-table">
                 <thead>
                     <tr>
@@ -88,7 +88,7 @@ $quick  = [
         </div>
 
         <h2 class="admin-section-title">Day by day</h2>
-        <div class="table-scroll">
+        <div class="table-scroll" tabindex="0" role="group" aria-label="Table, scrolls sideways">
             <table class="data-table report-table">
                 <thead>
                     <tr>

@@ -78,8 +78,8 @@ $activeFilters = array_filter($filters, static fn($v) => $v !== '');
                                 <td>
                                     <a href="<?= e(route_url('/admin/providers/' . $pid)) ?>"><strong><?= e($p['business_name']) ?></strong></a>
                                     <span class="cell-sub">
-                                        <?= e($p['owner_name']) ?> &middot; <?= e($p['owner_email']) ?>
-                                        <?php if (empty($p['owner_email_verified_at'])): ?>(email not confirmed)<?php endif; ?>
+                                        <?= e($p['owner_name']) ?> &middot; <?= is_real_email($p['owner_email']) ? e($p['owner_email']) : 'signed up by phone' ?>
+                                        <?php if (is_real_email($p['owner_email']) && empty($p['owner_email_verified_at'])): ?>(email not confirmed)<?php endif; ?>
                                     </span>
                                 </td>
                                 <td>
