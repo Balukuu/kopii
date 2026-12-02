@@ -2522,7 +2522,7 @@ progress::-moz-progress-bar {
 @media (min-width: 62rem) {
   .sticky-hire-card {
     position: sticky;
-    inset-block-start: 5.4rem;
+    inset-block-start: calc(var(--header-h, 4.25rem) + 1.15rem);
   }
 }
 
@@ -3017,7 +3017,7 @@ textarea {
 @media (min-width: 62rem) {
   .auth-aside {
     position: sticky;
-    inset-block-start: 5.5rem;
+    inset-block-start: calc(var(--header-h, 4.25rem) + 1.25rem);
   }
 }
 
@@ -5515,7 +5515,7 @@ html:not(.js) .needs-js {
 /* --- Section jump menu: sticks under the site header while the page scrolls */
 .jump-nav {
   position: sticky;
-  inset-block-start: 4.25rem;
+  inset-block-start: var(--header-h, 4.25rem);
   z-index: 20;
   margin-block-start: var(--space-3);
   margin-inline: -1.25rem;
@@ -5551,7 +5551,7 @@ html:not(.js) .needs-js {
 }
 /* Headings reached from the jump menu are not hidden under the two sticky bars. */
 #work, #prices, #shop, #about, #reviews, #location {
-  scroll-margin-block-start: 8rem;
+  scroll-margin-block-start: calc(var(--header-h, 4.25rem) + 3.75rem);
 }
 @media (min-width: 48rem) {
   .jump-nav {
@@ -10107,4 +10107,101 @@ picture {
 .about-top ~ .home-section {
   content-visibility: visible;
   contain-intrinsic-size: none;
+}
+
+/* ==========================================================================
+   Top menu: logo left, a few links in the middle with room around them, Log in and a dark pill right.
+   One line only: when it does not fit, app.js shows the Menu button instead (the bar must not wrap,
+   or that measurement always says it fits).
+   ========================================================================== */
+.site-header.is-wide .header-inner {
+  flex-wrap: nowrap;
+  min-block-size: 5rem;
+}
+.site-header.is-wide :is(.nav-link, .btn-nav) {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.site-header.is-wide .site-menu > li {
+  flex: none;
+}
+.site-header.is-wide .site-menu {
+  gap: clamp(0.25rem, 1.2vw, 1.25rem);
+}
+.site-header.is-wide .site-menu > li:first-child {
+  margin-inline-start: auto;
+}
+.site-header.is-wide .nav-link {
+  font-size: 1rem;
+  color: var(--ink);
+}
+.site-header.is-wide .nav-link:hover {
+  background: transparent;
+  color: var(--accent);
+}
+/* The current page: a short line under the word */
+.site-header.is-wide .nav-link[aria-current="page"]::after {
+  inset-block-end: 0.35rem;
+  border-radius: 2px;
+}
+.site-header.is-wide .nav-more-btn {
+  gap: 0.35rem;
+}
+
+/* "Free", raised at the corner of the link; a normal tag beside the words in the phone menu */
+.nav-link.has-flag {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+.nav-flag {
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: #f6d27c;
+  color: var(--navy);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.site-header.is-wide .nav-flag {
+  position: absolute;
+  inset-block-start: -0.1rem;
+  inset-inline-end: -0.85rem;
+}
+
+/* Right side */
+.site-header.is-wide .btn-nav {
+  min-block-size: 48px;
+  padding-inline: 1.6rem;
+  border-radius: var(--radius-pill);
+  font-size: 1rem;
+}
+.site-header:not(.is-wide) .btn-nav,
+.site-header .menu-button {
+  border-radius: var(--radius-pill);
+}
+.site-header .btn-nav-cta {
+  background: var(--navy-deep);
+  border-color: var(--navy-deep);
+}
+.site-header .btn-nav-cta:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Logged out on a roomy screen: the right side is wider than the logo, so shift the links by the
+   difference and they sit in the middle of the page */
+@media (min-width: 80rem) {
+  body:not([data-signed-in]) .site-header.is-wide .site-menu {
+    padding-inline-start: 12.5rem;
+  }
+}
+/* The bar is taller when it is one line: sticky things below it follow */
+body:has(> .site-header.is-wide) {
+  --header-h: 5.0625rem;
+}
+/* Signed in there are more links (bell, dashboard, account, perhaps Admin): closer together */
+body[data-signed-in] .site-header.is-wide .site-menu {
+  gap: 0.25rem;
 }

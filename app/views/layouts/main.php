@@ -101,8 +101,8 @@ $returnPath = request_path() . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . 
                     <li><a class="nav-link" href="<?= e(route_url('/explore')) ?>"<?= $navCurrent($exploreTab !== '' || str_starts_with($curRoute, '/provider')) ?>><?= e(__('nav.explore')) ?></a></li>
                     <li><a class="nav-link" href="<?= e(route_url('/categories')) ?>"<?= $navCurrent($curRoute === '/categories') ?>><?= e(__('nav.categories')) ?></a></li>
                     <li><a class="nav-link" href="<?= e(route_url('/shop')) ?>"<?= $navCurrent($curRoute === '/shop' || str_starts_with($curRoute, '/product/')) ?>><?= e(__('nav.shop')) ?></a></li>
-                    <li><a class="nav-link" href="<?= e(route_url('/opportunities/new')) ?>"><?= e(__('nav.post_request')) ?></a></li>
-                    <li><a class="nav-link" href="<?= e(route_url('/help')) ?>"<?= $navCurrent($curRoute === '/help') ?>><?= e(__('nav.help')) ?></a></li>
+                    <li><a class="nav-link has-flag" href="<?= e(route_url('/opportunities/new')) ?>"><?= e(__('nav.post_request')) ?> <span class="nav-flag"><?= e(__('nav.free')) ?></span></a></li>
+                    <li class="nav-secondary"><a class="nav-link" href="<?= e(route_url('/help')) ?>"<?= $navCurrent($curRoute === '/help') ?>><?= e(__('nav.help')) ?></a></li>
 
                     <?php /* Secondary links: in the phone menu as a list; on wide screens behind "More". */ ?>
                     <li class="nav-more-item">
@@ -114,6 +114,7 @@ $returnPath = request_path() . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . 
                             <li><a href="<?= e(route_url('/saved')) ?>"><?= e(__('nav.saved')) ?></a></li>
                             <li><a href="<?= e(route_url('/safety')) ?>"><?= e(__('nav.safety')) ?></a></li>
                             <li><a href="<?= e(route_url('/about')) ?>"><?= e(__('nav.about')) ?></a></li>
+                            <li><a href="<?= e(route_url('/help')) ?>"><?= e(__('nav.help')) ?></a></li>
                         </ul>
                     </li>
                     <li class="nav-secondary"><a class="nav-link" href="<?= e(route_url('/explore', ['tab' => 'work'])) ?>"><?= e(__('nav.work_photos')) ?></a></li>

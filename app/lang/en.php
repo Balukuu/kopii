@@ -19,6 +19,7 @@ return [
     'nav.categories'     => 'Categories',
     'nav.shop'           => 'Shop',
     'nav.post_request'   => 'Post a request',
+    'nav.free'           => 'Free',
     'nav.help'           => 'Help',
     'nav.more'           => 'More',
     'nav.work_photos'    => 'Work photos',
