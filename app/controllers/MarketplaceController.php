@@ -10,6 +10,14 @@ class MarketplaceController
         $popularCategories = CategoryModel::popular(8);
         $featuredProviders = ProviderModel::search(['sort' => 'featured'], 6);
         $showcaseWork = ProviderModel::portfolioShowcaseFeed([], 6);
+        // A real work photo for each popular category tile: one the "Recent work" row does not already show, if any.
+        $shown = array_column($showcaseWork, 'image_path');
+        $categoryPhotos = [];
+        foreach ($popularCategories as $cat) {
+            $photos = array_filter(array_column(ProviderModel::portfolioShowcaseFeed(['category' => $cat['slug']], 12), 'image_path'));
+            $fresh  = array_diff($photos, $shown, $categoryPhotos);
+            $categoryPhotos[$cat['slug']] = (string) (reset($fresh) ?: (reset($photos) ?: ''));
+        }
         $stats = ProviderModel::marketplaceStats();
 
         View::render('pages/home', [
@@ -44,6 +52,7 @@ class MarketplaceController
             'heroWork'          => self::heroWork(),
             'heroCategories'    => array_slice($popularCategories, 0, 5),
             'showcaseWork'      => $showcaseWork,
+            'categoryPhotos'    => $categoryPhotos,
             'stats'             => $stats,
             'latestProducts'      => ProductModel::latest(6),
             'latestOpportunities' => OpportunityModel::latest(6),

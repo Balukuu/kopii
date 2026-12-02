@@ -1,6 +1,9 @@
 <?php
 defined('KOPII_APP') or exit('Direct access denied.');
-/** @var array $w */
+/**
+ * @var array $w
+ * @var bool  $wide shown two columns wide (the home mosaic), so it needs a larger photo
+ */
 $imgUrl = asset_url($w['image_path']);       // full size: opened in the lightbox
 $thumbUrl = thumb_url($w['image_path']);     // small version: shown in the grid
 $creatorUrl = !empty($w['provider_slug']) ? route_url('/provider/' . $w['provider_slug']) : '';
@@ -20,7 +23,7 @@ $creatorLabel = !empty($w['business_name']) ? ('By ' . $w['business_name'] . ' (
         data-lightbox-creator-url="<?= e($creatorUrl) ?>"
         aria-label="Open photo: <?= e($w['title']) ?>"
     >
-        <?= picture($w['image_path'], work_alt($w), '(min-width: 64rem) 20rem, (min-width: 48rem) 45vw, 90vw', 640, 480) ?>
+        <?= picture($w['image_path'], work_alt($w), (!empty($wide) ? '(min-width: 64rem) 38rem' : '(min-width: 64rem) 20rem') . ', (min-width: 48rem) 45vw, 90vw', 640, 480) ?>
         <?php if (!empty($w['project_tag'])): ?>
             <span class="work-tag-pill"><?= e($w['project_tag']) ?></span>
         <?php endif; ?>

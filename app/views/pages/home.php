@@ -184,16 +184,16 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
     <?php endif; ?>
 
     <div class="hero-facts desktop-only">
-        <ul class="container hero-facts-list" role="list">
+        <ul class="container hero-facts-list has-icons" role="list">
             <?php if ($showHeroStats): ?>
-                <li><strong class="tnum"><?= number_format((int) $stats['providers']) ?></strong><span>businesses listed</span></li>
-                <li><strong class="tnum"><?= number_format((int) $stats['cities']) ?></strong><span>towns in Uganda</span></li>
+                <li><?= svg_icon('layers', 24) ?><div><strong class="tnum"><?= number_format((int) $stats['providers']) ?></strong><span>businesses listed</span></div></li>
+                <li><?= svg_icon('map-pin', 24) ?><div><strong class="tnum"><?= number_format((int) $stats['cities']) ?></strong><span>towns in Uganda</span></div></li>
             <?php else: ?>
-                <li><strong>Real work</strong><span>photos and prices before you call</span></li>
-                <li><strong>Direct</strong><span>talk by WhatsApp or phone</span></li>
+                <li><?= svg_icon('image', 24) ?><div><strong>Real work</strong><span>Photos and prices before you call</span></div></li>
+                <li><?= svg_icon('whatsapp', 24) ?><div><strong>Direct</strong><span>Talk by WhatsApp or phone</span></div></li>
             <?php endif; ?>
-            <li><strong>Checked</strong><span><a href="#verified">Businesses checked by hand</a></span></li>
-            <li><strong>Free</strong><span>to search and contact</span></li>
+            <li><?= svg_icon('verified', 24) ?><div><strong>Checked</strong><span><a href="#verified">What Verified means</a></span></div></li>
+            <li><?= svg_icon('check', 24) ?><div><strong>Free</strong><span>To search and contact</span></div></li>
         </ul>
     </div>
 </section>
@@ -219,16 +219,25 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
 <section class="home-section surface-white" aria-labelledby="h-cats">
     <div class="container">
         <?php $sectionHead('h-cats', 'Popular categories', null, route_url('/categories'), 'All categories'); ?>
-        <ul class="cat-tiles" role="list">
+        <?php
+        // Columns that leave no empty slot on a wide screen: up to five in one row, six as 3 + 3, eight as 4 + 4
+        // (seven get an "All categories" tile).
+        $catCount = count($popularCategories);
+        $catCols  = $catCount <= 5 ? max(3, $catCount) : ($catCount === 6 ? 3 : 4);
+        ?>
+        <ul class="cat-photos" role="list" style="--cols: <?= $catCols ?>">
             <?php foreach ($popularCategories as $cat): ?>
                 <li>
-                    <a class="cat-tile" href="<?= e(route_url(category_path($cat['slug']))) ?>">
-                        <span class="cat-tile-icon"><?= svg_icon((string) $cat['icon'], 24) ?></span>
-                        <span class="cat-tile-name"><?= e($cat['name']) ?></span>
-                        <span class="cat-tile-count tnum"><?= e(count_noun((int) $cat['provider_count'], 'business', 'businesses')) ?></span>
+                    <a class="cat-photo" href="<?= e(route_url(category_path($cat['slug']))) ?>">
+                        <?php if (!empty($categoryPhotos[$cat['slug']])): ?><?= picture($categoryPhotos[$cat['slug']], '', '(min-width: 64rem) 18rem, 10rem', 640, 480, ['maxWidth' => 640]) ?><?php endif; ?>
+                        <span class="cat-photo-icon"><?= svg_icon((string) $cat['icon'], 20) ?></span>
+                        <span class="cat-photo-text"><strong><?= e($cat['name']) ?></strong> <span class="tnum"><?= e(count_noun((int) $cat['provider_count'], 'business', 'businesses')) ?></span></span>
                     </a>
                 </li>
             <?php endforeach; ?>
+            <?php if ($catCount === 7): ?>
+                <li><a class="cat-photo" href="<?= e(route_url('/categories')) ?>"><span class="cat-photo-icon"><?= svg_icon('arrow-right', 20) ?></span><span class="cat-photo-text"><strong>All categories</strong></span></a></li>
+            <?php endif; ?>
         </ul>
     </div>
 </section>
@@ -334,9 +343,9 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
 <section class="home-section surface-grey" aria-labelledby="h-work">
     <div class="container">
         <?php $sectionHead('h-work', 'Recent work', 'Tap a photo to see it, then contact the business that did it.', route_url('/explore', ['tab' => 'work']), 'See all'); ?>
-        <ul class="swipe-row" role="list">
-            <?php foreach ($showcaseWork as $w): ?>
-                <li><?php View::partial('work_card', ['w' => $w]); ?></li>
+        <ul class="swipe-row work-mosaic<?= count($showcaseWork) === 6 ? ' is-six' : '' ?>" role="list">
+            <?php foreach ($showcaseWork as $i => $w): ?>
+                <li><?php View::partial('work_card', ['w' => $w, 'wide' => count($showcaseWork) === 6 && ($i === 0 || $i === 5)]); ?></li>
             <?php endforeach; ?>
         </ul>
     </div>
@@ -344,15 +353,21 @@ $heroInline  = $heroFeature; // the small photo inside the headline (decorative)
 <?php endif; ?>
 
 <!-- 6. The Verified badge in three lines -->
-<section class="home-section surface-navy" id="verified" aria-labelledby="h-verified">
-    <div class="container verified-explainer">
-        <h2 id="h-verified"><?= svg_icon('verified', 24) ?> What &ldquo;Verified&rdquo; means</h2>
-        <ul role="list">
-            <li><?= svg_icon('check', 20) ?> We called their phone and it works.</li>
-            <li><?= svg_icon('check', 20) ?> We checked their photos are their own work.</li>
-            <li><?= svg_icon('check', 20) ?> Their prices are clear, in UGX.</li>
-        </ul>
-        <p>It is not a guarantee. Always agree the price in writing. <a href="<?= e(route_url('/about')) ?>#verified">How we check</a></p>
+<section class="home-section surface-white" id="verified" aria-labelledby="h-verified">
+    <div class="container">
+        <div class="login-panel verified-panel">
+            <div>
+                <span class="verified-seal"><?= svg_icon('verified', 24) ?></span>
+                <h2 id="h-verified">What &ldquo;Verified&rdquo; means</h2>
+                <p>Someone on the Kopii team checks three things by hand. It is not a guarantee, so always agree the price in writing.</p>
+                <a class="btn btn-on-dark" href="<?= e(route_url('/about')) ?>#verified">How we check <?= svg_icon('arrow-right', 16) ?></a>
+            </div>
+            <ul class="verified-list" role="list">
+                <li><?= svg_icon('phone', 20) ?><span><strong>Their phone works</strong> We called it.</span></li>
+                <li><?= svg_icon('image', 20) ?><span><strong>The photos are theirs</strong> We checked it is their own work.</span></li>
+                <li><?= svg_icon('check', 20) ?><span><strong>The prices are clear</strong> Shown in UGX.</span></li>
+            </ul>
+        </div>
     </div>
 </section>
 
