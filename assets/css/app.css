@@ -9308,3 +9308,256 @@ picture {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* ==========================================================================
+   Log in: one rounded card, a dark panel with a blue glow beside the form.
+   Phones get the panel as a slim band above the form, so the fields stay on the first screen.
+   ========================================================================== */
+.login-shell {
+  display: grid;
+  max-inline-size: 70rem;
+  margin-inline: auto;
+  padding: 0.75rem;
+  border-radius: 1.75rem;
+  background: var(--surface);
+  box-shadow: 0 40px 80px -40px rgba(15, 23, 42, 0.45), 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+.login-panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-inline-size: 0;
+  padding: 1.25rem;
+  border-radius: 1.15rem;
+  overflow: hidden;
+  background: linear-gradient(160deg, #0a1126 0%, #101a38 60%, #0a1126 100%);
+  color: #fff;
+}
+/* the glow, then a fine grain over it */
+.login-panel::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 12% -15% -30% 5%;
+  background: radial-gradient(closest-side, #2258cf 0%, rgba(32, 78, 207, 0.75) 45%, rgba(32, 78, 207, 0) 100%);
+}
+.login-panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0.16;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 -.3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-panel::before {
+    animation: login-glow 14s ease-in-out infinite alternate;
+  }
+}
+@keyframes login-glow {
+  from { translate: -6% 4%; scale: 1; }
+  to { translate: 8% -6%; scale: 1.12; }
+}
+.login-panel-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+}
+.login-wordmark {
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.login-panel-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.login-panel-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: #fff;
+  text-decoration: none;
+}
+.login-panel-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.login-panel a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.login-proof {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  max-inline-size: 100%;
+  margin: 0 0 var(--space-4);
+  padding: 0.25rem 1rem 0.25rem 0.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-pill);
+  background: rgba(10, 17, 38, 0.35);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.login-proof-photos {
+  display: inline-flex;
+  flex: none;
+}
+.login-proof-photos img {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.login-proof-photos picture + picture img {
+  margin-inline-start: -0.7rem;
+}
+.login-headline {
+  margin: 0;
+  font-size: clamp(1.375rem, 0.9rem + 2.4vw, 3.125rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.login-sub {
+  max-inline-size: 26rem;
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* The form */
+.login-form-side {
+  align-self: center;
+  inline-size: 100%;
+  max-inline-size: 30rem;
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: 1.5rem 0.75rem 1rem;
+}
+.login-form-side .auth-title {
+  font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem);
+  letter-spacing: -0.02em;
+}
+.login-form-side .field input {
+  min-block-size: 3.25rem;
+  border-color: var(--line-strong);
+  border-radius: 0.75rem;
+  background-color: #f3f5f9;
+}
+.login-form-side .field input:focus {
+  background-color: #fff;
+}
+.login-form-side .btn-block {
+  min-block-size: 3.25rem;
+  border-radius: 0.75rem;
+}
+.login-form-side .stack-form .btn-primary {
+  border-color: transparent;
+  background: linear-gradient(180deg, #1c3a9a 0%, var(--navy) 100%);
+  box-shadow: 0 16px 24px -12px rgba(15, 37, 110, 0.6);
+}
+.login-form-side .stack-form .btn-primary:hover {
+  background: linear-gradient(180deg, var(--accent) 0%, #1c3a9a 100%);
+}
+.login-facts {
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.login-facts p {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+  color: var(--ink);
+}
+.login-facts ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+}
+.login-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.login-facts svg {
+  flex: none;
+  color: var(--accent);
+}
+
+@media (max-width: 61.99rem) {
+  .login-panel-top,
+  .login-proof,
+  .login-sub {
+    display: none;
+  }
+}
+@media (min-width: 62rem) {
+  .login-shell {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-block-size: 40rem;
+  }
+  .login-panel {
+    padding: 1.5rem 1.75rem 2rem;
+  }
+  .login-form-side {
+    padding: 2rem 2.5rem;
+  }
+}
+/* Keep the whole card on a laptop's first screen */
+.login-page {
+  padding-block: 1.5rem 2.5rem;
+}
+.login-form-side .auth-head {
+  margin-block-end: var(--space-4);
+}
+.login-form-side .auth-lede {
+  margin: 0;
+}
+.login-form-side .stack-form {
+  gap: var(--space-3);
+}
+.login-form-side .login-forgot {
+  font-size: var(--text-sm);
+}
+.login-form-side .auth-or {
+  margin-block: var(--space-3);
+}
+.login-form-side .auth-switch {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.login-form-side .btn-block + .auth-switch {
+  margin-block-start: var(--space-2);
+}
+.login-facts {
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-3);
+}
+.login-page .demo-logins {
+  max-inline-size: 30rem;
+  margin: var(--space-5) auto 0;
+}
+@media (min-width: 62rem) {
+  .login-form-side {
+    padding-block: 1.25rem;
+  }
+}

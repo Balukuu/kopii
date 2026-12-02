@@ -2,12 +2,34 @@
 defined('KOPII_APP') or exit('Direct access denied.');
 $smsAvailable = Sms::available();
 ?>
-<section class="section-pad-sm auth-body">
+<section class="section-pad-sm auth-body login-page">
     <div class="container">
-        <div class="auth-card auth-card-narrow">
+        <div class="login-shell">
+        <div class="login-panel">
+            <div class="login-panel-top">
+                <span class="login-wordmark">Kopii</span>
+                <nav class="login-panel-links" aria-label="About Kopii">
+                    <a href="<?= e(route_url('/help')) ?>">How it works</a>
+                    <a href="<?= e(route_url('/safety')) ?>">Safety</a>
+                    <a href="<?= e(route_url('/about')) ?>">About</a>
+                </nav>
+            </div>
+            <div class="login-panel-copy">
+                <?php if (!empty($panelWork) && $businessCount > 0): ?>
+                    <p class="login-proof">
+                        <span class="login-proof-photos" aria-hidden="true"><?php foreach ($panelWork as $w): ?><?= picture($w['image_path'], '', '2.25rem', 72, 72, ['maxWidth' => 320]) ?><?php endforeach; ?></span>
+                        <span>Real work from <?= e(count_noun($businessCount, 'business', 'businesses')) ?></span>
+                    </p>
+                <?php endif; ?>
+                <p class="login-headline">Discover more. Connect better. Grow together.</p>
+                <p class="login-sub">Find trusted businesses in Uganda, see their work and prices, and talk to them directly.</p>
+            </div>
+        </div>
+
+        <div class="login-form-side">
             <div class="auth-head">
                 <h1 class="auth-title">Log in</h1>
-                <p class="auth-lede">Log in to manage your listing or see your saved businesses and requests.</p>
+                <p class="auth-lede">Manage your listing, or see your saved businesses and requests.</p>
             </div>
 
             <form method="POST" action="<?= e(route_url('/login')) ?>" class="stack-form">
@@ -72,6 +94,17 @@ $smsAvailable = Sms::available();
             <p class="auth-switch">New to Kopii? <a href="<?= e(route_url('/register/customer')) ?>"><strong>Create a free account</strong></a></p>
             <p class="auth-switch">Run a business? <a href="<?= e(route_url('/register/business')) ?>"><strong>List it free</strong></a></p>
 
+            <div class="login-facts">
+                <p>Why people use Kopii</p>
+                <ul role="list">
+                    <li><?= svg_icon('verified', 20) ?> Hand-checked Verified badge</li>
+                    <li><?= svg_icon('whatsapp', 20) ?> Direct contact</li>
+                    <li><?= svg_icon('check', 20) ?> Free to search</li>
+                </ul>
+            </div>
+        </div>
+        </div>
+
             <?php if (app_is_local()): ?>
             <!-- Local development only (app_env = local): these accounts exist only in the throw-away SQLite demo database. -->
             <div class="demo-logins">
@@ -83,6 +116,5 @@ $smsAvailable = Sms::available();
                 </div>
             </div>
             <?php endif; ?>
-        </div>
     </div>
 </section>
